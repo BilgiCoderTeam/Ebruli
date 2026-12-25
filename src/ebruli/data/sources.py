@@ -86,26 +86,29 @@ def commons(seed: int = 0, per_category: int = 150) -> Iterator[Raw]:
     s.headers["User-Agent"] = USER_AGENT
     strip = lambda x: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html.unescape(x or ""))).strip()  # noqa: E731
     for cat, konu in COMMONS.items():
-        q = {"action": "query", "format": "json", "generator": "categorymembers", "gcmtitle": f"Category:{cat}",
-             "gcmtype": "file", "gcmlimit": 50, "prop": "imageinfo", "iiprop": "url|extmetadata|mime",
-             "iiurlwidth": 1600, "iiextmetadatalanguage": "tr", "maxlag": 5}
         n = 0
-        while n < per_category:
-            resp = s.get("https://commons.wikimedia.org/w/api.php", params=q, timeout=30)
-            resp.raise_for_status()
-            j = resp.json()
-            for p in j.get("query", {}).get("pages", {}).values():
-                ii = (p.get("imageinfo") or [{}])[0]
-                m = ii.get("extmetadata", {})
-                lic = m.get("LicenseShortName", {}).get("value", "")
-                if ii.get("mime") not in ("image/jpeg", "image/png") or not OPEN_LICENSE.match(lic):
-                    continue
-                n += 1
-                yield Raw(str(p["pageid"]), [f"{konu} fotoğrafı", f"Türkiye'den {konu}"], url=ii.get("thumburl") or ii["url"],
-                          license=lic, commercial=True, attribution=f"{strip(m.get('Artist', {}).get('value'))[:120]} · {ii.get('descriptionurl', '')}")
-            if "continue" not in j:
-                break
-            q.update(j["continue"])
+        # Wikimedia özgün dosyayı otomatik indirmeye kapatıyor (429); yalnız gerçekten küçültülmüş sürüm alınır
+        for thumb, below in ((1280, 1 << 30), (960, 1281)):
+            q = {"action": "query", "format": "json", "generator": "categorymembers", "gcmtitle": f"Category:{cat}",
+                 "gcmtype": "file", "gcmlimit": 50, "prop": "imageinfo", "iiprop": "url|size|extmetadata|mime",
+                 "iiurlwidth": thumb, "iiextmetadatalanguage": "tr", "maxlag": 5}
+            while n < per_category:
+                resp = s.get("https://commons.wikimedia.org/w/api.php", params=q, timeout=30)
+                resp.raise_for_status()
+                j = resp.json()
+                for p in j.get("query", {}).get("pages", {}).values():
+                    ii = (p.get("imageinfo") or [{}])[0]
+                    m = ii.get("extmetadata", {})
+                    lic = m.get("LicenseShortName", {}).get("value", "")
+                    if ii.get("mime") not in ("image/jpeg", "image/png") or not OPEN_LICENSE.match(lic) or not thumb < ii.get("width", 0) < below:
+                        continue
+                    n += 1
+                    artist = strip(m.get("Artist", {}).get("value"))[:120]
+                    yield Raw(str(p["pageid"]), [f"{konu} fotoğrafı", f"Türkiye'den {konu}"], url=ii["thumburl"], license=lic,
+                              commercial=True, attribution=f"{artist} · {ii.get('descriptionurl', '')}")
+                if "continue" not in j:
+                    break
+                q.update(j["continue"])
 
 
 def text_tr(seed: int = 0) -> Iterator[Raw]:

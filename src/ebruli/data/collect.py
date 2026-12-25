@@ -49,7 +49,10 @@ def _fetch(url: str) -> Image.Image:
             break
         r.close()
         after = r.headers.get("Retry-After", "")
-        time.sleep(min(60, int(after)) if after.isdigit() else wait)
+        wait = int(after) if after.isdigit() else wait
+        if wait > 60:
+            raise ValueError("site uzun süre beklememizi istiyor")  # ısrar etme, bu görseli geç
+        time.sleep(wait)
     with r:
         r.raise_for_status()
         buf = io.BytesIO()

@@ -40,6 +40,7 @@ Yukarıdakiler **eğitilmemiş** Z-Image'dan (20 adım). İstemler Türkçe, `sa
 
 - TurkishFoods-25 elendi: 9 168 görselin hepsi 512 px'ten küçük.
 - Commons için tahmin edilen kategori adlarının yarısı yoktu; liste API'den doğrulanarak yeniden kuruldu.
+- Wikimedia özgün boy dosyayı otomatik indirmeye kapatıyor (429, 10 dk bekletme). Yalnız 1280 ve 960 px'lik küçültülmüş sürümler alınıyor.
 
 **Denenmedi**
 
