@@ -1,0 +1,21 @@
+name: Denetim
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v5
+      - run: sudo apt-get install -y -q fonts-dejavu-core
+      - run: uv venv --python 3.12
+      - run: uv pip install -e ".[dev]" torch safetensors diffusers --extra-index-url https://download.pytorch.org/whl/cpu --index-strategy unsafe-best-match
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync pytest -q

@@ -1,0 +1,16 @@
+# Birkaç dakikalık uçtan uca deneme: kod çalışıyor mu, bellek yetiyor mu? Kalite için değil.
+data:
+  root: data/smoke
+  manifest: data/smoke/manifest.jsonl
+  cache: data/smoke/latents
+  num_workers: 2
+train:
+  output: outputs/smoke
+  steps: 30
+  batch_size: 4
+  memory_budget: 0.4
+  warmup: 5
+  log_every: 5
+  val_every: 15
+  val_samples: 8
+  save_every: 15

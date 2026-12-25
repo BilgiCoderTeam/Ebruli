@@ -1,0 +1,47 @@
+# Geliştirme günlüğü
+
+En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
+
+## 26 Aralık 2026 · Altyapı kuruldu, L40S'te uçtan uca çalıştı
+
+**Yapıldı**
+
+- Veri toplama, latent önbelleği, LoRA eğitimi, örnekleme. 22 test geçiyor.
+- L40S'te gerçek Z-Image ile deneme: veri → latent → 30 adım → görsel. Kaldığı yerden sürme ve bir aşamanın LoRA'sıyla
+  diğerini başlatma da denendi.
+- 1. aşama verisinin toplanması sunucuda başlatıldı (`tmux attach -t veri`, `data/collect.log`).
+
+**Taban model Türkçeyi zaten anlıyor**
+
+![Eğitilmemiş Z-Image](docs/img/taban-model.webp)
+
+Yukarıdakiler **eğitilmemiş** Z-Image'dan (20 adım). İstemler Türkçe, `sample.py` içinde. Çay ve Kapadokya doğru; "Işıklı" → "Işkli",
+"Fırını" → "Firini", ebru ve cezve yanlış, İznik tabağında mavi yok. Bu yüzden ağırlık Türkçe yazıya ve kültüre verildi.
+
+**Hız** (`scripts/bench.py`, LoRA r=64, metin kodlayıcı GPU'da, karışık en-boy ve açıklama boyu)
+
+| Ayar | görsel/sn | tepe bellek |
+|---|---|---|
+| 1024 px, 4'lü yığın, tam checkpointing (ilk sürüm) | 0,30 | 34,2 GB |
+| 1024 px, tek tek | 0,47 | 24,9 GB |
+| 1024 px, tek tek + derleme, pay 0,2 | 0,91 | 30,8 GB |
+| **1024 px, tek tek + derleme, pay 0,4** | **0,97** | **37,0 GB** |
+| 768 px, tek tek + derleme, pay 0,4 | 1,75 | 30,8 GB |
+| **768 px, tek tek + derleme, pay 1,0** | **1,89** | **41,0 GB** |
+
+Öğrenilenler:
+
+- Yığındaki açıklamalar farklı uzunlukta olunca dikkat maskesi oluşuyor ve flash attention kapanıyor. Tek tek geçirmek hem hızlı hem az bellek.
+- `torch.compile` aynı kod için en çok 8 sürüm tutuyor. Z-Image'da bu sınır aşılıyor ve torch **sessizce** derlemesiz yola düşüp
+  belleği taşırıyor. Sınır yükseltildi, aşılırsa hata veriyor.
+- Derleme ile gradient checkpointing birlikte `CheckpointError` veriyor. Yerine `activation_memory_budget` kullanılıyor.
+
+**Veri bulguları**
+
+- TurkishFoods-25 elendi: 9 168 görselin hepsi 512 px'ten küçük.
+- Commons için tahmin edilen kategori adlarının yarısı yoktu; liste API'den doğrulanarak yeniden kuruldu.
+
+**Denenmedi**
+
+- Kalite kazancı: 30 adım bir şey öğretmez, yalnız kodu sınar. Doğrulama kaybı değişmedi (0,408), beklenen de bu.
+- Uzun eğitim, `itu_*` kaynaklarının tamamı, tam (LoRA'sız) ince ayar.

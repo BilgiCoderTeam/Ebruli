@@ -1,0 +1,12 @@
+# 2. aşama: 768 px sonucundan 1024 px'e kısa devam. Ölçülen: 0,99 görsel/sn, tepe 37 GB → 32 bin görsel ~9 saat
+data:
+  resolution: 1024
+  weights: {pd12m_tr: 0.52, itu_long: 0.14, itu_short: 0.08, commons: 0.10, text_tr: 0.16}
+train:
+  output: outputs/lora-1024
+  init_from: outputs/lora-768/best
+  steps: 4000
+  batch_size: 8
+  lr: 5.0e-5
+  warmup: 200
+  memory_budget: 0.4

@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+data/*
+!data/README.md
+outputs/
+wandb/
+*.safetensors
+*.ckpt
+*.pt
+.env
+*.pem
+id_*
+*_ed25519
+outputs-smoke.log

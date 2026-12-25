@@ -1,0 +1,20 @@
+# 1. aşama: tek NVIDIA L40S (48 GB), 768 px. Ölçülen: 1,9 görsel/sn, tepe 41 GB → 80 bin görsel ~12 saat
+data:
+  resolution: 768
+  cache: data/latents
+  weights:            # kaynağın toplam payı; küçük kaynaklar ezberlenmesin diye sınırlı
+    pd12m_tr: 0.52
+    itu_long: 0.14
+    itu_short: 0.08
+    commons: 0.10
+    text_tr: 0.16     # taban modelin en belirgin hatası Türkçe harfler
+lora:
+  rank: 64
+  alpha: 64
+  dropout: 0.05
+train:
+  output: outputs/lora-768
+  steps: 10000
+  batch_size: 8
+  lr: 1.0e-4
+  memory_budget: 1.0
