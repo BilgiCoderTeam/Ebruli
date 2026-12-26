@@ -20,6 +20,7 @@ Tahmini bitiş ~00:45 UTC.
 |---|---|---|---|---|---|---|---|
 | 0 | 0,3527 | 0,3070 | 0,0562 | 0,4286 | 0,2990 | 0,3620 | 0,4487 |
 | 500 | 0,3501 | 0,3010 | 0,0520 | 0,4269 | 0,2987 | 0,3617 | 0,4408 |
+| 1.000 | 0,3503 | 0,2985 | 0,0512 | 0,4309 | 0,2979 | 0,3630 | 0,4401 |
 
 (1. aşamayla karşılaştırılamaz: çözünürlük, açıklamalar ve doğrulama kümesi farklı.)
 
@@ -33,6 +34,8 @@ kendi Türkçe harf LoRA'mız eğitiliyor. Başlangıçta sentetik görsellerin 
 **Harf sınavı sıraya alındı.** 2. aşama bitince L40S taban, 1. aşama ve 2. aşama için 300'er görseli (1024 px, 30 adım) kendiliğinden üretir. Beş karışık
 parçada ilerler: ilk parça bitince (~1,5 saat) üç model aynı 60 istemi çizmiş olur; tamamı ~7,5 saat. Bulunan veri kusuru: Dotting Test'in 555 satırında istem
 alanı boş, listeden çıkarıldı (`harf-okuyucu` dalı); gerçek liste 210 istem.
+Toplam kayıp 500 ile 1.000 arasında yatay, harf kayıpları düşüyor; "en iyi" kayıt bu yüzden çok erken bir adımda kalabilir. Sınav, son hâl %1'den kötü
+değilse son hâli kullanır.
 
 ## 26 Aralık 2026 · 1. aşama 4.500. adımda bitirildi, 2. aşamanın verisi
 
