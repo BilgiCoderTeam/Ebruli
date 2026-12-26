@@ -22,7 +22,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from ..data.manifest import split_of
+from ..data.manifest import read, split_of
 from ..data.turkce import capital
 
 SYSTEM = (
@@ -75,7 +75,7 @@ def tidy(short: str, long: str) -> tuple[str, str]:
 
 # Çizilemeyen dolgu ("huzurlu ve davetkar bir atmosfer"): çiftlerin %39'unda vardı, model her tarife ekliyordu
 MOOD = re.compile(
-    r"atmosfer|davetkar|huzur|kartpostal|büyüleyici|samimi|kutlama havası|kültürel miras|düşünceli|ilham ver|eşsiz|etkileyici|güzelli[kğ]|\bhavası\b", re.I
+    r"atmosfer|davetkar|huzur|kartpostal|büyüleyici|samimi|kültürel miras|düşünceli|ilham ver|eşsiz|etkileyici|güzelli[kğ]|\bhavası\b|ışık homojen", re.I
 )
 
 
@@ -89,21 +89,34 @@ def drop_mood(long: str) -> str:
     return " ".join(out)
 
 
-def from_captions(captions: Path, topics: dict[str, str]) -> list[dict]:
-    """Kültür görsellerinin açıklamalarından çift: {"id", "tr": [uzun, orta, kısa]}. `topics`: kimlik → konu ("cezve").
+def from_captions(captions: Path, topics: dict[str, str], per_topic: int = 25) -> list[dict]:
+    """Kültür görsellerinin açıklamalarından çift: {"id", "tr": [uzun, kısa]}. `topics`: kimlik → konu ("cezve").
 
     Konunun kendisi de kısa istem olur ("cezve" → tarif): kullanıcı çoğu zaman tek kelime yazar.
     """
-    out = []
+    out, used = [], Counter()
     for r in map(json.loads, captions.read_text(encoding="utf-8").splitlines()):
-        if len(r["tr"]) < 3:
+        if len(r["tr"]) < 2:
             continue
         long, topic = drop_mood(r["tr"][0]), topics.get(r["id"], "")
-        for k, short in (("k", r["tr"][-1]), ("t", topic)):
-            named = not topic or _stems(topic) <= _stems(long)  # konu görselde yoksa öğretme
-            if short and (k == "k" or named) and not check(short, long):
+        named = bool(topic) and _stems(topic) <= _stems(long)  # konu görselde yoksa öğretme
+        for k, short in (("k", r["tr"][-1]), ("t", topic if named and used[topic] < per_topic else "")):
+            if short and not check(short, long):
+                used[topic] += k == "t"
                 out.append({"id": f"melez-{k}:{r['id']}", "kaynak": "melez", "split": split_of(r["id"]), "kisa": short, "uzun": long})
     return out
+
+
+def second_round(first: Path, captions: Path, manifest: Path, out: Path) -> Counter:
+    """1. turun çiftleri (dolgudan temizlenmiş) + kültür çiftleri."""
+    topics = {r.id: re.sub(r" fotoğrafı$", "", r.tr[0]) for r in read(manifest) if r.source in ("commons", "commons_ara", "ebru")}
+    rows = []
+    for r in map(json.loads, first.read_text(encoding="utf-8").splitlines()):
+        if not r.get("red") and not check(r["kisa"], long := drop_mood(r["uzun"])):
+            rows.append({**r, "uzun": long})
+    rows += from_captions(captions, topics)
+    out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+    return Counter(f"{r['kaynak']}/{r['split']}" for r in rows)
 
 
 def _stems(s: str) -> set[str]:

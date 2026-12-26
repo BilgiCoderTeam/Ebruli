@@ -2,7 +2,8 @@ import json
 
 import pytest
 
-from ebruli.prompt.pairs import SHOTS, build, check, drop_mood, from_captions, grounded, parse, quoted, quotes, tidy
+from ebruli.data.manifest import Record, append
+from ebruli.prompt.pairs import SHOTS, build, check, drop_mood, from_captions, grounded, parse, quoted, quotes, second_round, tidy
 
 LONG = "Ahşap bir masanın üzerinde beyaz fincanda kahve, yanında bir kitap, yumuşak gün ışığı."
 
@@ -140,12 +141,22 @@ def test_mood_filler_is_dropped_but_objects_stay():
     assert drop_mood(long) == long  # somut şey anlatan uzun parça, içinde "eşsiz" geçse de kalır
 
 
-def test_culture_pairs_come_from_captions(tmp_path):
+def test_second_round_mixes_clean_pairs_and_culture(tmp_path):
     long = "Bakır bir cezve, uzun ahşap saplı, içinde köpüklü kahve, davetkar atmosfer. Arka planda koyu ahşap duvar."
-    rows = [{"id": "commons:1", "tr": [long, "Ahşap masada cezve.", "köpüklü bakır cezve"]}, {"id": "commons:2", "tr": [long, "x", "taş köprü"]},
-            {"id": "commons:3", "tr": []}]
-    f = tmp_path / "c.jsonl"
-    f.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
-    got = {r["id"]: r for r in from_captions(f, {"commons:1": "cezve", "commons:2": "simit"})}
-    assert set(got) == {"melez-k:commons:1", "melez-t:commons:1", "melez-k:commons:2"}  # görselde olmayan "simit" öğretilmez
-    assert got["melez-t:commons:1"]["kisa"] == "cezve" and "atmosfer" not in got["melez-t:commons:1"]["uzun"]
+    caps = [{"id": f"commons:{i}", "tr": [long, "köpüklü bakır cezve"]} for i in range(3)] + [{"id": "commons:9", "tr": []}]
+    c = tmp_path / "c.jsonl"
+    c.write_text("\n".join(map(json.dumps, caps)), encoding="utf-8")
+    got = {r["id"]: r for r in from_captions(c, {"commons:0": "cezve", "commons:1": "simit", "commons:2": "cezve"}, per_topic=1)}
+    # görselde olmayan "simit" öğretilmez; konu başına sınır aşılmaz
+    assert set(got) == {"melez-k:commons:0", "melez-t:commons:0", "melez-k:commons:1", "melez-k:commons:2"}
+    assert got["melez-t:commons:0"]["kisa"] == "cezve" and "atmosfer" not in got["melez-t:commons:0"]["uzun"]
+
+    m = tmp_path / "m.jsonl"
+    append(m, [Record("commons:0", "commons", "x.jpg", 1, 1, ["cezve fotoğrafı"])])
+    first = [{"id": "itu_long:1", "kaynak": "itu_long", "split": "train", "kisa": "taş köprü", "uzun": "Taş bir köprü, altında yeşil nehir, kıyıda söğütler, huzurlu atmosfer."},
+             {"id": "itu_long:2", "kaynak": "itu_long", "split": "train", "kisa": "x", "uzun": "y", "red": "json"}]
+    f = tmp_path / "f.jsonl"
+    f.write_text("\n".join(map(json.dumps, first)), encoding="utf-8")
+    n = second_round(f, c, m, tmp_path / "o.jsonl")
+    rows = [json.loads(x) for x in (tmp_path / "o.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert sum(n.values()) == len(rows) == 5 and rows[0]["uzun"] == "Taş bir köprü, altında yeşil nehir, kıyıda söğütler."
