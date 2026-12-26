@@ -9,6 +9,8 @@ Hedef: Türkçeyi doğrudan anlayan, Türkiye'ye özgü konuları bilen ve görs
 **1. aşama eğitim sunucuda sürüyor** (26 Aralık 2026'da başladı). Son durum her zaman [DEVLOG.md](DEVLOG.md)'nin en üstünde, sıradaki işler ve alınan kararlar
 [PLAN.md](PLAN.md)'de. Yeni katılan önce bu ikisini okusun.
 
+**Yapacak iş arıyorsan:** [docs/gorevler.md](docs/gorevler.md)
+
 ## Kurulum
 
 ```bash
@@ -46,4 +48,5 @@ Eğitim hiçbir zaman kendiliğinden başlamaz. Kod için `main`'e doğrudan com
 - [PLAN.md](PLAN.md): veri setleri, eğitim planı, ölçütler
 - [DEVLOG.md](DEVLOG.md): ne yapıldı, ne ölçüldü
 - [AGENTS.md](AGENTS.md): yapay zekâ ajanları ve geliştiriciler için kurallar
+- [docs/gorevler.md](docs/gorevler.md): açık görevler, kim ne yapıyor
 - [docs/sunucu.md](docs/sunucu.md): GPU sunucusuna giriş
