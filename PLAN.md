@@ -92,7 +92,8 @@ Lisans sütunu veri kartından alındı. **Kart lisansı görselin haklarını h
   - Hugging Face girişi gerekli (model koşullu). Token depoya ya da sohbete yazılmaz
   - Önce 20 görsel: hız, bellek ve kalite ölçülür, elle okunur; sonra tamamı
   - Eski kalıp açıklama silinmez, yenisi başa eklenir
-- [ ] **İstem modeli** (T4'lerde, 1. aşamayla aynı anda): 4.400 çift → Bilge-9B-base LoRA'sı, üç ayar → `configs/istem_50.txt` ile sınav, en iyisi seçilir. PR #2
+- [x] **İstem modeli, 1. tur:** 3.819 çift → Bilge-9B-base LoRA'sı. Sınavda 42/50 (eğitilmemiş hali 1/50)
+- [ ] **İstem modeli, 2. tur:** Melez açıklamalarından kültür çiftleri, dolgu temizliği
 - [ ] **Yazı sahneleri** (T4'lerde): 4.000 gerçekçi Türkçe yazı görseli. PR #3
 - [ ] **4. Eğitim, 2. aşama:** yeni açıklamalar ve yazı sahneleriyle 1024 px, 4 bin adım, ~9 saat. `configs/lora_1024.yaml`
 - [ ] **5. Ölçüm:** Dotting istemleriyle harf doğruluğu; XM3600'de CLIP benzerliği

@@ -2,6 +2,26 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 26 Aralık 2026 · İstem modeli: 1. tur bitti
+
+Bilge-9B-base, 4 bit LoRA, 3.819 çift, T4'te ~1 saat. Üç ayar üç T4'te yan yana eğitildi; hepsi doğrulama kaybı iyileşmeyince kendiliğinden durdu.
+Sınav: eğitimde olmayan 50 istem (`configs/istem_50.txt`), tek deneme.
+
+| Model | Doğrulama kaybı | Kullanılabilir tarif | Tırnaklı yazı aynı |
+|---|---|---|---|
+| Eğitilmemiş Bilge | 3,212 | 1 / 50 | 0 / 15 |
+| **a:** r=16, lr 1e-4 | 2,350 | **42 / 50** | 14 / 15 |
+| b: r=16, lr 2e-4 | 2,346 | 41 / 50 | 13 / 15 |
+| c: r=32, lr 1e-4 | 2,350 | 39 / 50 | 15 / 15 |
+
+- "ebru lale" → "Canlı mavi ve mor tonlarında, merkezinde kırmızı ve sarı detaylı büyük bir lale ebrusu. Arka plan, ebru teknesinin doğal tonlarına uygun…"
+- `"GÜLÜMSE" yazan neon` → "Yağmurlu bir sokakta neon tabela, üzerinde turkuaz ışıklı harflerle "GÜLÜMSE" yazısı…"
+- Farklar gürültü düzeyinde; a kullanılıyor. Tek başına da yeterli: bozuk çıkarsa üç kez denenir, yine olmazsa kullanıcının istemi aynen kalır.
+- **Neredeyse yanlış karar veriyorduk:** ilk sınavda a yalnız 14/50 aldı, tırnaklı yazı 0/15'ti. Neden, Bilge'nin `generation_config.json` dosyasındaki
+  `repetition_penalty: 1.1`: istemdeki harfleri de cezalandırıp "Işıklı Köşk"ü "İşikli Konak" yapıyordu. Kapatınca aynı LoRA 42/50'ye çıktı.
+- **Eksik:** kültür bilgisi. Semazene kılıç, bayram sofrasına Noel ağacı ekledi; eğitim çiftleri genel görsellerden. İkinci turda kültür görsellerinin
+  Melez açıklamaları eklenecek ve "huzurlu ve kartpostallık bir atmosfer" gibi çizilemeyen dolgu (çiftlerin %39'unda vardı) temizlenecek.
+
 ## 26 Aralık 2026 · 2.000. adım: önce / sonra
 
 ![Solda taban model, sağda 2.000. adım](docs/img/adim-2000.webp)
