@@ -108,6 +108,10 @@ Lisans sütunu veri kartından alındı. **Kart lisansı görselin haklarını h
 
 ## Sonraki fikirler
 
+**Tasarım eklentisi.** Uygulama ekranı, web sayfası, afiş ve logo taslağı çizen ayrı bir LoRA; ana modele karıştırılmaz, üstüne takılır.
+Ön koşul harf sorununun çözülmesi: arayüz küçük yazıyla doludur. Veri, kendi ürettiğimiz Türkçe arayüz tasarımları ve kamu malı afişler olur;
+telifli tasarım siteleri kullanılmaz. Çıktı görseldir, kod değil: çalışan sayfa için Ebruli taslağı çizer, görsel okuyan bir dil modeli koda çevirir.
+
 **Metin kodlayıcısını Bilge-9B ile değiştirmek (araştırma).** İkisi de Qwen3 mimarisi ama gizli boyut 2560 yerine 4096, kelime listesi farklı ve bellek ~8 yerine
 ~18 GB. Arada köprü katman eğitmek gerekir; öğrenene kadar model istemleri anlamaz. Türkçe zaten anlaşıldığı için kazanç belirsiz.
 
