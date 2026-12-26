@@ -2,6 +2,15 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 26 Aralık 2026 · İlk veri toplandı, elle bakıldı
+
+- Toplandı: `pd12m_tr` 26 bin, `text_tr` 4 bin, `commons` 3 bin, `itu_short` 3 bin. Disk 29 GB boş.
+- `itu_long` çökmüştü: bazı satırlarda açıklama yok (yalnız soru-cevap). Düzeltildi, yeniden toplanıyor.
+- `itu_short` eğitimden **çıkarıldı** (ağırlık 0). Açıklamalar görseldeki yazıyı da çevirmiş: kolyede "FAITH" yazarken açıklama "İNANÇ" diyor.
+  Bu, düzeltmek istediğimiz hatayı öğretir. Ayrıca telifli film kareleri içeriyor.
+- `commons` görselleri iyi, açıklamaları zayıf: 3 bin görselde yalnız 35 farklı ilk açıklama var. Görsele özgü açıklama yazılmalı.
+- Örneklere göz atma 15 görselle sınırlı; PLAN.md'deki 200 örneklik okuma hâlâ yapılmadı.
+
 ## 26 Aralık 2026 · Altyapı kuruldu, L40S'te uçtan uca çalıştı
 
 **Yapıldı**

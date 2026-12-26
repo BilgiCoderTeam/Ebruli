@@ -30,7 +30,7 @@ Lisans sütunu veri kartından alındı. **Kart lisansı görselin haklarını h
 | Kaynak | Büyüklük | Türkçe açıklama | Lisans | Not |
 |---|---|---|---|---|
 | [umarigan/PD12M-Turkish](https://huggingface.co/datasets/umarigan/PD12M-Turkish) | 12,2 M | makine çevirisi | CDLA-Permissive-2.0; görseller kamu malı / CC0 | **Ana kaynak.** Aslı: [Spawning/PD12M](https://huggingface.co/datasets/Spawning/PD12M) |
-| [ituperceptron/image-captioning-turkish](https://huggingface.co/datasets/ituperceptron/image-captioning-turkish) | 1,05 M | gpt-4.1-mini, doğal ve ayrıntılı | Apache 2.0 (açıklama) | Uzun kısmın görselleri SA-1B kimlikli (`sa_…`): yalnız araştırma |
+| [ituperceptron/image-captioning-turkish](https://huggingface.co/datasets/ituperceptron/image-captioning-turkish) | 1,05 M | gpt-4.1-mini, doğal ve ayrıntılı | Apache 2.0 (açıklama) | Yalnız uzun kısım kullanılıyor, görselleri SA-1B kimlikli (`sa_…`): araştırma için. Kısa kısım elendi (DEVLOG) |
 | Wikimedia Commons (`commons`) | 40 kategori, ~4 bin | konu kalıbı | dosya başına CC0/BY/BY-SA | Türk kültürü. Atıf manifest'te saklanır |
 | Sentetik Türkçe yazı (`text_tr`) | sınırsız | kesin doğru | bizim üretimimiz | `ı İ ğ ş` harflerini öğretir |
 
@@ -73,7 +73,7 @@ Lisans sütunu veri kartından alındı. **Kart lisansı görselin haklarını h
 ## Aşamalar
 
 - [x] Altyapı, testler, L40S'te uçtan uca deneme
-- [ ] **1. Veri** (toplanıyor, `scripts/collect_all.sh`)**:** `pd12m_tr` 26 bin, `itu_long` 4 bin, `itu_short` 3 bin, `commons` 3 bin, `text_tr` 4 bin
+- [ ] **1. Veri** (toplanıyor, `scripts/collect_all.sh`)**:** `pd12m_tr` 26 bin, `itu_long` 4 bin, `commons` 3 bin, `text_tr` 4 bin
 - [ ] Açıklama kalitesi: 200 örneği elle oku; PD12M çevirisi zayıfsa Türkçe bir VLM ile yeniden açıkla
 - [ ] `commons` açıklamaları kalıptan ibaret: VLM ile görsele özgü açıklama (ezberlemenin en olası yeri burası)
 - [ ] **2. Eğitim:** 768 px'te 10 bin adım (~12 saat), ardından 1024 px'te 4 bin adım (~9 saat). Ayarlar `configs/`

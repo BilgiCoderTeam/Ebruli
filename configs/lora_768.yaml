@@ -3,9 +3,9 @@ data:
   resolution: 768
   cache: data/latents
   weights:            # kaynağın toplam payı; küçük kaynaklar ezberlenmesin diye sınırlı
-    pd12m_tr: 0.52
-    itu_long: 0.14
-    itu_short: 0.08
+    pd12m_tr: 0.58
+    itu_long: 0.16
+    itu_short: 0.0    # kapalı: görseldeki yazıyı çevirmiş ("FAITH" → "İNANÇ"), film kareleri var (DEVLOG)
     commons: 0.10
     text_tr: 0.16     # taban modelin en belirgin hatası Türkçe harfler
 lora:

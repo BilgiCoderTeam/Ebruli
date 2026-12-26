@@ -45,6 +45,8 @@ def pd12m_tr(seed: int = 0) -> Iterator[Raw]:
 
 def _itu(split: str, seed: int) -> Iterator[Raw]:
     for r in _stream("ituperceptron/image-captioning-turkish", split, seed, buffer=500):
+        if not r["text"]:  # yalnız soru-cevap taşıyan satırlar
+            continue
         yield Raw(f"{split}-{r['image_id']}", [r["text"]], image=r["image"], license="apache-2.0 (açıklama)")
 
 
