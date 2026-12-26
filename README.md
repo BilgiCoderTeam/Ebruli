@@ -25,7 +25,7 @@ Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilm
 | 1. aşama | 768 px, 4.500 adım, 36 bin görsel, L40S'te ~6 saat. **Bitti** |
 | 2. aşama | 1024 px, 4.000 adım, 23 bin görsel. **Sürüyor** |
 | Kendi ürettiğimiz veri | 3.998 Blender sahnesi, sınırsız düz yazı görseli, 5.822 kültür görseline Türkçe açıklama |
-| Yardımcı modeller | istem genişletici (Bilge-9B üzerine), Türkçe harf okuyucu (PaddleOCR-VL üzerine) |
+| Yardımcı modeller | istem genişletici (Bilge-9B üzerine), Türkçe harf okuyucu (PaddleOCR-VL üzerine, insanla %91,7 uyum) |
 | Donanım | 1 × L40S 48 GB, 3 × T4 16 GB |
 
 Taban model Türkçe istemleri zaten anlıyor, çünkü metin kodlayıcısı çok dilli. Eksik olan görseldeki Türkçe yazı ve Türk kültürü. Bu yüzden modeli baştan
@@ -173,10 +173,14 @@ Modelin yazdığını ölçmek için görseldeki yazıyı **düzeltmeden** okuya
 | Magibu Melez | %68 (300 görsel) |
 | PaddleOCR-VL-1.8 | %70 (382 görsel) |
 | Gemini (veri setindeki hazır sonuç) | %93 |
+| **Bizim okuyucu** | **%90,8** (1.055 görsel) |
+| **İki okuyucumuz birlikte** | **%91,7** (1.055 görsel) |
 
-Biri "ı"yı "i" okuyor, öbürü yanlış yazılmış kelimeyi kafasından düzeltiyor. Bu yüzden PaddleOCR-VL (0,8 milyar parametre) üzerine kendi okuyucumuzu eğitiyoruz
-([PR #9](https://github.com/zynordev/Ebruli/pull/9)). Eğitim yazılarının bir kısmı **bilerek bozuk**: model tahmin etmeyi değil bakmayı öğreniyor.
-Eğitimin üçte ikisinde, ayırdığımız 75 sahnenin %93-100'ünü tam okuyor (başlangıçta ~%50). Asıl sınavı 1.055 insan etiketli görsel; uyum %90'ı geçerse ölçümde kullanılacak.
+Hazır modellerin biri "ı"yı "i" okuyor, öbürü yanlış yazılmış kelimeyi kafasından düzeltiyor. Bu yüzden PaddleOCR-VL (0,8 milyar parametre) üzerine kendi
+okuyucumuzu eğittik ([PR #9](https://github.com/zynordev/Ebruli/pull/9)): LoRA r=16, 1.500 adım, iki T4'te farklı öğrenme hızıyla iki kopya.
+Eğitim yazılarının bir kısmı **bilerek bozuk**: model tahmin etmeyi değil bakmayı öğreniyor.
+
+Yanıldığında çoğunlukla doğru yazıyı kaçırıyor (77), yanlış yazıya nadiren "doğru" diyor (11). Yani ölçtüğümüz oranlar gerçekten biraz düşük çıkar, şişmez.
 
 ## Sonuçlar
 
@@ -280,7 +284,8 @@ ebruli sample --lora outputs/lora-768/best --compare   # solda taban model, sağ
 - [x] 1. aşama: 768 px
 - [x] Kültür görsellerine Türkçe açıklama, yazı sahneleri, istem genişletici
 - [ ] 2. aşama: 1024 px (sürüyor)
-- [ ] Harf okuyucu ve harf sınavı
+- [x] Harf okuyucu
+- [ ] Harf sınavı
 - [ ] Harfler yeterli değilse sırayla: çok daha fazla yazı verisi, daha büyük LoRA (r=128), tam ince ayar
 - [ ] İstem genişleticiyi görsel üretimine bağlama
 - [ ] Yayın sürümü ve model kartı

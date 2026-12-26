@@ -2,6 +2,21 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 26 Aralık 2026 · Harf okuyucu hazır: insanla %91,7 uyum
+
+PaddleOCR-VL-1.8 üzerine LoRA (r=16, 1.500 adım), iki T4'te iki öğrenme hızıyla. Sınav: Dotting Test'in insan etiketli 1.055 görseli; soru "yazı doğru mu".
+
+| Okuyucu | Uyum | Doğruyu kaçırdı | Yanlışa doğru dedi |
+|---|---|---|---|
+| lr 2e-4 | %90,7 | 90 | 8 |
+| lr 3e-4 | %90,8 | 92 | 5 |
+| **biri "doğru" derse** | **%91,7** | 77 | 11 |
+| ikisi de "doğru" derse | %89,9 | 105 | 2 |
+
+- Önceden konan %90 sınırı geçildi: harf sınavı bununla yapılacak, kural "ikisinden biri tam okursa doğru".
+- Taraflı: insanın doğru dediği oran %41,3, okuyucunun %35,1. Sonuçlar olduğundan biraz düşük çıkar.
+- En çok kaçırılanlar alışılmadık diziler: "adâbımuâşeret", "ı i İ I".
+
 ## 26 Aralık 2026 · 2. aşama, 1.000. adım: önce / sonra
 
 ![Solda taban model, sağda 1. aşama](docs/img/karsilastirma.webp)
