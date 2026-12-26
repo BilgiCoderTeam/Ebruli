@@ -25,7 +25,7 @@ Tahmini bitiş ~00:45 UTC.
 
 **Açıklamalar:** Magibu Melez 5.885 kültür ve ebru görselinin 5.822'sine görsele özgü açıklama yazdı (%99).
 
-**İstem modeli 2. tur** (10.418 çift): b2 **43/50**, tırnaklı yazı **15/15**; c2 42/50, 15/15. Semazene kılıç verme, bayram sofrasına Noel ağacı koyma gitti.
+**İstem modeli 2. tur** (10.418 çift): a2 **44/50**, tırnaklı yazı **15/15**; b2 43/50, 15/15; c2 42/50, 15/15. Aradaki fark küçük, a2 ile sürülüyor. Semazene kılıç verme, bayram sofrasına Noel ağacı koyma gitti.
 
 **Harf okuyucu gerekiyor.** İnsan etiketli görsellerde uyum: Magibu Melez %68, PaddleOCR-VL-1.8 %70, (veri setindeki) Gemini %93. İki T4'te PaddleOCR-VL üzerine
 kendi Türkçe harf LoRA'mız eğitiliyor. Başlangıçta sentetik görsellerin %42'sini, gerçekçi sahnelerin %50'sini tam okuyor.
