@@ -17,7 +17,7 @@ Sıra: 1 → 2 → 3 → 4. İlk ikisi 2. aşama eğitimden önce gerekli.
 
 ## Veri ve inceleme (kod bilmek gerekmez)
 
-**En çok işe yarayacak katkı: ebru fotoğrafı.** Elimizde 15 tane var, 2.000. adımda ebru hâlâ yanlış. Bir atölyeden izinle ~100 fotoğraf bunu çözebilir.
+**Ebru fotoğrafı hâlâ değerli.** Wikimedia'dan 471 ebru kâğıdı bulundu, ama çoğu eski kitap kapağı. Teknede ebru yapımı ve çiçekli ebru (lale, karanfil) az; bir atölyeden izinle fotoğraf çok işe yarar.
 
 | | Görev | Nasıl | Kim |
 |---|---|---|---|

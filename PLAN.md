@@ -85,16 +85,16 @@ Lisans sütunu veri kartından alındı. **Kart lisansı görselin haklarını h
 
 - [x] Altyapı, testler, L40S'te uçtan uca deneme
 - [x] **1. Veri:** 40 bin toplandı, 37 bini kullanılıyor (`pd12m_tr` 26 bin, `itu_long` 4 bin, `commons` 3 bin, `text_tr` 4 bin)
-- [ ] **2. Eğitim, 1. aşama** (sürüyor): 768 px, 10 bin adım, ~12 saat. `configs/lora_768.yaml`
-- [ ] Yan yana karşılaştırma: `ebruli sample --lora outputs/lora-768/best --compare`. Kabul ölçütü: "Işıklı", "Fırını", ebru, cezve, İznik
-- [ ] **3. Açıklama:** `commons`'taki 3 bin görsele Melez ile görsele özgü Türkçe açıklama
+- [x] **2. Eğitim, 1. aşama:** 768 px, 4.500 adım (kazanç yavaşlayınca erken kesildi). `configs/lora_768.yaml`
+- [x] Yan yana karşılaştırma (2.000. adım, DEVLOG): `ebruli sample --lora outputs/lora-768/best --compare`. Kabul ölçütü: "Işıklı", "Fırını", ebru, cezve, İznik
+- [ ] **3. Açıklama** (sürüyor): kültür ve ebru görsellerine (~5 bin) Melez ile görsele özgü Türkçe açıklama
   - Yer açma: 768 px latentleri ve ara kayıtlar silinir (`best/` ve `last/` kalır), `~/.cache/uv` temizlenir
   - Hugging Face girişi gerekli (model koşullu). Token depoya ya da sohbete yazılmaz
   - Önce 20 görsel: hız, bellek ve kalite ölçülür, elle okunur; sonra tamamı
   - Eski kalıp açıklama silinmez, yenisi başa eklenir
 - [x] **İstem modeli, 1. tur:** 3.819 çift → Bilge-9B-base LoRA'sı. Sınavda 42/50 (eğitilmemiş hali 1/50)
 - [ ] **İstem modeli, 2. tur:** Melez açıklamalarından kültür çiftleri, dolgu temizliği
-- [ ] **Yazı sahneleri** (T4'lerde): 4.000 gerçekçi Türkçe yazı görseli. PR #3
+- [x] **Yazı sahneleri** (T4'lerde): 3.998 gerçekçi Türkçe yazı görseli
 - [ ] **4. Eğitim, 2. aşama:** yeni açıklamalar ve yazı sahneleriyle 1024 px, 4 bin adım, ~9 saat. `configs/lora_1024.yaml`
 - [ ] **5. Ölçüm:** Dotting istemleriyle harf doğruluğu; XM3600'de CLIP benzerliği
 - [ ] 200 örnekte açıklama okuma (PD12M çeviri kalitesi)

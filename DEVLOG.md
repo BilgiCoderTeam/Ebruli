@@ -2,6 +2,32 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 26 Aralık 2026 · 1. aşama 4.500. adımda bitirildi, 2. aşamanın verisi
+
+**1. aşama erken kesildi** (12:31 UTC). Kazanç yavaşlamıştı: 3.000 → 4.500 arası %0,41, önceden konan %0,5 sınırının altında. Kalan 5.500 adımın ~7 saati yeni
+veriye harcanacak. En iyi kayıt `outputs/lora-768/best` (4.500. adım).
+
+| Adım | Toplam | `pd12m_tr` | `itu_long` | `commons` | `text_tr` |
+|---|---|---|---|---|---|
+| 0 | 0,4075 | 0,4214 | 0,4367 | 0,3870 | 0,1926 |
+| 3.000 | 0,3657 | 0,3850 | 0,3985 | 0,3499 | 0,0704 |
+| **4.500** | **0,3642** | 0,3838 | 0,3970 | 0,3472 | 0,0665 |
+
+**Yeni veri**
+
+- **`ebru`: 15 yerine 471 gerçek ebru.** Türkçe adlı kategori 21 dosyaydı; aynı sanatın kâğıtları Wikimedia'da "marbled paper" altında türlerine ayrılmış
+  duruyor (taraklı, bülbül yuvası, battal, dalgalı). Teknede yapılan laleler de var.
+- **`commons_ara`:** 99 konuda aramayla ~1.500 kültür görseli (cezve, simit, zeybek, mehter…); toplama sürüyor. Arama servisi sık sık "yoğunum" diyor.
+- **`yazi_sahne`:** 3.998 gerçekçi yazı sahnesi, 2.271 farklı yazı, 82 yazı tipi dosyası. Üç saatte iki T4'te üretildi.
+
+**Magibu Melez L40S'te çalışıyor** (vLLM). Ortam diske sığmadığı için bellekte (`/dev/shm`) kuruldu. Öğrenilenler:
+
+- JSON şeması zorlanınca tırnaklı yazıda takılıyor: 60 görselin 18'i yarım kaldı. Düz iki satır istemek sorunsuz.
+- Konu istemde tırnakla verilince model onu görselde yazan bir metin sanıyor. Tırnaksız veriliyor, yine yazarsa temizleniyor.
+- Ölçülen hız 2,3 görsel/sn (280 görsel token'ı, 64 istek). Karttaki 426 token/sn metin içindir; görselde istem işleme darboğaz.
+
+**T4'te Z-Image çalışmıyor:** fp16 taşıyor (görsel simsiyah), bf16 16 GB'a sığmıyor. Harf ölçümünün görselleri L40S'te üretilecek.
+
 ## 26 Aralık 2026 · İstem modeli: 1. tur bitti
 
 Bilge-9B-base, 4 bit LoRA, 3.819 çift, T4'te ~1 saat. Üç ayar üç T4'te yan yana eğitildi; hepsi doğrulama kaybı iyileşmeyince kendiliğinden durdu.
