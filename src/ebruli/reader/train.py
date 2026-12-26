@@ -93,10 +93,11 @@ def load(path: str = MODEL, lora: str | None = None, train: bool = False):
 
     native = torch.cuda.is_bf16_supported(including_emulation=False)
     kw = {} if Path(path).is_dir() else {"revision": REV}
-    m = AutoModelForImageTextToText.from_pretrained(path, dtype=torch.float32, **kw).to("cuda")
+    m = AutoModelForImageTextToText.from_pretrained(path, dtype=torch.float32, attn_implementation="sdpa", **kw).to("cuda")
     m.config.use_cache = not train
     if train:
         m.requires_grad_(False)
+        m.activation_checkpointing_enable({"use_reentrant": False})  # olmadan 2 görsel bile 16 GB'a sığmıyor
         m = get_peft_model(m, LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05, target_modules=TARGETS))
     elif lora:
         m = PeftModel.from_pretrained(m, lora).merge_and_unload()
