@@ -10,7 +10,7 @@ def page(i, width=3000, lic="CC BY-SA 4.0", mime="image/jpeg"):
     return {"pageid": i, "index": i, "imageinfo": [{"mime": mime, "width": width, "thumburl": f"u{i}", "descriptionurl": f"d{i}", "extmetadata": meta}]}
 
 
-def fake(monkeypatch, pages):
+def fake(monkeypatch, pages, busy_for=1):
     asked = []
 
     class Session:
@@ -18,7 +18,7 @@ def fake(monkeypatch, pages):
 
         def get(self, url, params, timeout):
             asked.append(dict(params))
-            busy = len(asked) == 1  # ilk istek "yoğunum" der
+            busy = len(asked) <= busy_for
             j = {"error": {"code": "too-busy"}} if busy else {"query": {"pages": {p["pageid"]: p for p in pages}}}
             return types.SimpleNamespace(status_code=200, raise_for_status=lambda: None, json=lambda: j)
 
@@ -42,3 +42,10 @@ def test_search_list_is_valid_and_skips_repeats(monkeypatch):
     asked = fake(monkeypatch, [page(1), page(2)])
     assert [r.id for r in commons_ara()] == ["1", "2"]  # aynı dosya başka aramada da çıkınca bir kez alınır
     assert all(q["gsrnamespace"] == 6 for q in asked)
+
+
+def test_a_busy_topic_is_left_for_later(monkeypatch, capsys):
+    asked = fake(monkeypatch, [page(1)], busy_for=9)  # ilk konunun bütün denemeleri başarısız
+    assert [r.id for r in commons_ara()] == ["1"]
+    first = Path("configs/commons_arama.tsv").read_text(encoding="utf-8").splitlines()[1].split("\t")[0]
+    assert "sonra denenecek" in capsys.readouterr().out and first in asked[-1]["gsrsearch"]

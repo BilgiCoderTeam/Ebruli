@@ -132,13 +132,20 @@ def commons(seed: int = 0, per_category: int = 150) -> Iterator[Raw]:
 def commons_ara(seed: int = 0, per_query: int = 60) -> Iterator[Raw]:
     """Aynı yerden, aramayla: kategorilerin zayıf kaldığı konular. Sonuç gürültülüdür; açıklamayı görseli gören model yazar."""
     seen: set[str] = set()
-    lines = [x.split("\t") for x in Path("configs/commons_arama.tsv").read_text(encoding="utf-8").splitlines() if x and x[0] != "#"]
-    for text, konu in lines:
-        q = {"generator": "search", "gsrsearch": f"{text} filetype:bitmap", "gsrnamespace": 6, "gsrlimit": 50}
-        for r in _commons(q, konu, per_query):
-            if r.id not in seen:
-                seen.add(r.id)
-                yield r
+    todo = [x.split("\t") for x in Path("configs/commons_arama.tsv").read_text(encoding="utf-8").splitlines() if x and x[0] != "#"]
+    for _ in range(4):  # arama uzun süre yoğunsa konuyu sona bırak, toplama durmasın
+        later = []
+        for text, konu in todo:
+            q = {"generator": "search", "gsrsearch": f"{text} filetype:bitmap", "gsrnamespace": 6, "gsrlimit": 50}
+            try:
+                for r in _commons(q, konu, per_query):
+                    if r.id not in seen:
+                        seen.add(r.id)
+                        yield r
+            except (RuntimeError, OSError) as e:
+                print(f"\n{text}: sonra denenecek ({e})", flush=True)
+                later.append([text, konu])
+        todo = later
 
 
 def text_tr(seed: int = 0) -> Iterator[Raw]:
