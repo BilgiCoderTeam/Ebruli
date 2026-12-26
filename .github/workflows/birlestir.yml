@@ -1,0 +1,62 @@
+# PR, yazarı dışında yazma yetkili biri tarafından onaylanır ve denetim geçerse kendiliğinden main'e girer.
+# Onaydan sonra yeni commit atılırsa onay geçersiz sayılır, yeniden onay gerekir.
+name: Onaylanan PR'ı birleştir
+
+on:
+  pull_request_review:
+    types: [submitted]
+  workflow_run:
+    workflows: [Denetim]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+  actions: write
+
+concurrency:
+  group: birlestir
+  cancel-in-progress: false
+
+jobs:
+  birlestir:
+    if: >-
+      (github.event_name == 'pull_request_review' && github.event.review.state == 'approved') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      R: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - shell: bash
+        run: |
+          set -euo pipefail
+          dur() { echo "$1" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; }
+          [ -n "$PR" ] || PR=$(gh api "repos/$R/commits/$SHA/pulls" --jq '[.[] | select(.state == "open")][0].number // empty')
+          [ -n "$PR" ] || dur "Açık PR yok."
+          p=$(gh api "repos/$R/pulls/$PR")
+          head=$(jq -r .head.sha <<<"$p"); author=$(jq -r .user.login <<<"$p")
+          [ "$(jq -r '.state + " " + (.draft|tostring) + " " + .base.ref + " " + (.head.repo.full_name // "")' <<<"$p")" = "open false main $R" ] || dur "PR birleştirmeye uygun değil (taslak, kapalı ya da başka dal)."
+
+          # Kişi başına son karar geçerlidir
+          son=$(gh api --paginate "repos/$R/pulls/$PR/reviews" | jq -s 'add | map(select(.state != "COMMENTED" and .state != "PENDING")) | group_by(.user.login) | map(last)')
+          [ "$(jq '[.[] | select(.state == "CHANGES_REQUESTED")] | length' <<<"$son")" = 0 ] || dur "Değişiklik istenmiş, bekleniyor."
+          ok=
+          for u in $(jq -r --arg h "$head" --arg a "$author" '.[] | select(.state == "APPROVED" and .commit_id == $h and .user.login != $a) | .user.login' <<<"$son"); do
+            case $(gh api "repos/$R/collaborators/$u/permission" --jq .permission) in admin|write) ok=$u;; esac
+          done
+          [ -n "$ok" ] || dur "Son commit için geçerli onay yok."
+          [ "$(gh api "repos/$R/commits/$head/check-runs?check_name=test&filter=latest" --jq '[.check_runs[].conclusion] | (length > 0 and all(. == "success"))')" = true ] || dur "Denetim henüz geçmedi; geçince kendiliğinden birleşir."
+
+          for _ in 1 2 3 4 5; do m=$(gh api "repos/$R/pulls/$PR" --jq .mergeable); [ "$m" = null ] || break; sleep 3; done
+          if [ "$m" != true ]; then
+            gh api "repos/$R/issues/$PR/comments" -f body="Onaylandı ama main ile çakışıyor. Dalı güncelleyip çakışmayı çözün, ardından yeniden onay gerekir." >/dev/null
+            dur "Çakışma var."
+          fi
+          gh api -X PUT "repos/$R/pulls/$PR/merge" -f sha="$head" -f merge_method=squash >/dev/null
+          gh workflow run ci.yml -R "$R" --ref main   # bu anahtarla yapılan birleştirme denetimi kendiliğinden başlatmaz
+          dur "PR #$PR birleşti (onaylayan: $ok)."

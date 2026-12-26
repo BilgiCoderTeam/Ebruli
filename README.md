@@ -27,6 +27,15 @@ ebruli sample --lora outputs/lora-768/best --compare   # solda taban model, sağ
 
 Önce uçtan uca küçük deneme: `scripts/smoke.sh`. Ayarlar `configs/` içindedir; ikisi de tek 48 GB GPU (L40S) için ölçülerek seçildi.
 
+## Katkı
+
+1. Dal açın, değişikliği yapın, PR açın. Denetim kendiliğinden çalışır.
+2. Ekipten **başka biri** *Files changed → Review changes → Approve* der.
+3. Denetim yeşilse PR kendiliğinden `main`'e girer. Onaydan sonra commit atılırsa yeniden onay gerekir.
+4. `main` birkaç dakika içinde GPU sunucusuna geçer (`~/Ebruli/SURUM`). O sırada eğitim ya da başka bir `ebruli` işi sürüyorsa bitmesini bekler.
+
+Eğitim hiçbir zaman kendiliğinden başlamaz. `main`'e doğrudan commit atmayın.
+
 ## Belgeler
 
 - [PLAN.md](PLAN.md): veri setleri, eğitim planı, ölçütler

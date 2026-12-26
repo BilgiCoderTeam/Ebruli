@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:  # otomatik birleştirmeden sonra main bununla denetlenir
 permissions:
   contents: read
 jobs:

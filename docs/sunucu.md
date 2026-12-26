@@ -38,9 +38,11 @@ Sonra `ssh ebruli`. Bağlantı ara sıra ilk denemede zaman aşımına uğruyor;
 
 ## Kod gönderme ve uzun işler
 
+`main` sunucuya kendiliğinden geçer (halley'deki `ebruli-yayin.timer`); elle kod göndermeyin.
+
 ```bash
-rsync -az --exclude .git --exclude data --exclude outputs ./ ebruli:Ebruli/
 ssh ebruli
+cat Ebruli/SURUM            # sunucudaki sürüm
 cd Ebruli && . .venv/bin/activate
 tmux new -s egitim          # bağlantı kopsa da eğitim sürer; çıkış: Ctrl+B, D
 ebruli train
