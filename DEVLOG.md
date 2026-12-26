@@ -2,6 +2,24 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 26 Aralık 2026 · 2. aşama, 1.000. adım: önce / sonra
+
+![Solda taban model, sağda 1. aşama](docs/img/karsilastirma.webp)
+
+12 istem taban, 1. aşama ve 2. aşamanın 1.000. adımıyla çizildi (aynı tohum, 1024 px, 30 adım). Yazılar büyütülüp harf harf okundu:
+
+| İstenen | Taban | 1. aşama | 2. aşama, 1.000. adım |
+|---|---|---|---|
+| Çiğdem'in Fırını | Çiğdem'in Firini | **doğru** | Çığdem'ın fırını |
+| Işıltılı Günler | Işltili Ģünler | Işıltılı Ģünler | Işıltılı Ģünler |
+| Işıklı Şehir | Işkli Şehir | Işikli Şehir | Işikli Şehir |
+| Sığırcık Köyü | Sigircik Köọy | Siği cik köj… | Sigĭrcık köjy |
+| Çığırtkan | ÇİRTKAN | Çiğrtkan | Çiğrtkan |
+
+- **2. aşama harfleri gözle görülür biçimde düzeltmedi**, bir yazıyı da bozdu. Harf kayıpları düşüyor ama beş örnek karar için az: 300 istemlik sınav bekleniyor.
+- Semazen üç modelde de yok: istemdeki kelime anlaşılmıyor. İstem genişletici "beyaz tennureli, dönen derviş" diye açtığında denenmeli.
+- Çayda tabak ve gün batımı kayboldu; istemdeki ayrıntılara uyma izlenmeli.
+
 ## 26 Aralık 2026 · 2. aşama başladı, istem modelinin 2. turu, harf okuyucu
 
 **2. aşama** 14:50 UTC'de L40S'te başladı: 1024 px, 4.000 adım, 1. aşamanın 4.500. adımından devam. Kod `asama-2` dalında (PR #7), sunucuda `~/ebruli-a2`.

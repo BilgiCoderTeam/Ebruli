@@ -1,17 +1,250 @@
 # Ebruli
 
-Türkçe istemlerden görsel üreten bir model. [Z-Image](https://huggingface.co/Tongyi-MAI/Z-Image) (6B, Apache 2.0) üzerine ince ayar.
+[![Denetim](https://github.com/zynordev/Ebruli/actions/workflows/ci.yml/badge.svg)](https://github.com/zynordev/Ebruli/actions/workflows/ci.yml)
 
-Hedef: Türkçeyi doğrudan anlayan, Türkiye'ye özgü konuları bilen ve görselin içine `ı ğ ş İ` harflerini doğru yazan bir model.
+Türkçe istemlerden görsel üreten bir model. [Z-Image](https://huggingface.co/Tongyi-MAI/Z-Image)'ın (6,15 milyar parametre, Apache 2.0) Türkçe için ince ayarı.
 
-## Şu an neredeyiz
+Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilmek, görselin içine `ı ğ ş İ` harflerini doğru yazmak.
 
-**2. aşama eğitim sürüyor** (1024 px); 1. aşama 26 Aralık 2026'da bitti. Model henüz yayınlanmadı. Son durum her zaman [DEVLOG.md](DEVLOG.md)'nin en üstünde, sıradaki işler ve alınan kararlar
-[PLAN.md](PLAN.md)'de. Yeni katılan önce bu ikisini okusun.
+> **Durum (26 Aralık 2026):** Geliştirme sürüyor, model henüz yayınlanmadı. 1. aşama eğitim bitti, 2. aşama çalışıyor.
+> Kültür konularında ilerleme var. **Türkçe harfler henüz çözülmedi**; aşağıda örnekleriyle yazıyor.
 
-**Yapacak iş arıyorsan:** [docs/gorevler.md](docs/gorevler.md)
+![Solda eğitilmemiş Z-Image, sağda Ebruli](docs/img/karsilastirma.webp)
 
-## Kurulum
+*Aynı istem, aynı tohum, 1024 px, 30 adım. Solda eğitilmemiş Z-Image, sağda Ebruli'nin 1. aşaması (4.500. adım).*
+
+**İçindekiler:** [Kısaca](#kısaca) · [Mimari](#mimari) · [Eğitim](#eğitim) · [Veri](#veri) · [Yardımcı modeller](#yardımcı-modeller) · [Sonuçlar](#sonuçlar) ·
+[Öğrendiklerimiz](#öğrendiklerimiz) · [Altyapı](#altyapı) · [Kurulum ve kullanım](#kurulum-ve-kullanım) · [Yol haritası](#yol-haritası) · [Lisans ve atıf](#lisans-ve-atıf)
+
+## Kısaca
+
+| | |
+|---|---|
+| Taban model | Z-Image, 6,15 milyar parametreli tek akışlı difüzyon transformer'ı |
+| Yöntem | LoRA: r=64, 158,8 M eğitilen parametre (modelin %2,6'sı) |
+| 1. aşama | 768 px, 4.500 adım, 36 bin görsel, L40S'te ~6 saat. **Bitti** |
+| 2. aşama | 1024 px, 4.000 adım, 23 bin görsel. **Sürüyor** |
+| Kendi ürettiğimiz veri | 3.998 Blender sahnesi, sınırsız düz yazı görseli, 5.822 kültür görseline Türkçe açıklama |
+| Yardımcı modeller | istem genişletici (Bilge-9B üzerine), Türkçe harf okuyucu (PaddleOCR-VL üzerine) |
+| Donanım | 1 × L40S 48 GB, 3 × T4 16 GB |
+
+Taban model Türkçe istemleri zaten anlıyor, çünkü metin kodlayıcısı çok dilli. Eksik olan görseldeki Türkçe yazı ve Türk kültürü. Bu yüzden modeli baştan
+eğitmek yerine LoRA ile yalnız bu eksiklere çalışıyoruz.
+
+## Mimari
+
+### Görsel nasıl üretiliyor
+
+```mermaid
+flowchart LR
+  A["Kısa istem<br/>'ebru lale'"] --> B["İstem genişletici<br/>Bilge-9B + LoRA<br/>(isteğe bağlı)"]
+  B --> C["Metin kodlayıcı<br/>Qwen3-4B, dondurulmuş"]
+  C --> D["Z-Image transformer<br/>6,15 B + Ebruli LoRA<br/>30 adım, CFG 4"]
+  N["Rastgele gürültü"] --> D
+  D --> E["VAE çözücü<br/>FLUX, 16 kanal"]
+  E --> F["1024 px görsel"]
+```
+
+| Parça | Ayrıntı | Eğitiliyor mu |
+|---|---|---|
+| **Metin kodlayıcı** | Qwen3-4B. Sondan bir önceki katmanın çıktısı kullanılır (2560 boyut), en çok 512 token. bf16'da ~8 GB | Hayır |
+| **Transformer** | 30 blok, 3840 boyut, 2×2 yama. Metin ve görsel aynı akıştan geçer. bf16'da 12,3 GB | Yalnız LoRA |
+| **LoRA** | r=64, α=64, dropout 0,05. Dikkat (`to_q to_k to_v to_out`) ve besleme (`w1 w2 w3`) katmanlarının hepsinde. fp32 tutulur | **Evet** |
+| **VAE** | FLUX'un VAE'si: 16 kanal, 8 kat küçültme. fp32 çalışır, bf16'da latentler %4 sapıyor | Hayır |
+
+### Akış eşleştirme
+
+Model, temiz görselle gürültü arasındaki düz yolun hızını öğrenir ([`flow.py`](src/ebruli/flow.py)):
+
+```
+x_σ   = (1 − σ)·x₀ + σ·ε            σ = 0 temiz görsel, σ = 1 saf gürültü
+hedef = ε − x₀                       kayıp = ortalama kare hata
+σ     = 6u / (1 + 5u)                u düzgün dağılır; kaydırma 6,0, taban modelin kendi ayarı
+```
+
+Z-Image'da modele giden zaman `1 − σ`, çıktının işareti de terstir. Biri yanlış olursa model hata vermeden bozulur; bu yüzden ayrı testi var.
+σ değerleri adımın 8 örneğine katmanlı dağıtılır, kaybın gürültüsü azalır.
+
+## Eğitim
+
+```mermaid
+flowchart LR
+  K["Kaynaklar<br/>6 ayrı"] --> S["İndir, süz<br/>kopya ayıkla (dHash)"]
+  S --> M["manifest.jsonl<br/>lisans, atıf, ayrım"]
+  M --> V["VAE<br/>latent önbelleği"]
+  M --> C["Açıklama seçimi<br/>TR, EN, kısa, boş"]
+  V --> T["LoRA eğitimi<br/>L40S"]
+  C --> T
+  T --> E["EMA ağırlıkları<br/>best, last"]
+```
+
+| | 1. aşama | 2. aşama |
+|---|---|---|
+| Çözünürlük | 768 px | 1024 px |
+| Adım × yığın | 4.500 × 8 (10.000'den erken kesildi) | 4.000 × 8 |
+| Eğitim / doğrulama | 36.293 / 707 | 22.942 / 441 |
+| Öğrenme hızı | 1e-4, 500 adım ısınma, kosinüs | 5e-5, 200 adım ısınma, kosinüs |
+| Hız | 1,8 görsel/sn | 0,95 görsel/sn |
+| Tepe bellek | 40,4 GB | 37,1 GB |
+| Başlangıç | taban model | 1. aşamanın en iyisi |
+| Ayar | [`lora_768.yaml`](configs/lora_768.yaml) | `lora_1024.yaml` ([PR #7](https://github.com/zynordev/Ebruli/pull/7)) |
+
+Ortak ayarlar: AdamW 8 bit, ağırlık çürümesi 0,01, gradyan kırpma 1,0, EMA 0,999.
+
+**48 GB'a nasıl sığıyor**
+
+- Görseller VAE'den bir kez geçer, latentler diske yazılır. Eğitimde VAE yüklenmez.
+- Metin GPU'da anında kodlanır. Böylece her seferinde farklı açıklama verilebilir ve diskte yüzlerce GB gömme tutulmaz.
+- 8 görsel GPU'dan **tek tek** geçer, gradyan birikir. Yığın hâlinde geçince farklı uzunluktaki açıklamalar dikkat maskesi ister, maske de flash attention'ı kapatır.
+- Transformer blokları `torch.compile` ile derlenir. Neyin bellekte tutulacağını `activation_memory_budget` seçer.
+
+| 1024 px'te ölçülen | Görsel/sn | Tepe bellek |
+|---|---|---|
+| 4'lü yığın, tam checkpointing (ilk sürüm) | 0,30 | 34,2 GB |
+| tek tek | 0,47 | 24,9 GB |
+| tek tek + derleme, pay 0,2 | 0,91 | 30,8 GB |
+| **tek tek + derleme, pay 0,4** | **0,97** | **37,0 GB** |
+
+**Ezberlemeye karşı**
+
+- Aynı görsel her seferinde aynı cümleyle gelmez: %10 boş, %15 İngilizce, uzun açıklamaların %30'u kısaltılmış, kalanı Türkçe.
+- Kaynakların payı sabittir. Az görselli bir kaynak eğitimi doldurmaz.
+- Kopyalar kaynaklar arasında da ayıklanır (dHash, en çok 3 bit fark).
+- Değişmez %2 doğrulama kümesi. Aynı yazıyı taşıyan görseller aynı tarafa düşer.
+- Doğrulama her seferinde aynı örnek, aynı gürültü ve aynı σ ile, EMA ağırlıklarıyla ölçülür. 6 ölçüm iyileşme olmazsa eğitim durur.
+
+En-boy oranı 1:2 ile 2:1 arasındaki görseller kendi kovasında eğitilir, kare kesilmez. Eğitim yarıda kalırsa aynı komutla kaldığı adımdan ve aynı veri sırasıyla sürer.
+
+## Veri
+
+| Kaynak | Ne | 1. aşama payı | 2. aşama payı (görsel) | Lisans |
+|---|---|---|---|---|
+| `pd12m_tr` | [PD12M](https://huggingface.co/datasets/Spawning/PD12M), [Türkçe çevirisi](https://huggingface.co/datasets/umarigan/PD12M-Turkish) | %58 | %44 (9.000) | görseller kamu malı / CC0 |
+| `itu_long` | [ayrıntılı Türkçe açıklamalar](https://huggingface.co/datasets/ituperceptron/image-captioning-turkish) | %16 | %12 (3.000) | açıklamalar Apache 2.0; **görseller SA-1B, araştırma için** |
+| `commons`, `commons_ara` | Wikimedia'dan Türk kültürü: 40 kategori ve 99 aranan konu | %10 | %18 (5.414) | dosya başına CC0 / BY / BY-SA |
+| `ebru` | 471 gerçek ebru | – | %4 | dosya başına |
+| `text_tr` | düz zeminde Türkçe yazı | %16 | %6 (1.500) | bizim üretimimiz |
+| `yazi_sahne` | Blender'da Türkçe yazılı sahneler | – | %16 (3.998) | bizim üretimimiz |
+
+Her görselin lisansı, kaynağı ve atıfı manifest'te durur. `commercial_only: true` yalnız ticari kullanıma açıkça izin verenleri seçer.
+
+### Türkçe yazı sahneleri
+
+![Blender ile üretilen Türkçe yazı sahneleri](docs/img/yazi-sahneleri.webp)
+
+Bir modele harf öğretmek için yazının **kesin doğru** olduğu görseller gerekir. Bunları Blender Cycles ile kendimiz üretiyoruz ([`text_scene.py`](src/ebruli/data/text_scene.py)):
+
+- 13 sahne türü: ahşap tabela, kutu harf, neon, ışıklı kutu, sokak levhası, afiş, kitap kapağı, kupa, kavanoz etiketi, kara tahta, mermer kitabe, pankart, pasta.
+- Yazılar kalıplardan üretilir: 3.998 sahnede 2.271 farklı yazı. Hazır liste kullanılsa model harfi değil o yazıyı ezberlerdi.
+- Yalnız bütün Türkçe harfleri gerçekten çizen yazı tipleri kullanılır (82 dosya, denetimi kodda).
+- Doku ve ışık [Poly Haven](https://polyhaven.com)'dan (CC0), yazı tipleri Google Fonts'tan (OFL). T4'te görsel başına ~3,3 saniye.
+- Kendi sınavımızda sorulan 30 yazı eğitime girmez.
+
+### Görsele özgü açıklamalar
+
+Wikimedia görsellerinin açıklaması "cezve fotoğrafı" gibi kalıplardı. [Magibu Melez](https://huggingface.co/alibayram/magibu-melez-vllm-4bit)'i L40S'te çalıştırıp
+5.885 görselin 5.822'sine (%99) o görsele özgü Türkçe açıklama yazdırdık. Hız 2,3 görsel/sn. Kod: [`caption.py`](src/ebruli/data/caption.py).
+
+## Yardımcı modeller
+
+### İstem genişletici
+
+Kullanıcı "ebru lale" yazar, görsel modeli ise ayrıntılı tarif ister. Aradaki boşluğu `BILGEM-AI/Bilge-9B-base` üzerine eğittiğimiz küçük bir LoRA kapatıyor
+([`prompt/`](src/ebruli/prompt)).
+
+- **Veri:** uzun görsel açıklamaları {kısa istem, ayrıntılı tarif} çiftine çevrildi. 1. turda 3.819, 2. turda 10.418 çift.
+- **Eğitim:** QLoRA, 4 bit nf4, r=16, tek T4'te. Kayıp yalnız ayrıntılı kısımdan. Tepe bellek 8,8 GB.
+- **Güvence:** tırnak içindeki yazı harfi harfine korunmamışsa ya da konu kaybolmuşsa sonuç reddedilir. Üç denemede olmazsa kullanıcının istemi aynen kullanılır.
+
+| Model | İlk denemede kullanılabilir | Tırnaklı yazı aynı |
+|---|---|---|
+| Eğitilmemiş Bilge-9B | 1 / 50 | 0 / 15 |
+| 1. tur | 42 / 50 | 14 / 15 |
+| **2. tur** ([PR #8](https://github.com/zynordev/Ebruli/pull/8)) | **44 / 50** | **15 / 15** |
+
+Sınav: eğitimde olmayan [50 istem](configs/istem_50.txt). Görsel üretimine henüz bağlanmadı.
+
+### Türkçe harf okuyucu
+
+Modelin yazdığını ölçmek için görseldeki yazıyı **düzeltmeden** okuyan bir araç gerekir. Hazır modeller yetmedi. İnsan etiketli görsellerde uyumları:
+
+| Okuyucu | İnsanla uyum |
+|---|---|
+| Magibu Melez | %68 (300 görsel) |
+| PaddleOCR-VL-1.8 | %70 (382 görsel) |
+| Gemini (veri setindeki hazır sonuç) | %93 |
+
+Biri "ı"yı "i" okuyor, öbürü yanlış yazılmış kelimeyi kafasından düzeltiyor. Bu yüzden PaddleOCR-VL (0,8 milyar parametre) üzerine kendi okuyucumuzu eğitiyoruz
+([PR #9](https://github.com/zynordev/Ebruli/pull/9)). Eğitim yazılarının bir kısmı **bilerek bozuk**: model tahmin etmeyi değil bakmayı öğreniyor.
+Eğitimin üçte ikisinde, ayırdığımız 75 sahnenin %93-100'ünü tam okuyor (başlangıçta ~%50). Asıl sınavı 1.055 insan etiketli görsel; uyum %90'ı geçerse ölçümde kullanılacak.
+
+## Sonuçlar
+
+Doğrulama kaybı, düşük olan iyi. İki aşama birbiriyle karşılaştırılamaz: çözünürlük, açıklamalar ve doğrulama kümesi farklı.
+
+| 1. aşama, adım | Toplam | `pd12m_tr` | `itu_long` | `commons` | `text_tr` |
+|---|---|---|---|---|---|
+| 0 | 0,4075 | 0,4214 | 0,4367 | 0,3870 | 0,1926 |
+| 2.000 | 0,3679 | 0,3870 | 0,4011 | 0,3502 | 0,0754 |
+| **4.500** | **0,3642** | **0,3838** | **0,3970** | **0,3472** | **0,0665** |
+
+| 2. aşama, adım | Toplam | `yazi_sahne` | `text_tr` | `ebru` |
+|---|---|---|---|---|
+| 0 | 0,3527 | 0,3070 | 0,0562 | 0,2990 |
+| 500 | 0,3501 | 0,3010 | 0,0520 | 0,2987 |
+| 1.000 | 0,3503 | 0,2985 | 0,0512 | 0,2979 |
+
+**Harflerde durum.** Beş yazıyı büyütüp harf harf okuduk:
+
+| İstenen | Taban | 1. aşama | 2. aşama, 1.000. adım |
+|---|---|---|---|
+| Çiğdem'in Fırını | Çiğdem'in Firini | **Çiğdem'in Fırını** ✓ | Çığdem'ın fırını |
+| Işıltılı Günler | Işltili Ģünler | Işıltılı Ģünler | Işıltılı Ģünler |
+| Işıklı Şehir | Işkli Şehir | Işikli Şehir | Işikli Şehir |
+| Sığırcık Köyü | Sigircik Köọy | Siği cik köj… | Sigĭrcık köjy |
+| Çığırtkan | ÇİRTKAN | Çiğrtkan | Çiğrtkan |
+
+- **Düzelen:** İznik tabağı artık mavi-kırmızı, cezve gerçekten cezve, tabelalardaki uydurma alt yazılar kayboldu.
+- **Düzelmeyen:** `ı / i` ayrımı, uzun ve az görülen kelimeler, ebru, semazen.
+- 2. aşama 1.000. adımda harfleri gözle görülür biçimde düzeltmedi. Beş örnek karar için az; asıl ölçüm aşağıda.
+
+**Harf sınavı** ([`eval_text.py`](src/ebruli/eval_text.py)): taban, 1. aşama ve 2. aşama için 300'er görsel üretilecek. 210 istem
+[Dotting Test](https://huggingface.co/datasets/fge-auto/dotting-test)'ten, 90'ı eğitimde hiç geçmeyen kendi yazılarımızdan. Dotting'deki birkaç kelime eğitim verimizde geçtiği için asıl gösterge kendi listemiz. Tam doğruluk, harf doğruluğu ve `ı i ğ ş ç ö ü` ayrı sayılacak.
+2. aşama bitince kendiliğinden başlıyor; sonuç buraya yazılacak.
+
+## Öğrendiklerimiz
+
+- **Neredeyse iyi bir modeli atıyorduk.** İstem modeli ilk sınavda 14/50 aldı. Neden, taban modelin varsayılan `repetition_penalty: 1.1` ayarıydı: istemdeki harfleri de
+  cezalandırıp "Işıklı Köşk"ü "İşikli Konak" yapıyordu. Kapatınca aynı ağırlıklar 42/50 aldı.
+- **`torch.compile` sessizce pes edebiliyor.** Aynı kod için en çok 8 sürüm tutuyor; aşılınca derlemesiz yola düşüp belleği taşırıyor. Sınırı yükselttik, aşılırsa artık hata veriyor.
+- **Veriyi okumadan eğitme.** `itu_short` açıklamaları görseldeki yazıyı da çevirmişti: kolyede "FAITH", açıklamada "İNANÇ". Düzeltmek istediğimiz hatayı öğretecekti, çıkardık.
+- **Doğru adla ara.** Wikimedia'da Türkçe adıyla 21 ebru vardı. Aynı sanat "marbled paper" altında türlerine ayrılmış duruyordu: 471 görsel.
+- **Yazı tipi de yanlış yazabilir.** Küçük harfi büyük biçimde çizen yazı tiplerinde "i" noktasız görünüyordu. Artık her yazı tipi eğitimden önce denetleniyor.
+- **JSON zorlamak metni bozabiliyor.** Açıklama yazan model, şema zorlanınca tırnaklı yazıda takıldı ve 60 görselin 18'i yarım kaldı. Düz iki satır istemek sorunu çözdü.
+- **Z-Image T4'te çalışmıyor.** fp16 taşıyor (görsel simsiyah), bf16 da 16 GB'a sığmıyor.
+- **Canlı sunucuda toplu iş çalıştırma.** Veri üretimi, başka bir projemizin canlı model sunucusunu yavaşlattı (0,2 saniyeden 20 saniyeye). Birkaç dakikada fark edip ayrı, düşük öncelikli kopyaya taşıdık.
+
+Tarih sırasıyla her deneme ve ölçüm [DEVLOG.md](DEVLOG.md)'de.
+
+## Altyapı
+
+```mermaid
+flowchart TB
+  PR["PR"] -->|"denetim yeşil + ekipten onay"| MAIN["main"]
+  MAIN -->|"sunucuda iş yoksa"| L40S["L40S 48 GB<br/>eğitim, açıklama, örnekleme"]
+  VDS["VDS<br/>zamanlayıcılar, izleme, veri"] --> L40S
+  VDS --> T1["T4<br/>istem modeli"]
+  VDS --> T2["T4<br/>harf okuyucu, sahneler"]
+  VDS --> T3["T4<br/>harf okuyucu, sahneler"]
+```
+
+- **CI/CD:** her PR'da `ruff` ve `pytest` çalışır. Ekipten başka biri onaylarsa PR kendiliğinden `main`'e girer, sunucuda iş yoksa birkaç dakikada oraya geçer.
+  Çalışan bir eğitimin kodu asla altından değişmez.
+- **Kesintiye dayanıklılık:** T4 kutuları 30 dakikada bir uyuyor ve süreçler ölüyor. Bu yüzden her iş aynı komutla kaldığı yerden sürer.
+- **İzleme:** eğitimin ilerlemesi üç dakikada bir herkese açık [bir özete](https://bilgeai.info.tr/ebruli.json) yazılır; yalnız sayılar.
+- **Gizlilik:** anahtarlar depoda yok. Kutulara Hugging Face anahtarı değil, süreli indirme adresi gider.
+
+## Kurulum ve kullanım
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
@@ -21,32 +254,51 @@ pytest -q
 
 Yazı görselleri için Türkçe harfleri tam `.ttf` dosyaları gerekir: `/usr/share/fonts`, `~/.fonts` ya da `data/fonts`.
 
-## Kullanım
-
 ```bash
 ebruli collect pd12m_tr -n 40000   # kaynaklar: pd12m_tr itu_long itu_short commons text_tr yazi_sahne
 ebruli report                      # ne toplandı, ne kadarı ticari kullanıma açık
 ebruli latents                     # görselleri bir kez VAE'den geçir
 ebruli train                       # 768 px; yarıda kalırsa aynı komut kaldığı yerden sürer
-ebruli -c configs/lora_1024.yaml latents && ebruli -c configs/lora_1024.yaml train   # 1024 px devam
 ebruli sample --lora outputs/lora-768/best --compare   # solda taban model, sağda Ebruli
 ```
 
-Önce uçtan uca küçük deneme: `scripts/smoke.sh`. Ayarlar `configs/` içindedir; ikisi de tek 48 GB GPU (L40S) için ölçülerek seçildi.
+Önce uçtan uca küçük deneme: `scripts/smoke.sh`. Eğitim için bf16 destekli bir CUDA kartı gerekir; ayarlar tek 48 GB kart (L40S) için ölçülerek seçildi.
 
-## Katkı
+| Yol | Görev |
+|---|---|
+| [`data/`](src/ebruli/data) | kaynaklar, toplama, kopya ayıklama, latent, yazı üretimi, açıklama yazma |
+| [`flow.py`](src/ebruli/flow.py), [`train.py`](src/ebruli/train.py) | akış eşleştirme kaybı, LoRA eğitimi, doğrulama, EMA, sürdürme |
+| [`sample.py`](src/ebruli/sample.py), [`eval_text.py`](src/ebruli/eval_text.py) | görsel üretme ve karşılaştırma, harf doğruluğu |
+| [`prompt/`](src/ebruli/prompt) | istem genişleticinin verisi, eğitimi ve kullanımı |
+| [`configs/`](configs), [`scripts/`](scripts) | aşama ayarları, sınav istemleri; eğitim ve kutu betikleri |
 
-1. Dal açın, değişikliği yapın, PR açın. Denetim kendiliğinden çalışır.
-2. Ekipten **başka biri** *Files changed → Review changes → Approve* der.
-3. Denetim yeşilse PR kendiliğinden `main`'e girer. Onaydan sonra commit atılırsa yeniden onay gerekir.
-4. `main` birkaç dakika içinde GPU sunucusuna geçer (`~/Ebruli/SURUM`). O sırada eğitim ya da başka bir `ebruli` işi sürüyorsa bitmesini bekler.
+**Katkı:** dal açın, PR açın. Kurallar [AGENTS.md](AGENTS.md)'de, açık işler [docs/gorevler.md](docs/gorevler.md)'de. Kararların gerekçeleri [PLAN.md](PLAN.md)'de.
 
-Eğitim hiçbir zaman kendiliğinden başlamaz. Kod için `main`'e doğrudan commit atmayın; yalnız DEVLOG/PLAN kayıtları doğrudan girebilir.
+## Yol haritası
 
-## Belgeler
+- [x] Altyapı, hız ölçümleri, testler
+- [x] 1. aşama: 768 px
+- [x] Kültür görsellerine Türkçe açıklama, yazı sahneleri, istem genişletici
+- [ ] 2. aşama: 1024 px (sürüyor)
+- [ ] Harf okuyucu ve harf sınavı
+- [ ] Harfler yeterli değilse sırayla: çok daha fazla yazı verisi, daha büyük LoRA (r=128), tam ince ayar
+- [ ] İstem genişleticiyi görsel üretimine bağlama
+- [ ] Yayın sürümü ve model kartı
 
-- [PLAN.md](PLAN.md): veri setleri, eğitim planı, ölçütler
-- [DEVLOG.md](DEVLOG.md): ne yapıldı, ne ölçüldü
-- [AGENTS.md](AGENTS.md): yapay zekâ ajanları ve geliştiriciler için kurallar
-- [docs/gorevler.md](docs/gorevler.md): açık görevler, kim ne yapıyor
-- [docs/sunucu.md](docs/sunucu.md): GPU sunucusuna giriş
+## Lisans ve atıf
+
+- **Kod:** henüz lisans seçilmedi.
+- **Ağırlıklar:** henüz yayınlanmadı. Şu anki eğitimde `itu_long` görselleri (SA-1B) araştırma amaçlı olduğu için, serbest kullanıma açık bir sürüm bunlar olmadan yeniden eğitilmeli.
+- **Bilge:** istem genişletici **Bilge ile geliştirilmiştir** ([lisans](https://bilge.gov.tr/license)).
+
+Ebruli bağımsız bir çalışmadır; aşağıdaki projelerin hiçbirinin resmî ürünü değildir. Emekleri için teşekkürler:
+[Z-Image](https://huggingface.co/Tongyi-MAI/Z-Image) (Tongyi-MAI) ·
+[PD12M](https://huggingface.co/datasets/Spawning/PD12M) (Spawning) ve [Türkçe çevirisi](https://huggingface.co/datasets/umarigan/PD12M-Turkish) (umarigan) ·
+[image-captioning-turkish](https://huggingface.co/datasets/ituperceptron/image-captioning-turkish) (ituperceptron) ·
+[Wikimedia Commons](https://commons.wikimedia.org) katkıcıları ·
+[Magibu Melez](https://huggingface.co/alibayram/magibu-melez-vllm-4bit) ·
+[Bilge-9B-base](https://huggingface.co/BILGEM-AI/Bilge-9B-base) (BİLGEM) ·
+[Kıvılcım-9B](https://huggingface.co/merterbak/Kivilcim-Bilge-9B-Instruct-TR) (merterbak) ·
+[PaddleOCR-VL](https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8) (PaddlePaddle) ·
+[Dotting Test](https://huggingface.co/datasets/fge-auto/dotting-test) (Fırat Gelbal, CC BY 4.0) ·
+[Poly Haven](https://polyhaven.com) · [Google Fonts](https://fonts.google.com) · [Blender](https://www.blender.org)

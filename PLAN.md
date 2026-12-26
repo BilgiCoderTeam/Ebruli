@@ -93,7 +93,7 @@ Lisans sütunu veri kartından alındı. **Kart lisansı görselin haklarını h
   - Önce 20 görsel: hız, bellek ve kalite ölçülür, elle okunur; sonra tamamı
   - Eski kalıp açıklama silinmez, yenisi başa eklenir
 - [x] **İstem modeli, 1. tur:** 3.819 çift → Bilge-9B-base LoRA'sı. Sınavda 42/50 (eğitilmemiş hali 1/50)
-- [x] **İstem modeli, 2. tur:** kültür çiftleri ve dolgu temizliği. Sınavda 43/50, tırnaklı yazı 15/15 (PR #8)
+- [x] **İstem modeli, 2. tur:** kültür çiftleri ve dolgu temizliği. Sınavda 44/50, tırnaklı yazı 15/15 (PR #8)
 - [ ] **Harf okuyucu** (T4'lerde, sürüyor): insanla uyum %90'ı geçerse harf sınavı onunla yapılır (PR #9)
 - [x] **Yazı sahneleri** (T4'lerde): 3.998 gerçekçi Türkçe yazı görseli
 - [ ] **4. Eğitim, 2. aşama** (sürüyor): yeni açıklamalar ve yazı sahneleriyle 1024 px, 4 bin adım, ~10 saat. `configs/lora_1024.yaml`
