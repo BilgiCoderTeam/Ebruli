@@ -20,11 +20,19 @@ data = ["datasets>=3.0", "huggingface-hub>=0.30", "requests>=2.32"]
 train = [
   "torch>=2.6",
   "diffusers>=0.37",
-  "transformers>=4.51",
+  "transformers>=5.23",
   "accelerate>=1.2",
   "peft>=0.17",
   "safetensors>=0.4.5",
   "bitsandbytes>=0.45",
+]
+istem = [
+  "torch>=2.6",
+  "transformers>=5.23",
+  "accelerate>=1.2",
+  "peft>=0.17",
+  "bitsandbytes>=0.45",
+  "huggingface-hub>=0.30",
 ]
 dev = ["pytest>=8", "ruff>=0.8"]
 

@@ -1,0 +1,54 @@
+# İstem modeli için 50 sınav istemi. Hiçbiri eğitim verisinde yok; değiştirilirse ayarlar arası karşılaştırma bozulur.
+# --- Türk kültürü
+ebru lale
+bakır cezvede Türk kahvesi
+İznik çinisi vazo
+Kapadokya'da balonlar
+bayram sofrası
+zeybek oynayan efe
+Mardin taş evleri
+Karadeniz yaylasında sis
+simitçi tezgâhı
+Topkapı Sarayı avlusu
+semazen
+el dokuması kilim
+Safranbolu sokağı
+nar ve ince belli bardakta çay
+Boğaz'da vapur ve martılar
+hamam kubbesi içi
+düğün için kına gecesi
+Nasreddin Hoca eşeğe ters binmiş
+lahmacun tabağı
+Pamukkale travertenleri
+# --- Tırnaklı yazı: harfler aynen kalmalı
+"Işıklı Köşk" yazan tabela
+üzerinde "Ağaç yaşken eğilir" yazılı tahta levha
+"İyi ki doğdun Çağla" yazan pasta
+kafe camında "Sıcak Şıra" yazısı
+"GÜLÜMSE" yazan neon
+kitap kapağı, adı "Uğultulu Göl"
+"Öğretmenler Günü" afişi
+"Şükrü Usta 1974" yazan dükkân tabelası
+tişörtte "Yavaş yavaş" yazsın
+"Bugün çorbamız: ezogelin" yazılı kara tahta
+sokak levhası "Çınaraltı Sk."
+"Kapalıyız, yarın görüşürüz" kartonu
+"Fındık Ezmesi" etiketli kavanoz
+mezuniyet pankartı "Başardık!"
+"Iğdır Kayısısı" yazan ahşap kasa
+# --- Genel
+yağmurda kırmızı şemsiye
+uzayda yürüyen astronot
+yaşlı balıkçı portresi
+kar altında orman kulübesi
+su altında mercan resifi
+retro spor araba
+minimalist oturma odası
+fırından yeni çıkmış ekmek
+gün batımında gökdelenler
+uyuyan turuncu kedi
+suluboya dağ manzarası
+çocuk kitabı çizimi, tilki
+ahşap masada satranç takımı
+sisli sabahta göl ve kayık
+cam şişede gemi
