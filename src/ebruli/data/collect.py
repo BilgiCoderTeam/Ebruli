@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import itertools
+import os
 import re
 import shutil
 import time
@@ -150,7 +151,10 @@ def merge(extra: str, root: str, manifest: str) -> Counter:
         stats[why or "eklendi"] += 1
         if not why:
             dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(src, dst)
+            try:
+                os.link(src, dst)  # aynı diskteyse yer kaplamasın
+            except OSError:
+                shutil.copyfile(src, dst)
             new.append(r)
     append(manifest, new)
     return stats
