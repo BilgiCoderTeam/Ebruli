@@ -1,3 +1,4 @@
+import json
 import random
 
 import pytest
@@ -69,6 +70,15 @@ def test_sampler_weights_buckets_and_resume(ds):
 def test_train_and_val_do_not_overlap(ds):
     val = LatentDataset(ds.cfg, "val")
     assert not {r.id for r in ds.rows} & {r.id for r in val.rows}
+
+
+def test_new_captions_come_first(ds, tmp_path):
+    ds.cfg.data.captions = str(tmp_path / "c.jsonl")
+    first = ds.rows[0].id
+    (tmp_path / "c.jsonl").write_text(json.dumps({"id": first, "tr": ["Taş bir ev, kırmızı kapı."]}), encoding="utf-8")
+    rows = {r.id: r.tr for r in LatentDataset(ds.cfg, "train").rows}
+    assert rows[first] == ["Taş bir ev, kırmızı kapı.", "Bir ev"]
+    assert all(v == ["Bir ev", "İki ev"] for k, v in rows.items() if k != first)
 
 
 def test_caption_variety():

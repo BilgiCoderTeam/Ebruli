@@ -19,6 +19,7 @@ class ModelCfg:
 class DataCfg:
     root: str = "data"
     manifest: str = "data/manifest.jsonl"
+    captions: str = "data/captions.jsonl"  # sonradan yazılan açıklamalar (caption.py); yoksa manifest'tekiler
     cache: str = "data/latents"
     resolution: int = 1024  # bucket alanı: resolution²
     min_side: int = 512
