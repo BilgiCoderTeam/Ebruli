@@ -14,7 +14,7 @@ from ..config import Config
 from .buckets import buckets, nearest
 from .caption import load as load_captions
 from .latents import latent_path
-from .manifest import Record, read
+from .manifest import Record, select
 
 
 def pick_caption(r: Record, rng: random.Random, dropout: float, english: float) -> str:
@@ -33,9 +33,7 @@ def pick_caption(r: Record, rng: random.Random, dropout: float, english: float) 
 class LatentDataset(Dataset):
     def __init__(self, cfg: Config, split: str):
         self.cfg, self.split = cfg, split
-        self.rows = [r for r in read(cfg.data.manifest)
-                     if r.split == split and (r.commercial or not cfg.data.commercial_only)
-                     and cfg.data.weights.get(r.source, 1.0) > 0 and latent_path(cfg, r.id).exists()]
+        self.rows = [r for r in select(cfg.data) if r.split == split and latent_path(cfg, r.id).exists()]
         if not self.rows:
             raise RuntimeError(f"{split} için hazır latent yok: önce `ebruli latents` çalıştırın")
         better = load_captions(cfg.data.captions)

@@ -32,7 +32,7 @@ KALIP = ['Üzerinde "{}" yazan ahşap bir tabela', 'Beyaz zemin üzerine siyah h
 OZEL = "ıiğşçöü"
 OKU = (
     "Görselde yazan metni harfi harfine yaz. Yazım yanlışını düzeltme, tahmin etme: noktasız ı ile noktalı i'yi, ş ile s'yi, ğ ile g'yi ayırt et. "
-    'Yalnız JSON yaz: {"yazi": "..."} Okunabilir yazı yoksa: {"yazi": ""}'
+    "Yalnız o metni yaz, başka hiçbir şey yazma. Okunabilir yazı yoksa: YOK"
 )
 
 
@@ -94,7 +94,7 @@ def prompts() -> list[dict]:
     with urllib.request.urlopen(DOTTING + "data/generation-benchmark.jsonl", timeout=120) as r:
         for line in r:
             j = json.loads(line)
-            if (k := (j["prompt_text"], j["seed"])) not in seen:
+            if j["prompt_text"] and (k := (j["prompt_text"], j["seed"])) not in seen:  # insan denetimi satırlarında istem boş
                 seen.add(k)
                 rows.append({"bolum": "dotting", "yazi": j["target_text"], "istem": j["prompt_text"], "tohum": j["seed"]})
     rows += [{"bolum": "kendi", "yazi": t, "istem": k.format(t), "tohum": 1} for t in YAZILAR for k in KALIP]
@@ -129,18 +129,16 @@ def reader(url: str, model: str = "magibu-melez") -> Callable[[Path], str]:
     def ask(path: Path) -> str:
         body = {
             "model": model,
-            "messages": [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": data_url(path)}}, {"type": "text", "text": OKU}]}],
+            "messages": [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": data_url(path, 1024)}}, {"type": "text", "text": OKU}]}],
             "temperature": 0,
             "max_tokens": 200,
             "chat_template_kwargs": {"enable_thinking": False},
+            "mm_processor_kwargs": {"max_soft_tokens": 1120},  # noktaları seçebilsin
         }
         req = urllib.request.Request(f"{url}/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=300) as r:
-            t = json.load(r)["choices"][0]["message"]["content"]
-        try:
-            return str(json.loads(t[t.index("{") : t.rindex("}") + 1])["yazi"])
-        except (ValueError, KeyError):
-            return ""
+            t = " ".join(json.load(r)["choices"][0]["message"]["content"].split())
+        return "" if t.strip(".") == "YOK" else t
 
     return ask
 
