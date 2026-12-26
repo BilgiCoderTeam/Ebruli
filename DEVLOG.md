@@ -2,6 +2,34 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 26 Aralık 2026 · 2. aşama başladı, istem modelinin 2. turu, harf okuyucu
+
+**2. aşama** 14:50 UTC'de L40S'te başladı: 1024 px, 4.000 adım, 1. aşamanın 4.500. adımından devam. Kod `asama-2` dalında (PR #7), sunucuda `~/ebruli-a2`.
+Tahmini bitiş ~00:45 UTC.
+
+| Kaynak | Pay | Görsel |
+|---|---|---|
+| `pd12m_tr` | %44 | 9.000 |
+| `yazi_sahne` | %16 | 3.998 |
+| `itu_long` | %12 | 3.000 |
+| `commons` + `commons_ara` | %18 | 5.414 |
+| `text_tr` | %6 | 1.500 |
+| `ebru` | %4 | 471 |
+
+| Adım | Toplam | `yazi_sahne` | `text_tr` | `commons_ara` | `ebru` | `pd12m_tr` | `itu_long` |
+|---|---|---|---|---|---|---|---|
+| 0 | 0,3527 | 0,3070 | 0,0562 | 0,4286 | 0,2990 | 0,3620 | 0,4487 |
+| 500 | 0,3501 | 0,3010 | 0,0520 | 0,4269 | 0,2987 | 0,3617 | 0,4408 |
+
+(1. aşamayla karşılaştırılamaz: çözünürlük, açıklamalar ve doğrulama kümesi farklı.)
+
+**Açıklamalar:** Magibu Melez 5.885 kültür ve ebru görselinin 5.822'sine görsele özgü açıklama yazdı (%99).
+
+**İstem modeli 2. tur** (10.418 çift): b2 **43/50**, tırnaklı yazı **15/15**; c2 42/50, 15/15. Semazene kılıç verme, bayram sofrasına Noel ağacı koyma gitti.
+
+**Harf okuyucu gerekiyor.** İnsan etiketli görsellerde uyum: Magibu Melez %68, PaddleOCR-VL-1.8 %70, (veri setindeki) Gemini %93. İki T4'te PaddleOCR-VL üzerine
+kendi Türkçe harf LoRA'mız eğitiliyor. Başlangıçta sentetik görsellerin %42'sini, gerçekçi sahnelerin %50'sini tam okuyor.
+
 ## 26 Aralık 2026 · 1. aşama 4.500. adımda bitirildi, 2. aşamanın verisi
 
 **1. aşama erken kesildi** (12:31 UTC). Kazanç yavaşlamıştı: 3.000 → 4.500 arası %0,41, önceden konan %0,5 sınırının altında. Kalan 5.500 adımın ~7 saati yeni
