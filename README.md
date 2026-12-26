@@ -24,7 +24,7 @@ Yazı görselleri için Türkçe harfleri tam `.ttf` dosyaları gerekir: `/usr/s
 ## Kullanım
 
 ```bash
-ebruli collect pd12m_tr -n 40000   # kaynaklar: pd12m_tr itu_long itu_short commons text_tr
+ebruli collect pd12m_tr -n 40000   # kaynaklar: pd12m_tr itu_long itu_short commons text_tr yazi_sahne
 ebruli report                      # ne toplandı, ne kadarı ticari kullanıma açık
 ebruli latents                     # görselleri bir kez VAE'den geçir
 ebruli train                       # 768 px; yarıda kalırsa aynı komut kaldığı yerden sürer
