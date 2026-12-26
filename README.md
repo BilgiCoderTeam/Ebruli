@@ -206,7 +206,7 @@ Doğrulama kaybı, düşük olan iyi. İki aşama birbiriyle karşılaştırıla
 
 - **Düzelen:** İznik tabağı artık mavi-kırmızı, cezve gerçekten cezve, tabelalardaki uydurma alt yazılar kayboldu.
 - **Düzelmeyen:** `ı / i` ayrımı, uzun ve az görülen kelimeler, ebru, semazen.
-- 2. aşama 1.000. adımda harfleri gözle görülür biçimde düzeltmedi. Beş örnek karar için az; asıl ölçüm aşağıda.
+- **Henüz belirsiz:** ikinci aşama, 1.000. adımda harfleri gözle görülür biçimde düzeltmedi. Beş örnek karar için az; asıl ölçüm aşağıda.
 
 **Harf sınavı** ([`eval_text.py`](src/ebruli/eval_text.py)): taban, 1. aşama ve 2. aşama için 300'er görsel üretilecek. 210 istem
 [Dotting Test](https://huggingface.co/datasets/fge-auto/dotting-test)'ten, 90'ı eğitimde hiç geçmeyen kendi yazılarımızdan. Dotting'deki birkaç kelime eğitim verimizde geçtiği için asıl gösterge kendi listemiz. Tam doğruluk, harf doğruluğu ve `ı i ğ ş ç ö ü` ayrı sayılacak.
