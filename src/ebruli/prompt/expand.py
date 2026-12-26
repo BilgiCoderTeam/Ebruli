@@ -63,6 +63,7 @@ class Bilge:
                 do_sample=True,
                 temperature=0.6 + 0.1 * k,
                 top_p=0.9,
+                repetition_penalty=1.0,  # Bilge'nin varsayılanı 1,1: istemdeki harfleri cezalandırıp tırnaklı yazıyı bozuyordu
                 eos_token_id=eos,
                 pad_token_id=eos,
             )[0, ids.shape[1] :]
