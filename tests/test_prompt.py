@@ -153,8 +153,9 @@ def test_second_round_mixes_clean_pairs_and_culture(tmp_path):
 
     m = tmp_path / "m.jsonl"
     append(m, [Record("commons:0", "commons", "x.jpg", 1, 1, ["cezve fotoğrafı"])])
-    first = [{"id": "itu_long:1", "kaynak": "itu_long", "split": "train", "kisa": "taş köprü", "uzun": "Taş bir köprü, altında yeşil nehir, kıyıda söğütler, huzurlu atmosfer."},
-             {"id": "itu_long:2", "kaynak": "itu_long", "split": "train", "kisa": "x", "uzun": "y", "red": "json"}]
+    base = {"kaynak": "itu_long", "split": "train"}
+    first = [{**base, "id": "itu_long:1", "kisa": "taş köprü", "uzun": "Taş bir köprü, altında yeşil nehir, kıyıda söğütler, huzurlu atmosfer."},
+             {**base, "id": "itu_long:2", "kisa": "x", "uzun": "y", "red": "json"}]
     f = tmp_path / "f.jsonl"
     f.write_text("\n".join(map(json.dumps, first)), encoding="utf-8")
     n = second_round(f, c, m, tmp_path / "o.jsonl")
