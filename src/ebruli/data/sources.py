@@ -8,6 +8,7 @@ from __future__ import annotations
 import html
 import os
 import re
+import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -94,9 +95,16 @@ def _commons(query: dict, konu: str, most: int) -> Iterator[Raw]:
         q = {"action": "query", "format": "json", **query, "prop": "imageinfo", "iiprop": "url|size|extmetadata|mime",
              "iiurlwidth": thumb, "iiextmetadatalanguage": "tr", "maxlag": 5}
         while n < most:
-            resp = s.get("https://commons.wikimedia.org/w/api.php", params=q, timeout=30)
-            resp.raise_for_status()
-            j = resp.json()
+            for wait in (5, 20, 60, 180, 0):  # yoğunken 429 ya da gövdede hata döner; bekle, ısrar etme
+                resp = s.get("https://commons.wikimedia.org/w/api.php", params=q, timeout=30)
+                j = resp.json() if resp.status_code == 200 else {"error": {}}
+                if "error" not in j:
+                    break
+                time.sleep(wait)
+            else:
+                resp.raise_for_status()
+                raise RuntimeError(f"Wikimedia: {j['error'].get('code')}")
+            time.sleep(1)
             pages = j.get("query", {}).get("pages", {}).values()
             for p in sorted(pages, key=lambda p: p.get("index", 0)):  # aramada en ilgili önce
                 ii = (p.get("imageinfo") or [{}])[0]

@@ -18,8 +18,11 @@ def fake(monkeypatch, pages):
 
         def get(self, url, params, timeout):
             asked.append(dict(params))
-            return types.SimpleNamespace(raise_for_status=lambda: None, json=lambda: {"query": {"pages": {p["pageid"]: p for p in pages}}})
+            busy = len(asked) == 1  # ilk istek "yoğunum" der
+            j = {"error": {"code": "too-busy"}} if busy else {"query": {"pages": {p["pageid"]: p for p in pages}}}
+            return types.SimpleNamespace(status_code=200, raise_for_status=lambda: None, json=lambda: j)
 
+    monkeypatch.setattr("ebruli.data.sources.time.sleep", lambda s: None)
     monkeypatch.setitem(sys.modules, "requests", types.SimpleNamespace(Session=Session))
     return asked
 
