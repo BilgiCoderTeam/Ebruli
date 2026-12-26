@@ -33,11 +33,20 @@ case "${1:-durum}" in
   cift)
     i=${2:-0/1}; out=data/cift-${i/\//-}.jsonl
     if ! curl -sf -m 3 "http://127.0.0.1:$PORT/health" >/dev/null; then
-      is "llama$G" env LD_LIBRARY_PATH="$PWD/llama" llama/llama-server -m "data/$GGUF" --host 127.0.0.1 --port "$PORT" -ngl 99 -fa on -c 16384 --parallel 8 --jinja
+      is "llama$G" bash scripts/t4.sh sunucu
       for _ in $(seq 60); do curl -sf -m 3 "http://127.0.0.1:$PORT/health" >/dev/null && break; sleep 2; done
     fi
     is "cift${i/\//-}" .venv/bin/python -m ebruli.prompt.pairs --captions data/itu_long.jsonl --out "$out" --reverse --part "$i" --workers 8 --url "http://127.0.0.1:$PORT" --gateway ""
     wc -l "$out" 2>/dev/null || true ;;
+  sunucu) # Kıvılcım; `cift` kendisi başlatır
+    o=(-m "data/$GGUF" --host 127.0.0.1 --port "$PORT" -ngl 99 -fa on -c 16384 --parallel 8 --jinja)
+    LD_LIBRARY_PATH=$PWD/llama llama/llama-server --version >/dev/null 2>&1 && exec env LD_LIBRARY_PATH="$PWD/llama" llama/llama-server "${o[@]}"
+    # Ubuntu 22.04: hazır derleme glibc 2.38 ister. 24.04 kabında, makinenin kendi sürücü kitaplıklarıyla çalışır
+    L=/usr/lib/x86_64-linux-gnu v=()
+    for f in libcuda.so.1 libnvidia-ml.so.1 libnvidia-ptxjitcompiler.so.1 $(cd $L && ls libnvidia-gpucomp.so.*) libgomp.so.1; do v+=(-v "$L/$f:/surucu/$f:ro"); done
+    docker rm -f "llama$G" >/dev/null 2>&1 || true
+    exec docker run --rm --name "llama$G" --network host --device "/dev/nvidia$G" --device /dev/nvidiactl --device /dev/nvidia-uvm "${v[@]}" \
+      -v "$PWD/llama:/is/llama:ro" -v "$PWD/data:/is/data:ro" -w /is -e LD_LIBRARY_PATH=/is/llama:/surucu ubuntu:24.04 llama/llama-server "${o[@]}" ;;
   olc) .venv/bin/python -m ebruli.prompt.train --pairs "$PAIRS" --out outputs/olcum --probe ;;
   egit) ad=$2; shift 2; is "egit-$ad" .venv/bin/python -m ebruli.prompt.train --pairs "$PAIRS" --out "outputs/istem-$ad" "$@" ;;
   sinav) # ad taban ise LoRA'sız
