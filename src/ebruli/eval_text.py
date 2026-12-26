@@ -94,7 +94,7 @@ def prompts() -> list[dict]:
     with urllib.request.urlopen(DOTTING + "data/generation-benchmark.jsonl", timeout=120) as r:
         for line in r:
             j = json.loads(line)
-            if (k := (j["prompt_text"], j["seed"])) not in seen:
+            if j["prompt_text"] and (k := (j["prompt_text"], j["seed"])) not in seen:  # insan denetimi satırlarında istem boş
                 seen.add(k)
                 rows.append({"bolum": "dotting", "yazi": j["target_text"], "istem": j["prompt_text"], "tohum": j["seed"]})
     rows += [{"bolum": "kendi", "yazi": t, "istem": k.format(t), "tohum": 1} for t in YAZILAR for k in KALIP]
