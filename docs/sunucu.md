@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Adres | `halil@3.125.49.49` (port 22) |
+| Adres | halley'de `~/.ssh/config` içinde, `ebruli` adıyla |
 | Makine | AWS g6e.xlarge: 4 çekirdek, 30 GB bellek, 96 GB disk |
 | GPU | NVIDIA L40S, 48 GB (kullanılabilir 46 068 MiB) |
 | Sistem | Ubuntu 24.04, Python 3.12; `halil` yönetici değil |
@@ -10,25 +10,25 @@
 
 ## Bağlanma
 
-Sunucu yalnız **izin verilen IP'lerden** bağlantı kabul eder. Şu an izinli olan: `66.245.213.20` (halley VDS).
+Sunucu yalnız **izin verilen IP'lerden** bağlantı kabul eder. Şu an yalnız halley VDS izinli.
 
 ```bash
 # halley üzerinde
-ssh -i /root/.ssh/halil_ed25519 -o IdentitiesOnly=yes halil@3.125.49.49
+ssh ebruli
 ```
 
-Kısa yol için `~/.ssh/config`:
+`~/.ssh/config` örneği (adresi ekipten isteyin):
 
 ```
 Host ebruli
-  HostName 3.125.49.49
-  User halil
-  IdentityFile /root/.ssh/halil_ed25519
+  HostName <sunucu adresi>
+  User <kullanıcı>
+  IdentityFile ~/.ssh/<anahtar>
   IdentitiesOnly yes
   ConnectTimeout 20
 ```
 
-Sonra `ssh ebruli`. Bağlantı ara sıra ilk denemede zaman aşımına uğruyor; ikinci deneme genelde yeterli.
+Bağlantı ara sıra ilk denemede zaman aşımına uğruyor; ikinci deneme genelde yeterli.
 
 **Gizli anahtar bu depoda yoktur ve hiçbir zaman eklenmez.** Başka biri girecekse:
 

@@ -6,7 +6,7 @@ Hedef: Türkçeyi doğrudan anlayan, Türkiye'ye özgü konuları bilen ve görs
 
 ## Şu an neredeyiz
 
-**1. aşama eğitim sunucuda sürüyor** (26 Aralık 2026'da başladı). Son durum her zaman [DEVLOG.md](DEVLOG.md)'nin en üstünde, sıradaki işler ve alınan kararlar
+**2. aşama eğitim sürüyor** (1024 px); 1. aşama 26 Aralık 2026'da bitti. Model henüz yayınlanmadı. Son durum her zaman [DEVLOG.md](DEVLOG.md)'nin en üstünde, sıradaki işler ve alınan kararlar
 [PLAN.md](PLAN.md)'de. Yeni katılan önce bu ikisini okusun.
 
 **Yapacak iş arıyorsan:** [docs/gorevler.md](docs/gorevler.md)
