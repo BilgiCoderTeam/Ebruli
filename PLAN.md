@@ -97,7 +97,7 @@ Lisans sütunu veri kartından alındı. **Kart lisansı görselin haklarını h
 - [ ] **Harf okuyucu** (T4'lerde, sürüyor): insanla uyum %90'ı geçerse harf sınavı onunla yapılır (PR #9)
 - [x] **Yazı sahneleri** (T4'lerde): 3.998 gerçekçi Türkçe yazı görseli
 - [ ] **4. Eğitim, 2. aşama** (sürüyor): yeni açıklamalar ve yazı sahneleriyle 1024 px, 4 bin adım, ~10 saat. `configs/lora_1024.yaml`
-- [ ] **5. Ölçüm:** Dotting istemleriyle harf doğruluğu; XM3600'de CLIP benzerliği
+- [ ] **5. Ölçüm:** harf doğruluğu, 210 Dotting istemi + kendi 90 istemimiz (görseller 2. aşama bitince kendiliğinden üretilir); XM3600'de CLIP benzerliği
 - [ ] 200 örnekte açıklama okuma (PD12M çeviri kalitesi)
 
 ### Yazı hâlâ yanlışsa, sırayla

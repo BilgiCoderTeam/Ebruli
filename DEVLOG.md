@@ -30,6 +30,10 @@ Tahmini bitiş ~00:45 UTC.
 **Harf okuyucu gerekiyor.** İnsan etiketli görsellerde uyum: Magibu Melez %68, PaddleOCR-VL-1.8 %70, (veri setindeki) Gemini %93. İki T4'te PaddleOCR-VL üzerine
 kendi Türkçe harf LoRA'mız eğitiliyor. Başlangıçta sentetik görsellerin %42'sini, gerçekçi sahnelerin %50'sini tam okuyor.
 
+**Harf sınavı sıraya alındı.** 2. aşama bitince L40S taban, 1. aşama ve 2. aşama için 300'er görseli (1024 px, 30 adım) kendiliğinden üretir. Beş karışık
+parçada ilerler: ilk parça bitince (~1,5 saat) üç model aynı 60 istemi çizmiş olur; tamamı ~7,5 saat. Bulunan veri kusuru: Dotting Test'in 555 satırında istem
+alanı boş, listeden çıkarıldı (`harf-okuyucu` dalı); gerçek liste 210 istem.
+
 ## 26 Aralık 2026 · 1. aşama 4.500. adımda bitirildi, 2. aşamanın verisi
 
 **1. aşama erken kesildi** (12:31 UTC). Kazanç yavaşlamıştı: 3.000 → 4.500 arası %0,41, önceden konan %0,5 sınırının altında. Kalan 5.500 adımın ~7 saati yeni
