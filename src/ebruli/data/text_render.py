@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import random
 from collections.abc import Iterator
-from functools import lru_cache
+from functools import cache, lru_cache
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
+from .turkce import TURLER, capital, lower, phrase, upper
+
 FONT_DIRS = ["/usr/share/fonts", str(Path.home() / ".fonts"), "data/fonts"]
-CHECK = "ıİğĞşŞçÇöÖüÜâ"
+CHECK = "ıiİIğĞşŞçÇöÖüÜâ"
 WORDS = """ışık çığ ığdır İstanbul İzmir Iğdır Kadıköy Beşiktaş Eskişehir Şanlıurfa Diyarbakır Muğla Çanakkale Gümüşhane
 yağmur çiçek güneş gökyüzü kış ılık şeker çikolata börek köfte simit çay kahve kitapçı eczane fırın kırtasiye müze
 sinema tiyatro üniversite öğretmen öğrenci yazılım bilişim özgürlük barış dostluk sağlık mutluluk ağaç dağ göl ırmak
@@ -43,9 +45,23 @@ def fonts() -> tuple[str, ...]:
                 masks = [bytes(f.getmask(c)) for c in CHECK]
             except (OSError, ValueError):
                 continue
-            if all(m and m != missing for m in masks) and len(set(masks)) == len(CHECK):
+            dot = f.getlength("İ") <= 1.25 * f.getlength("I")  # TitanOne: noktayı harfin sağına, ayrı çiziyor
+            if all(m and m != missing for m in masks) and len(set(masks)) == len(CHECK) and dot:
                 ok.append(str(p))
     return tuple(ok)
+
+
+@cache
+def small_caps(font: str) -> bool:
+    """Küçük harfi büyük harf biçiminde çizen yazı tipi. Bunlarda "iyi" → "IYI" görünür (nokta kaybolur): yazı önce büyük harfe çevrilmeli."""
+    f, same = ImageFont.truetype(font, 120), 0
+    for c in "abdeghnrt":
+        a, b = (Image.new("L", (200, 200)) for _ in range(2))
+        for im, ch in ((a, c), (b, c.upper())):
+            ImageDraw.Draw(im).text((20, 10), ch, font=f, fill=255)
+        a, b = (im.crop(im.getbbox()).resize((40, 40)) for im in (a, b))
+        same += sum(abs(x - y) for x, y in zip(a.tobytes(), b.tobytes(), strict=True)) / 1600 < 30
+    return same >= 6
 
 
 def pick_font(rng: random.Random) -> str:
@@ -96,15 +112,16 @@ def samples(seed: int = 0) -> Iterator:
     rng = random.Random(seed)
     i = 0
     while True:
-        t = rng.choice(PHRASES) if rng.random() < 0.6 else " ".join(rng.sample(WORDS, rng.randint(1, 3)))
-        if rng.random() < 0.2:
-            t = t.replace("i", "İ").replace("ı", "I").upper()  # Python'un upper'ı i → I yapar
+        # Yalnız 20 cümle + 60 kelimeyken aynı yazılar yüzlerce kez geçiyordu
+        t = phrase(rng.choice(sorted(TURLER)), rng) if rng.random() < 0.8 else " ".join(rng.sample(WORDS, rng.randint(1, 3)))
         bg, fg = rng.sample(sorted(COLORS), 2)
         if abs(_lum(COLORS[bg]) - _lum(COLORS[fg])) < 90:
             continue
-        size = rng.choice([(1024, 1024), (1280, 832), (832, 1280), (1344, 768)])
-        img = render(t, pick_font(rng), COLORS[bg], COLORS[fg], size, rng)
+        size, font = rng.choice([(1024, 1024), (1280, 832), (832, 1280), (1344, 768)]), pick_font(rng)
+        if small_caps(font):
+            t = upper(t)
+        img = render(t, font, COLORS[bg], COLORS[fg], size, rng)
         caps = [c.format(bg=bg, fg=fg, t=t) for c in rng.sample(TEMPLATES, 2)]
-        caps = [c[0].replace("i", "İ").upper() + c[1:] for c in caps]
-        yield Raw(f"{seed}-{i}", caps, image=img, license="üretildi", commercial=True, group=f"text:{t.lower()}")
+        caps = [capital(c) for c in caps]
+        yield Raw(f"{seed}-{i}", caps, image=img, license="üretildi", commercial=True, group=f"text:{lower(t)}")
         i += 1

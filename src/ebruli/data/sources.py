@@ -119,7 +119,23 @@ def text_tr(seed: int = 0) -> Iterator[Raw]:
     yield from samples(seed)
 
 
+def yazi_sahne(seed: int = 0, root: str = "data/sahne_uretim") -> Iterator[Raw]:
+    """`text_scene` ile üretilmiş gerçekçi yazı sahneleri (Blender, T4'te üretilip kopyalanır)."""
+    import json
+    from pathlib import Path
+
+    from PIL import Image
+
+    from .turkce import lower
+
+    for f in sorted(Path(root).glob("kayit-*.jsonl")):
+        for r in map(json.loads, f.read_text(encoding="utf-8").splitlines()):
+            if "hata" not in r and (g := Path(root) / f"{r['id']}.webp").exists():
+                yield Raw(r["id"], r["tr"], image=Image.open(g), license="üretildi", commercial=True, group=f"text:{lower(r['yazi'])}")
+
+
 SOURCES: dict[str, Callable[..., Iterator[Raw]]] = {
     "pd12m_tr": pd12m_tr, "itu_long": itu_long, "itu_short": itu_short,
-    "commons": commons, "text_tr": text_tr,
+    "commons": commons, "text_tr": text_tr, "yazi_sahne": yazi_sahne,
 }
+SYNTHETIC = {"text_tr", "yazi_sahne"}  # görsel özetiyle kopya aranmaz: düz zeminler benzer, ayrımı yazı sağlar

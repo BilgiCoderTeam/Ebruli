@@ -14,7 +14,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 from .manifest import Deduper, Record, append, dhash, read
-from .sources import SOURCES, USER_AGENT, Raw
+from .sources import SOURCES, SYNTHETIC, USER_AGENT, Raw
 
 Image.MAX_IMAGE_PIXELS = 120_000_000
 MAX_BYTES = 40 * 1024 * 1024
@@ -95,7 +95,7 @@ def collect(source: str, limit: int, root: str, manifest: str, seed: int = 0, mi
         for r in read(manifest):
             have.add(r.id)
             stats["var"] += r.source == source
-            if r.phash and r.source != "text_tr":
+            if r.phash and r.source not in SYNTHETIC:
                 dedup.seen(r.phash)
     out = Path(root) / "images" / source
     out.mkdir(parents=True, exist_ok=True)
@@ -115,8 +115,7 @@ def collect(source: str, limit: int, root: str, manifest: str, seed: int = 0, mi
                     stats[f"atıldı_{why}"] += 1
                     continue
                 h = dhash(img)
-                # Düz zeminli yazı görselleri özetçe benzer; onlarda ayrımı cümle sağlar
-                if source != "text_tr" and dedup.seen(h):
+                if source not in SYNTHETIC and dedup.seen(h):
                     stats["atıldı_kopya"] += 1
                     continue
                 if stats["var"] + stats["eklendi"] >= limit:
