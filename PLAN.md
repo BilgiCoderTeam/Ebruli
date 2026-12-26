@@ -70,16 +70,50 @@ Lisans sütunu veri kartından alındı. **Kart lisansı görselin haklarını h
 5. Değişmez %2 doğrulama kümesi. Aynı cümleyi taşıyan yazı görselleri aynı tarafa düşer, sızıntı olmaz.
 6. LoRA dropout, ağırlık çürümesi, EMA. Doğrulama kaybı 6 ölçüm iyileşmezse eğitim durur, en iyisi `best/` olur.
 
+## Kararlar
+
+| Karar | Neden |
+|---|---|
+| **LoRA** (r=64, ~159 M parametre, modelin %2,6'sı), tam ince ayar değil | Taban model Türkçeyi anlıyor; harf ve kültür eksiğini düzeltmek yeterli olabilir. 37 bin görsel tam ince ayar için az, ezberleme ve eski bilgiyi bozma riski yüksek. 6B'nin tamamı 48 GB'ta sınırda, denenmedi |
+| Kültür görsellerine açıklamayı **Magibu Melez** yazacak | [alibayram/magibu-melez-bnb-4bit](https://huggingface.co/alibayram/magibu-melez-bnb-4bit): Türkçe, görsel okuyor, Apache 2.0, 21,7 GB. L40S'te kendimiz çalıştıracağız, API kullanılmayacak |
+| Melez, 1. aşama eğitimden **sonra** kurulacak | Eğitim GPU'nun ~41 GB'ını kullanıyor; ikisi birlikte ne belleğe ne diske sığıyor |
+| `itu_short` kullanılmıyor | Görseldeki yazıyı çevirmiş ("FAITH" → "İNANÇ"), telifli film kareleri var |
+
 ## Aşamalar
 
 - [x] Altyapı, testler, L40S'te uçtan uca deneme
-- [ ] **1. Veri** (toplanıyor, `scripts/collect_all.sh`)**:** `pd12m_tr` 26 bin, `itu_long` 4 bin, `commons` 3 bin, `text_tr` 4 bin
-- [ ] Açıklama kalitesi: 200 örneği elle oku; PD12M çevirisi zayıfsa Türkçe bir VLM ile yeniden açıkla
-- [ ] `commons` açıklamaları kalıptan ibaret: VLM ile görsele özgü açıklama (ezberlemenin en olası yeri burası)
-- [ ] **2. Eğitim:** 768 px'te 10 bin adım (~12 saat), ardından 1024 px'te 4 bin adım (~9 saat). Ayarlar `configs/`
-- [ ] **3. Ölçüm:** Dotting istemleriyle harf doğruluğu; 8 sabit istem yan yana; XM3600'de CLIP benzerliği
-- [ ] Yazı verisini gerçekçi yap: tabela, afiş ve ürün üstünde yazı (düz zemin yetmez)
-- [ ] LoRA yetmezse tam ince ayar: 6B için 48 GB sınırda, ayrı deneme ister
+- [x] **1. Veri:** 40 bin toplandı, 37 bini kullanılıyor (`pd12m_tr` 26 bin, `itu_long` 4 bin, `commons` 3 bin, `text_tr` 4 bin)
+- [ ] **2. Eğitim, 1. aşama** (sürüyor): 768 px, 10 bin adım, ~12 saat. `configs/lora_768.yaml`
+- [ ] Yan yana karşılaştırma: `ebruli sample --lora outputs/lora-768/best --compare`. Kabul ölçütü: "Işıklı", "Fırını", ebru, cezve, İznik
+- [ ] **3. Açıklama:** `commons`'taki 3 bin görsele Melez ile görsele özgü Türkçe açıklama
+  - Yer açma: 768 px latentleri ve ara kayıtlar silinir (`best/` ve `last/` kalır), `~/.cache/uv` temizlenir
+  - Hugging Face girişi gerekli (model koşullu). Token depoya ya da sohbete yazılmaz
+  - Önce 20 görsel: hız, bellek ve kalite ölçülür, elle okunur; sonra tamamı
+  - Eski kalıp açıklama silinmez, yenisi başa eklenir
+- [ ] **4. Eğitim, 2. aşama:** yeni açıklamalarla 1024 px, 4 bin adım, ~9 saat. `configs/lora_1024.yaml`
+- [ ] **5. Ölçüm:** Dotting istemleriyle harf doğruluğu; XM3600'de CLIP benzerliği
+- [ ] 200 örnekte açıklama okuma (PD12M çeviri kalitesi)
+
+### Yazı hâlâ yanlışsa, sırayla
+
+1. Gerçekçi yazı verisi: tabela, afiş, ürün üstünde yazı (şu anki düz zemin yetmeyebilir) ve daha yüksek `text_tr` payı
+2. Daha büyük LoRA (r=128)
+3. Tam ince ayar: 100 binden fazla görsel ve en az 250 GB disk ister
+
+## Sonraki fikirler
+
+**İstem zenginleştirici (öncelikli, eğitim gerekmez).** Kullanıcının kısa istemini Türkçe bir dil modeli ayrıntılı tarife çevirir. Bilge-9B-base talimat
+izlemek için eğitilmedi; ondan türeyen [Kıvılcım](https://huggingface.co/merterbak/Kivilcim-Bilge-9B-Instruct-TR) ya da
+[Tigin](https://huggingface.co/OrkhonAI/Tigin-9B-Instruct) daha uygun. Kullanılırsa "Bilge ile geliştirilmiştir" yazılır ve ürün adı "Bilge" ile
+başlayamaz ([lisans](https://bilge.gov.tr/license)).
+
+**Metin kodlayıcısını Bilge-9B ile değiştirmek (araştırma).** İkisi de Qwen3 mimarisi ama gizli boyut 2560 yerine 4096, kelime listesi farklı ve bellek ~8 yerine
+~18 GB. Arada köprü katman eğitmek gerekir; öğrenene kadar model istemleri anlamaz. Türkçe zaten anlaşıldığı için kazanç belirsiz.
+
+**Ali Bayram'ın Türkçe tokenizer çalışmaları** ([custom-embedder](https://github.com/malibayram/custom-embedder),
+[transformer-cloner](https://github.com/malibayram/transformer-cloner)). İncelendi, şimdilik kullanılmıyor: Z-Image kendi kelime listesine bağlı, tokenizer
+değişirse metin tarafı yeniden eğitilmeli. Kök-ek ayrımı görseldeki harf hatasını da çözmez, o iş harf düzeyinde bilgi ister. Yukarıdaki
+kodlayıcı araştırması yapılırsa yeniden bakılacak.
 
 ## Riskler
 
