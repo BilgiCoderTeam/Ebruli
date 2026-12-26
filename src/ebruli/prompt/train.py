@@ -78,8 +78,9 @@ def load_base(c: PromptCfg):
     native = torch.cuda.is_bf16_supported(including_emulation=False)
     dtype = torch.bfloat16 if native else torch.float16
     q = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True, bnb_4bit_compute_dtype=dtype)
-    tok = AutoTokenizer.from_pretrained(c.model, revision=c.revision)
-    model = AutoModelForCausalLM.from_pretrained(c.model, revision=c.revision, device_map={"": 0}, dtype=dtype, quantization_config=q)
+    kw = {} if Path(c.model).is_dir() else {"revision": c.revision}
+    tok = AutoTokenizer.from_pretrained(c.model, **kw)
+    model = AutoModelForCausalLM.from_pretrained(c.model, device_map={"": 0}, dtype=dtype, quantization_config=q, **kw)
     # peft'in hazır işlevi gömme ve çıkış katmanını da fp32'ye çevirip 16 GB'lık kartta ~2,5 GB harcar; normlar yeterli
     for p in model.parameters():
         p.requires_grad = False

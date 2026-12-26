@@ -37,10 +37,10 @@ def expand(short: str, write: Callable[[str, int], str], tries: int = 3) -> str:
 class Bilge:
     """Eğitilmiş LoRA ile yazar. `lora=None`: eğitilmemiş taban model (karşılaştırma için)."""
 
-    def __init__(self, lora: str | None):
+    def __init__(self, lora: str | None, model: str = "", revision: str = "main"):
         from .train import PromptCfg, load_base
 
-        self.tok, self.model, self.dtype = load_base(PromptCfg())
+        self.tok, self.model, self.dtype = load_base(PromptCfg(model=model, revision=revision) if model else PromptCfg())
         if lora:
             from peft import PeftModel
 
@@ -83,12 +83,13 @@ def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description="kısa istem → ayrıntılı tarif")
     p.add_argument("prompts", nargs="*")
     p.add_argument("--lora", help="boş: eğitilmemiş taban model")
+    p.add_argument("--model", default="", help="taban modelin yerel klasörü (boş: Hugging Face)")
     p.add_argument("--file", type=Path, help="satır başına bir istem; # ile başlayan atlanır")
     p.add_argument("--report", type=Path, help="tek denemeli karşılaştırma raporunu bu dosyaya yaz")
     a = p.parse_args(argv)
     lines = a.file.read_text(encoding="utf-8").splitlines() if a.file else []
     prompts = a.prompts + [x.strip() for x in lines if x.strip() and not x.startswith("#")]
-    w = Bilge(a.lora)
+    w = Bilge(a.lora, a.model)
     if a.report:
         a.report.parent.mkdir(parents=True, exist_ok=True)
         a.report.write_text(report(prompts, w), encoding="utf-8")

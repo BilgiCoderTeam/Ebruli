@@ -13,6 +13,8 @@ G=${GPU:-0} PORT=$((18290 + ${GPU:-0})) PAIRS=${PAIRS:-data/istem_ciftleri.jsonl
 export CUDA_VISIBLE_DEVICES=$G PATH="$HOME/.local/bin:$PATH" PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True HF_XET_HIGH_PERFORMANCE=1
 LLAMA=b13718 GGUF_REV=21a69a59855d967dc92580abfdb4516a1f202cc3 GGUF=Kivilcim-Bilge-9B-Instruct-TR-Q4_K_M.gguf
 mkdir -p log data
+# Kapalı depo: anahtarı kutuya koymadan indirilmiş klasör varsa o kullanılır
+yerel=(); [ -f data/bilge/model.safetensors ] && yerel=(--model data/bilge)
 
 is() { # is <ad> komut...: arka planda, aynı addan tek kopya
   local ad=$1; shift
@@ -39,7 +41,7 @@ case "${1:-durum}" in
     is "cift${i/\//-}" .venv/bin/python -m ebruli.prompt.pairs --captions data/itu_long.jsonl --out "$out" --reverse --part "$i" --workers 8 --url "http://127.0.0.1:$PORT" --gateway ""
     wc -l "$out" 2>/dev/null || true ;;
   sunucu) # Kıvılcım; `cift` kendisi başlatır
-    o=(-m "data/$GGUF" --host 127.0.0.1 --port "$PORT" -ngl 99 -fa on -c 16384 --parallel 8 --jinja)
+    o=(-m "data/$GGUF" --host 127.0.0.1 --port "$PORT" -ngl 99 -fa on -c 16384 --parallel 8 --cache-ram 0 --jinja) # kutuda 8 GB bellek var: varsayılan istem önbelleği (8 GB) süreci öldürüyor
     LD_LIBRARY_PATH=$PWD/llama llama/llama-server --version >/dev/null 2>&1 && exec env LD_LIBRARY_PATH="$PWD/llama" llama/llama-server "${o[@]}"
     # Ubuntu 22.04: hazır derleme glibc 2.38 ister. 24.04 kabında, makinenin kendi sürücü kitaplıklarıyla çalışır
     L=/usr/lib/x86_64-linux-gnu v=()
@@ -47,11 +49,11 @@ case "${1:-durum}" in
     docker rm -f "llama$G" >/dev/null 2>&1 || true
     exec docker run --rm --name "llama$G" --network host --device "/dev/nvidia$G" --device /dev/nvidiactl --device /dev/nvidia-uvm "${v[@]}" \
       -v "$PWD/llama:/is/llama:ro" -v "$PWD/data:/is/data:ro" -w /is -e LD_LIBRARY_PATH=/is/llama:/surucu ubuntu:24.04 llama/llama-server "${o[@]}" ;;
-  olc) .venv/bin/python -m ebruli.prompt.train --pairs "$PAIRS" --out outputs/olcum --probe ;;
-  egit) ad=$2; shift 2; is "egit-$ad" .venv/bin/python -m ebruli.prompt.train --pairs "$PAIRS" --out "outputs/istem-$ad" "$@" ;;
+  olc) .venv/bin/python -m ebruli.prompt.train --pairs "$PAIRS" --out outputs/olcum --probe "${yerel[@]}" ;;
+  egit) ad=$2; shift 2; is "egit-$ad" .venv/bin/python -m ebruli.prompt.train --pairs "$PAIRS" --out "outputs/istem-$ad" "${yerel[@]}" "$@" ;;
   sinav) # ad taban ise LoRA'sız
     l=(--lora "outputs/istem-$2/best"); [ "$2" = taban ] && l=()
-    is "sinav-$2" .venv/bin/python -m ebruli.prompt.expand "${l[@]}" --file configs/istem_50.txt --report "outputs/sinav-$2.md" ;;
+    is "sinav-$2" .venv/bin/python -m ebruli.prompt.expand "${l[@]}" "${yerel[@]}" --file configs/istem_50.txt --report "outputs/sinav-$2.md" ;;
   durum) nvidia-smi --query-gpu=index,name,memory.used,utilization.gpu --format=csv,noheader; uptime; tail -n 2 log/*.log 2>/dev/null; wc -l data/cift-*.jsonl 2>/dev/null || true ;;
   *) sed -n 2,10p "$0"; exit 1 ;;
 esac
