@@ -45,6 +45,24 @@ def read(path: str | Path) -> Iterator[Record]:
                 yield Record(**json.loads(line))
 
 
+def select(data) -> list[Record]:
+    """Eğitime girecek kayıtlar: ağırlığı 0 olan, lisansı uymayan ve sınırı aşanlar dışarıda. `data`: Config.data.
+
+    Latent hazırlığı da bunu kullanır: 1024 px'te kullanılmayacak görsele GPU saati ve disk harcanmasın.
+    """
+    rows = [r for r in read(data.manifest) if data.weights.get(r.source, 1.0) > 0 and (r.commercial or not data.commercial_only)]
+    if not data.limits:
+        return rows
+    by: dict[str, list[Record]] = {}
+    for r in rows:
+        by.setdefault(r.source, []).append(r)
+    keep = set()
+    for src, rs in by.items():
+        rs.sort(key=lambda r: hashlib.sha256(r.id.encode()).digest())
+        keep |= {r.id for r in rs[: data.limits.get(src, len(rs))]}
+    return [r for r in rows if r.id in keep]
+
+
 def append(path: str | Path, records: Iterable[Record]) -> int:
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     n = 0

@@ -129,6 +129,25 @@ def commons(seed: int = 0, per_category: int = 150) -> Iterator[Raw]:
         yield from _commons({"generator": "categorymembers", "gcmtitle": f"Category:{cat}", "gcmtype": "file", "gcmlimit": 50}, konu, per_category)
 
 
+# Ebru: Türkçe adıyla kategorisi küçük (21 dosya), ama aynı sanatın kâğıtları "marbled paper" altında 800'den fazla. Özel tür önce gelir.
+EBRU = {
+    "Ebru": "ebru sanatı", "Making marbled paper": "ebru yapımı", "Combed marbled paper": "taraklı ebru", "Snail marbled paper": "bülbül yuvası ebru",
+    "Spanish wave marbled paper": "dalgalı ebru", "Veined marbled paper": "battal ebru", "Figured marbled paper": "desenli ebru",
+    "Marbled paper": "ebru kâğıdı",
+}
+
+
+def ebru(seed: int = 0, per_category: int = 600) -> Iterator[Raw]:
+    seen: set[str] = set()
+    for cat, konu in EBRU.items():
+        q = {"generator": "categorymembers", "gcmtitle": f"Category:{cat}", "gcmtype": "file", "gcmlimit": 50}
+        for r in _commons(q, konu, per_category):
+            if r.id not in seen:
+                seen.add(r.id)
+                r.tr = [f"{konu} fotoğrafı", konu]
+                yield r
+
+
 def commons_ara(seed: int = 0, per_query: int = 60) -> Iterator[Raw]:
     """Aynı yerden, aramayla: kategorilerin zayıf kaldığı konular. Sonuç gürültülüdür; açıklamayı görseli gören model yazar."""
     seen: set[str] = set()
@@ -170,7 +189,7 @@ def yazi_sahne(seed: int = 0, root: str = "data/sahne_uretim") -> Iterator[Raw]:
 
 
 SOURCES: dict[str, Callable[..., Iterator[Raw]]] = {
-    "commons_ara": commons_ara,
+    "commons_ara": commons_ara, "ebru": ebru,
     "pd12m_tr": pd12m_tr, "itu_long": itu_long, "itu_short": itu_short,
     "commons": commons, "text_tr": text_tr, "yazi_sahne": yazi_sahne,
 }

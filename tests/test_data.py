@@ -3,10 +3,11 @@ import random
 import pytest
 from PIL import Image, ImageDraw
 
+from ebruli.config import Config
 from ebruli.data import collect as col
 from ebruli.data import text_render
 from ebruli.data.buckets import buckets, fit, nearest
-from ebruli.data.manifest import Deduper, Record, append, dhash, read, split_of
+from ebruli.data.manifest import Deduper, Record, append, dhash, read, select, split_of
 from ebruli.data.sources import OPEN_LICENSE, SOURCES, Raw
 
 
@@ -107,3 +108,37 @@ def test_append_roundtrip(tmp_path):
     r = Record("a:1", "a", "x.jpg", 10, 20, ["ışık"], ["light"])
     append(tmp_path / "m.jsonl", [r])
     assert list(read(tmp_path / "m.jsonl")) == [r]
+
+
+def test_select_limits_weights_and_licence(tmp_path):
+    data = Config().data
+    data.manifest = str(tmp_path / "m.jsonl")
+    rs = [Record(f"{s}:{i}", s, "x.jpg", 1, 1, ["a"], commercial=s != "arastirma") for s in ("bol", "az", "kapali", "arastirma") for i in range(200)]
+    append(data.manifest, rs)
+    data.weights, data.limits = {"bol": 0.5, "az": 0.5, "kapali": 0.0, "arastirma": 1.0}, {"bol": 50}
+    a = select(data)
+    assert {s: sum(r.source == s for r in a) for s in ("bol", "az", "kapali", "arastirma")} == {"bol": 50, "az": 200, "kapali": 0, "arastirma": 200}
+    append(data.manifest, [Record(f"bol:{i}", "bol", "x.jpg", 1, 1, ["a"], commercial=True) for i in range(200, 260)])
+    data.limits, data.commercial_only = {"bol": 100}, True
+    b = [r.id for r in select(data) if r.source == "bol"]
+    assert len(b) == 100 and all(r.source != "arastirma" for r in select(data))
+    assert len({r.id for r in a if r.source == "bol"} & set(b)) > 35  # sınır büyüyünce eskilerin çoğu kalır: latent yeniden yazılmaz
+
+
+def test_merge_skips_known_missing_and_duplicate(tmp_path):
+    root, extra = tmp_path / "data", tmp_path / "ek"
+    def make(base, rid, src, seed, save=True):
+        im = Image.linear_gradient("L").rotate(seed)
+        p = base / "images" / src / f"{rid}.jpg"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        if save:
+            im.convert("RGB").save(p)
+        return Record(f"{src}:{rid}", src, f"images/{src}/{rid}.jpg", 64, 64, ["a"], phash=dhash(im.convert("RGB")))
+
+    append(root / "manifest.jsonl", [make(root, "1", "commons", 0)])
+    append(extra / "manifest.jsonl", [make(extra, "1", "commons", 0), make(extra, "2", "commons_ara", 0), make(extra, "3", "commons_ara", 270),
+                                      make(extra, "4", "commons_ara", 45, save=False)])
+    s = col.merge(str(extra), str(root), str(root / "manifest.jsonl"))
+    assert (s["var"], s["kopya"], s["görsel_yok"], s["eklendi"]) == (1, 1, 1, 1)
+    assert [r.id for r in read(root / "manifest.jsonl")] == ["commons:1", "commons_ara:3"] and (root / "images/commons_ara/3.jpg").exists()
+    assert col.merge(str(extra), str(root), str(root / "manifest.jsonl"))["eklendi"] == 0

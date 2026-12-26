@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import itertools
+import os
 import re
 import shutil
 import time
@@ -87,7 +88,7 @@ def _prepare(raw: Raw, min_side: int) -> tuple[Raw, Image.Image | None, str]:
 
 def collect(source: str, limit: int, root: str, manifest: str, seed: int = 0, min_side: int = 512,
             workers: int = 16, min_free_gb: float = 10) -> Counter:
-    if source.startswith("commons"):
+    if source.startswith("commons") or source == "ebru":
         workers = min(workers, 3)  # Wikimedia hızlı indirmeyi 429 ile geri çevirir
     stats: Counter = Counter()
     dedup, have = Deduper(), set()
@@ -132,6 +133,30 @@ def collect(source: str, limit: int, root: str, manifest: str, seed: int = 0, mi
             append(manifest, new)
             print(f"\r{source}: {stats['var'] + stats['eklendi']}/{limit}", end="", flush=True)
     print()
+    return stats
+
+
+def merge(extra: str, root: str, manifest: str) -> Counter:
+    """Başka makinede toplanmış klasörü (`extra/manifest.jsonl` + `extra/images`) ana veriye katar. Var olan ve kopya görseller atlanır."""
+    stats: Counter = Counter()
+    dedup, have = Deduper(), set()
+    for r in read(manifest):
+        have.add(r.id)
+        if r.phash and r.source not in SYNTHETIC:
+            dedup.seen(r.phash)
+    new = []
+    for r in read(Path(extra) / "manifest.jsonl"):
+        src, dst = Path(extra) / r.image, Path(root) / r.image
+        why = "var" if r.id in have else "görsel_yok" if not src.exists() else "kopya" if r.source not in SYNTHETIC and dedup.seen(r.phash) else ""
+        stats[why or "eklendi"] += 1
+        if not why:
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                os.link(src, dst)  # aynı diskteyse yer kaplamasın
+            except OSError:
+                shutil.copyfile(src, dst)
+            new.append(r)
+    append(manifest, new)
     return stats
 
 
