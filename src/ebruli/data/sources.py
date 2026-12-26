@@ -132,7 +132,8 @@ def commons(seed: int = 0, per_category: int = 150) -> Iterator[Raw]:
 # Ebru: Türkçe adıyla kategorisi küçük (21 dosya), ama aynı sanatın kâğıtları "marbled paper" altında 800'den fazla. Özel tür önce gelir.
 EBRU = {
     "Ebru": "ebru sanatı", "Making marbled paper": "ebru yapımı", "Combed marbled paper": "taraklı ebru", "Snail marbled paper": "bülbül yuvası ebru",
-    "Spanish wave marbled paper": "dalgalı ebru", "Veined marbled paper": "battal ebru", "Figured marbled paper": "desenli ebru", "Marbled paper": "ebru kâğıdı",
+    "Spanish wave marbled paper": "dalgalı ebru", "Veined marbled paper": "battal ebru", "Figured marbled paper": "desenli ebru",
+    "Marbled paper": "ebru kâğıdı",
 }
 
 
