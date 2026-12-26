@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from ebruli.prompt.pairs import SHOTS, build, check, grounded, parse, quoted, quotes, tidy
 
 LONG = "Ahşap bir masanın üzerinde beyaz fincanda kahve, yanında bir kitap, yumuşak gün ışığı."
@@ -69,3 +71,63 @@ def test_quoted_pairs_keep_text_and_split():
         assert check(r["kisa"].split('"')[0] + "x", LONG) in ("", "kısa_uzun")
         side.setdefault(quotes(r["kisa"])[0].lower(), set()).add(r["split"])
     assert all(len(v) == 1 for v in side.values())
+
+
+def test_expand_falls_back_to_the_users_words():
+    from ebruli.prompt.expand import accept, expand
+
+    good = "Ahşap bir dükkân tabelası, üzerinde kabartma harflerle \"Hoş geldiniz\" yazısı, akşam güneşi."
+    assert accept('"Hoş geldiniz" yazan tabela', good)
+    assert not accept('"Hoş geldiniz" yazan tabela', good.replace("Hoş", "Hos"))  # tek harf bile değişmemeli
+    assert not accept("ebru lale", "Karlı bir dağ yolunda ilerleyen kırmızı bir otobüs, iki yanda çam ağaçları.")  # konu kaybolmuş
+    seen = []
+    assert expand("ebru  lale", lambda s, k: seen.append((s, k)) or "") == "ebru lale" and seen == [("ebru lale", k) for k in range(3)]
+    assert expand("ebru lale", lambda s, k: "Su üzerinde ebru boyalarıyla yapılmış kırmızı bir lale, mavi zemin." if k else "").startswith("Su üzerinde")
+    detailed = "kelime " * 30
+    assert expand(detailed, lambda s, k: 1 / 0) == detailed.strip()
+
+
+def test_tiny_model_learns_only_the_long_part_and_resumes(tmp_path):
+    """Gerçek döngü, minik rastgele Qwen3 ile CPU'da: kayıp düşmeli, kesilip sürdürülünce aynı yere varmalı."""
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("peft")
+    from peft import LoraConfig, get_peft_model
+    from tokenizers import Tokenizer, models, pre_tokenizers
+    from transformers import PreTrainedTokenizerFast, Qwen3Config, Qwen3ForCausalLM
+
+    from ebruli.prompt.train import Fitter, PromptCfg, encode, lora_config, read_pairs
+
+    rows = quoted(80)
+    p = tmp_path / "p.jsonl"
+    p.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in [*rows, {**rows[0], "id": "x", "red": "kalıp"}]), encoding="utf-8")
+    train, val = read_pairs(p)
+    assert len(train) + len(val) == 80
+    val = val or [train.pop()]
+    chars = sorted({ch for r in rows for ch in r["kisa"] + r["uzun"]} | set("Kısa: \nAyrıntılı:"))
+    vocab = {"<bos>": 0, "<eos>": 1, "<unk>": 2, **{ch: i + 3 for i, ch in enumerate(chars)}}
+    t = Tokenizer(models.WordLevel(vocab, unk_token="<unk>"))
+    t.pre_tokenizer = pre_tokenizers.Split("", "isolated")
+    tok = PreTrainedTokenizerFast(tokenizer_object=t, bos_token="<bos>", eos_token="<eos>", unk_token="<unk>")
+    ids, labels = encode(tok, "ab", "cd")
+    assert ids[-1] == 1 and labels.count(-100) == len(ids) - 4 and ids[labels.count(-100) :] == labels[labels.count(-100) :]
+
+    def fitter(out):
+        torch.manual_seed(0)
+        size = {"hidden_size": 32, "intermediate_size": 64, "num_hidden_layers": 2, "num_attention_heads": 2, "num_key_value_heads": 1, "head_dim": 16}
+        base = Qwen3ForCausalLM(Qwen3Config(vocab_size=len(vocab), **size))
+        base.lm_head.weight.data *= 30  # donuk ve rastgele çıkış katmanı küçükken kayıp log(sözlük)'ten aşağı inemez
+        c = PromptCfg(rank=8, dropout=0.0, lr=1e-2, batch=2, accum=2, epochs=2, eval_every=5, patience=99)
+        return Fitter(get_peft_model(base, lora_config(c, LoraConfig)), tok, train, val, c, out, device="cpu")
+
+    a = fitter(tmp_path / "a")
+    first = a.validate()
+    a.run()
+    assert a.best < first * 0.9 and (tmp_path / "a" / "best" / "adapter_config.json").exists()
+
+    cut = fitter(tmp_path / "b")
+    for _ in range(10):
+        cut._update()
+    cut._save()  # burada elektrik kesildi
+    rest = fitter(tmp_path / "b")
+    rest.run()
+    assert rest.step == a.step and abs(rest.validate() - a.validate()) < 1e-3

@@ -1,7 +1,10 @@
 """İstem modelinin eğitim verisi: uzun görsel açıklaması → {kısa istem, ayrıntılı tarif}.
 
-Yazan model, OpenAI uyumlu yerel bir uçtur (halley'de Kıvılcım-9B, llama-server). Açıklamalar olduğu gibi kullanılamaz: 4.000'in
-1.842'sinde "muhtemelen" geçiyor. Örneksiz istemde "kısa" uzun bir cümle oluyordu; örnek verince 3-4 kelimeye indi.
+Yazan model, OpenAI uyumlu yerel bir uçtur (Kıvılcım-9B, llama-server). Açıklamalar olduğu gibi kullanılamaz: 4.000'in 1.842'sinde
+"muhtemelen" geçiyor. Örneksiz istemde "kısa" uzun bir cümle oluyordu; örnek verince 3-4 kelimeye indi.
+
+halley'de Mihenk'in canlı model sunucusu (18191) KULLANILMAZ: kullanıcıların yanıtı 0,2 sn'den 20 sn'ye çıktı. En düşük öncelikli ayrı
+bir kopya açılır (18290); komutu docs/sunucu.md'de.
 
     python -m ebruli.prompt.pairs --captions data/itu_long.jsonl --out data/istem_ciftleri.jsonl
 """
@@ -227,15 +230,18 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--captions", type=Path, required=True, help='satır başına {"id", "text"}')
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--limit", type=int, default=0)
-    p.add_argument("--reverse", action="store_true", help="sondan başla: iki makine aynı listeyi paylaşırken")
+    p.add_argument("--reverse", action="store_true", help="sondan başla: halley baştan giderken")
+    p.add_argument("--part", default="0/1", help="i/n: listeyi n makineye böl, bu i. parça (0'dan başlar)")
     p.add_argument("--workers", type=int, default=1, help="aynı anda istek (sunucunun paralel yuva sayısı)")
     p.add_argument("--quoted", type=int, default=0, help="tırnaklı yazı çifti sayısı")
-    p.add_argument("--url", default="http://127.0.0.1:18191")
+    p.add_argument("--url", default="http://127.0.0.1:18290")
     p.add_argument("--gateway", default="http://127.0.0.1:8093", help="boş verilirse kullanıcı sırasına bakılmaz")
     a = p.parse_args(argv)
     rows = [json.loads(x) for x in a.captions.read_text(encoding="utf-8").splitlines() if x.strip()]
     if a.reverse:
         rows.reverse()
+    i, n = map(int, a.part.split("/"))
+    rows = rows[i::n]
     if a.quoted:
         have = {json.loads(x)["id"] for x in a.out.read_text(encoding="utf-8").splitlines()} if a.out.exists() else set()
         a.out.parent.mkdir(parents=True, exist_ok=True)
