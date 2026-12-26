@@ -87,7 +87,7 @@ def _prepare(raw: Raw, min_side: int) -> tuple[Raw, Image.Image | None, str]:
 
 def collect(source: str, limit: int, root: str, manifest: str, seed: int = 0, min_side: int = 512,
             workers: int = 16, min_free_gb: float = 10) -> Counter:
-    if source.startswith("commons"):
+    if source.startswith("commons") or source == "ebru":
         workers = min(workers, 3)  # Wikimedia hızlı indirmeyi 429 ile geri çevirir
     stats: Counter = Counter()
     dedup, have = Deduper(), set()
