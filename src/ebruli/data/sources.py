@@ -148,6 +148,7 @@ def text_tr(seed: int = 0) -> Iterator[Raw]:
 
 
 SOURCES: dict[str, Callable[..., Iterator[Raw]]] = {
+    "commons_ara": commons_ara,
     "pd12m_tr": pd12m_tr, "itu_long": itu_long, "itu_short": itu_short,
-    "commons": commons, "commons_ara": commons_ara, "text_tr": text_tr,
+    "commons": commons, "text_tr": text_tr,
 }
