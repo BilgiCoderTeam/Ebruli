@@ -37,6 +37,12 @@ ASK = 'Arşivdeki konu: "{konu}". Görselde gerçekten varsa bu adı kullan, yok
 SIDE = 1024  # modele giden en uzun kenar
 
 
+def json_reply(*keys: str) -> dict:
+    """Sunucu yanıtı bu anahtarlarla sınırlar: bozuk JSON çıkmaz."""
+    schema = {"type": "object", "properties": {k: {"type": "string"} for k in keys}, "required": list(keys), "additionalProperties": False}
+    return {"type": "json_schema", "json_schema": {"name": "yanit", "schema": schema}}
+
+
 def topic(r: Record) -> str:
     """`commons` kayıtlarında ilk açıklama "{konu} fotoğrafı" kalıbındadır."""
     return re.sub(r" fotoğrafı$", "", r.tr[0])
@@ -63,6 +69,8 @@ def melez(url: str, timeout: float = 300) -> Callable[[Path, str, float], str]:
             "top_k": 64,
             "max_tokens": 400,
             "chat_template_kwargs": {"enable_thinking": False},
+            "mm_processor_kwargs": {"max_soft_tokens": 560},  # varsayılan 280: küçük ayrıntı kaçıyor
+            "response_format": json_reply("uzun", "orta", "kisa"),
         }
         req = urllib.request.Request(f"{url}/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=timeout) as r:

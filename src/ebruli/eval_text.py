@@ -124,7 +124,7 @@ def generate(out: Path, lora: str | None, size: int, steps: int, part: str) -> N
 
 
 def reader(url: str, model: str = "magibu-melez") -> Callable[[Path], str]:
-    from .data.caption import data_url
+    from .data.caption import data_url, json_reply
 
     def ask(path: Path) -> str:
         body = {
@@ -133,6 +133,8 @@ def reader(url: str, model: str = "magibu-melez") -> Callable[[Path], str]:
             "temperature": 0,
             "max_tokens": 200,
             "chat_template_kwargs": {"enable_thinking": False},
+            "mm_processor_kwargs": {"max_soft_tokens": 1120},  # noktaları seçebilsin
+            "response_format": json_reply("yazi"),
         }
         req = urllib.request.Request(f"{url}/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=300) as r:
