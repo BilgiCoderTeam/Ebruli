@@ -5,7 +5,7 @@ from ebruli.data.caption import build, data_url, load, parse, topic
 from ebruli.data.manifest import Record
 
 LONG = 'Bakır bir cezve, uzun ahşap saplı, üzerinde köpük. Yanında "Kurukahveci" yazan kâğıt torba, yumuşak yan ışık.'
-GOOD = f"{LONG} Bu görüntü sıcak bir his veriyor.\n\nAhşap masada köpüklü bakır cezve.\nköpüklü bakır cezve."
+GOOD = f"{LONG} Bu görüntü sıcak bir his veriyor.\n\nköpüklü bakır cezve."
 
 
 def record(tmp_path, i=1):
@@ -15,10 +15,13 @@ def record(tmp_path, i=1):
 
 def test_parse_keeps_text_and_drops_only_the_bad_sentence():
     tr, why = parse(GOOD)
-    assert why == "" and tr == [LONG, "Ahşap masada köpüklü bakır cezve.", "köpüklü bakır cezve"]
-    assert parse("bilmiyorum")[1] == "satır" and parse("kısa\na\nb")[1] == "uzun_boy"
+    assert why == "" and tr == [LONG, "köpüklü bakır cezve"]
+    assert parse("bilmiyorum")[1] == "satır" and parse("kısa\nev")[1] == "uzun_boy"
     assert parse(GOOD.replace("köpük.", "köpük 있으며."))[1] == "yabancı_harf"
-    assert parse(f"1. {LONG}\nORTA: Bakır cezve.\n\"cezve\"")[0] == [LONG, "Bakır cezve.", "cezve"]
+    assert parse(f"1. satır: {LONG}\nİSTEM:\n\"cezve\"", "cezve")[0] == [LONG, "cezve"]  # konu adı görseldeki yazı sanılmasın
+    columns = "Antik taş sütunlar, kemerler ve heykellerle çevrili geniş bir meydan."
+    assert parse(f"{columns}\nCelsus Kütüphanesi meydanı", "Celsus Kütüphanesi")[0][0] == f"Celsus Kütüphanesi. {columns}"
+    assert parse(f"{columns}\nantik sütunlar", "Celsus Kütüphanesi")[0][0] == columns  # model görmediyse ad eklenmez
 
 
 def test_topic_comes_from_the_category(tmp_path):

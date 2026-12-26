@@ -23,21 +23,26 @@ from pathlib import Path
 
 from PIL import Image
 
-from ..prompt.pairs import BANNED, tidy
+from ..prompt.pairs import BANNED, _stems, tidy
 from .manifest import Record, read
 from .turkce import capital
 
 SYSTEM = (
-    "Görsel üreten bir model için Türkçe açıklama yazıyorsun. Tam üç satır yaz, etiket koyma, başka hiçbir şey yazma:\n"
-    "1. satır: 2-3 cümle; nesneler, renkler, malzeme, desen, konum, ışık.\n2. satır: tek cümle.\n3. satır: 2-6 kelimelik istem, cümle değil.\n"
-    "Yalnız gördüğünü yaz: his, yorum, tarih bilgisi, tahmin yok; 'görüntü', 'görsel', 'çekilen kare', 'çekim açısı' deme. "
-    "Bakış açısı belirginse 'üstten görünüm' ya da 'yakın çekim' de. "
+    "Görsel üreten bir model için Türkçe açıklama yazıyorsun. Tam iki satır yaz, etiket koyma, başka hiçbir şey yazma:\n"
+    "1. satır: 2-3 cümle; nesnelerin adı, renkleri, malzemesi, deseni, konumu ve ışık.\n2. satır: aynı şey için 2-6 kelimelik istem, cümle değil.\n"
+    "Yalnız gördüğünü yaz: his, yorum, tarih bilgisi, tahmin yok; 'görüntü', 'görsel' deme. "
     "Okunabilen bir yazı varsa çevirmeden, harfi harfine tırnak içinde yaz; okunmuyorsa söz etme. Yalnız Türkçe harfler kullan."
 )
-ASK = 'Arşivdeki konu: "{konu}". Görselde gerçekten varsa bu adı kullan, yoksa gördüğünü yaz.'
+ASK = "Arşivdeki konu: {konu}. Görselde gerçekten varsa bu adı kullan, yoksa gördüğünü yaz. Konu adı görselde yazan bir metin değildir, tırnağa alma."
 SIDE, SOFT = 768, 280  # gönderilen en uzun kenar ve görselin token sayısı. 560 token: 2,3 yerine 1,5 görsel/sn, fark küçük
 # Model ara sıra Korece ya da Tamilce bir hece karıştırıyor
 FOREIGN = re.compile(r"[^\W\d_a-zA-ZçğıöşüÇĞİÖŞÜâîûÂÎÛéèáóñäßÄ]")
+
+
+def clean(line: str, konu: str) -> str:
+    """Konuyu tırnak içinde yazınca görselde o yazı varmış gibi oluyor: tırnağı kaldır. Modelin bozuk yazdığı kelime de düzeltilir."""
+    line = re.sub(r'"([^"]+)"', lambda m: m[1] if konu and _stems(m[1]) <= _stems(konu) and not m[1].isupper() else m[0], line)
+    return " ".join(line.split()).replace("aydınıt", "aydınlat").replace("ışıkdan", "ışıktan")
 
 
 def topic(r: Record) -> str:
@@ -75,14 +80,14 @@ def melez(url: str, timeout: float = 300) -> Callable[[Path, str, float], str]:
     return ask
 
 
-def parse(text: str) -> tuple[list[str], str]:
-    """(açıklamalar, atılma nedeni). İlki en ayrıntılısı: doğrulama hep onu kullanır.
+def parse(text: str, konu: str = "") -> tuple[list[str], str]:
+    """([uzun, kısa], atılma nedeni). İlki en ayrıntılısı: doğrulama hep onu kullanır.
 
     JSON istenmez: şemaya bağlanınca model tırnaklı yazıda takılıp boşluk üretiyordu (60 görselin 18'i).
     """
-    lines = [re.sub(r"^((\d\. satır|uzun|orta|kısa)\s*:|\d\.)\s*", "", " ".join(x.split()), flags=re.I) for x in text.splitlines()]
+    lines = [re.sub(r"^((\d\. satır|uzun|kısa|istem)\s*:|\d\.)\s*", "", clean(x, konu), flags=re.I) for x in text.splitlines()]
     lines = [x for x in lines if x]
-    if len(lines) != 3:
+    if len(lines) != 2:
         return [], "satır"
     if any(FOREIGN.search(x) for x in lines):
         return [], "yabancı_harf"
@@ -90,12 +95,13 @@ def parse(text: str) -> tuple[list[str], str]:
     long = " ".join(s for s in re.split(r"(?<=[.!?])\s+", capital(lines[0])) if not BANNED.search(s))
     if not 50 <= len(long) <= 900:
         return [], "uzun_boy"
-    short = lines[2].rstrip(".")
-    if re.fullmatch(r'"[^"]+"', short):
-        short = short.strip('"')  # konuyu tırnak içinde yineliyor; görseldeki yazı sanılmasın
-    short = tidy(short, "")[0]
-    extra = [c for c in (lines[1], short) if 4 <= len(c) <= 300 and not BANNED.search(c)]
-    return [long, *extra], ""
+    short = tidy(lines[1].rstrip("."), "")[0]
+    if not 3 <= len(short) <= 80 or BANNED.search(short):
+        return [], "kısa"
+    # Adını kısa istemde söyleyip uzunda unutuyor: "Antik taş sütunlar…" → "Celsus Kütüphanesi. Antik taş sütunlar…"
+    if konu and _stems(konu) <= _stems(short) and not _stems(konu) <= _stems(long):
+        long = f"{capital(konu)}. {long}"
+    return [long, short], ""
 
 
 def build(
@@ -109,7 +115,7 @@ def build(
     def one(r: Record) -> dict:
         tr, why = [], ""
         for temperature in (0.3, 0.5):
-            tr, why = parse(ask(root / r.image, name(r), temperature))
+            tr, why = parse(ask(root / r.image, name(r), temperature), name(r))
             if not why:
                 break
         return {"id": r.id, "tr": tr, **({"red": why} if why else {})}

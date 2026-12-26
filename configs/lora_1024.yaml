@@ -2,7 +2,7 @@
 data:
   resolution: 1024
   weights: {pd12m_tr: 0.44, itu_long: 0.12, itu_short: 0.0, commons: 0.09, commons_ara: 0.09, ebru: 0.04, text_tr: 0.06, yazi_sahne: 0.16}
-  limits: {pd12m_tr: 12000, text_tr: 2500}  # 4 bin adım 32 bin örnek görür; fazlasına latent hazırlamak ~1 saat boşa gider
+  limits: {pd12m_tr: 9000, itu_long: 3000, text_tr: 1500}  # 4 bin adım 32 bin örnek görür; fazlasına latent hazırlamak boşa gider
 train:
   output: outputs/lora-1024
   init_from: outputs/lora-768/best
