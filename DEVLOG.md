@@ -2,6 +2,18 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 26 Aralık 2026 · 1. aşama: ilk rakamlar
+
+- Latent hazırlığı 40 binin tamamında hatasız bitti; eğitim ~06:40 UTC'de ilk adımlarını attı. 36 293 eğitim, 707 doğrulama örneği.
+- Hız 1,8 görsel/sn (ölçümde 1,89), tepe bellek 40,4 GB, boş disk 17 GB. Tahmini bitiş ~20:00 UTC.
+- **Başlangıç doğrulama kaybı** (eğitilmemiş model; karşılaştırma bununla yapılacak):
+
+| Toplam | `pd12m_tr` | `itu_long` | `commons` | `text_tr` |
+|---|---|---|---|---|
+| 0,4075 | 0,4214 | 0,4367 | 0,3870 | 0,1926 |
+
+- Canlı özet: https://bilgeai.info.tr/ebruli.json (3 dakikada bir; yalnız sayılar, herkese açık).
+
 ## 26 Aralık 2026 · 1. aşama eğitim başlatıldı
 
 - 05:33 UTC'de L40S'te başladı: önce 40 bin görselin 768 px latent hazırlığı (~11 görsel/sn, ~1 saat), sonra 10 bin adım LoRA (~12 saat, hız ölçümünden).
