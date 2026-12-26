@@ -4,6 +4,11 @@ Türkçe istemlerden görsel üreten bir model. [Z-Image](https://huggingface.co
 
 Hedef: Türkçeyi doğrudan anlayan, Türkiye'ye özgü konuları bilen ve görselin içine `ı ğ ş İ` harflerini doğru yazan bir model.
 
+## Şu an neredeyiz
+
+**1. aşama eğitim sunucuda sürüyor** (26 Aralık 2026'da başladı). Son durum her zaman [DEVLOG.md](DEVLOG.md)'nin en üstünde, sıradaki işler ve alınan kararlar
+[PLAN.md](PLAN.md)'de. Yeni katılan önce bu ikisini okusun.
+
 ## Kurulum
 
 ```bash
@@ -34,7 +39,7 @@ ebruli sample --lora outputs/lora-768/best --compare   # solda taban model, sağ
 3. Denetim yeşilse PR kendiliğinden `main`'e girer. Onaydan sonra commit atılırsa yeniden onay gerekir.
 4. `main` birkaç dakika içinde GPU sunucusuna geçer (`~/Ebruli/SURUM`). O sırada eğitim ya da başka bir `ebruli` işi sürüyorsa bitmesini bekler.
 
-Eğitim hiçbir zaman kendiliğinden başlamaz. `main`'e doğrudan commit atmayın.
+Eğitim hiçbir zaman kendiliğinden başlamaz. Kod için `main`'e doğrudan commit atmayın; yalnız DEVLOG/PLAN kayıtları doğrudan girebilir.
 
 ## Belgeler
 

@@ -11,12 +11,14 @@ Ebruli: Z-Image (6B) üzerine Türkçe text-to-image ince ayarı. Önce PLAN.md,
 - `flow.py`'yi değiştirirsen `tests/test_train.py` geçmeli: işaret ya da zaman yönü yanlışsa model sessizce bozulur.
 - Her anlamlı iş sonunda DEVLOG.md'nin **üstüne** tarihli kayıt ekle: ne yapıldı, ne ölçüldü, ne denenmedi.
 
-- `main`'e doğrudan yazma: dal aç, PR aç, onay bekle (README, Katkı). Sunucudaki `~/Ebruli` kodunu elle değiştirme, sonraki yayında silinir.
+- Her adımı ayrı commit'le kaydet ve hemen gönder: ekip çalışmayı repodan izliyor.
+- Kod için `main`'e doğrudan yazma (DEVLOG ve PLAN kayıtları hariç): dal aç, PR aç, onay bekle (README, Katkı). Sunucudaki `~/Ebruli` kodunu elle değiştirme, sonraki yayında silinir.
 
 ## Komutlar
 
 ```bash
 ruff check . && pytest -q       # her commit'ten önce
+scripts/egitim.sh <ayar.yaml>   # hazırlık + eğitim, tmux içinde
 scripts/smoke.sh                # GPU'da uçtan uca küçük deneme
 python scripts/bench.py         # hız ve bellek
 ```

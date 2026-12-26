@@ -2,6 +2,22 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 26 Aralık 2026 · 1. aşama eğitim başlatıldı
+
+- 05:33 UTC'de L40S'te başladı: önce 40 bin görselin 768 px latent hazırlığı (~11 görsel/sn, ~1 saat), sonra 10 bin adım LoRA (~12 saat, hız ölçümünden).
+- Ayar `configs/lora_768.yaml`, kod `251069b`. Çıktı sunucuda `~/Ebruli/outputs/lora-768/`: `konsol.log` (her şey), `log.jsonl` (kayıp ve doğrulama), `best/`.
+- İzleme: `ssh ebruli "tail -f Ebruli/outputs/lora-768/konsol.log"`. Durdurma: `tmux kill-session -t egitim`; aynı komutla kaldığı yerden sürer.
+- `commons` açıklamaları kalıp halindeyken başlandı. Örnekler ortalama ~3 kez görülecek; ezberleme riski düşük ama kültür konularında kazanç sınırlı kalabilir.
+  Açıklamalar 2. aşamadan önce Magibu Melez ile yazılacak (PLAN.md).
+- Eğitim sürerken `main` sunucuya geçmez, bitince geçer.
+- `itu_short` latentleri de hazırlanıyor ama eğitimde ağırlığı 0: ~1 GB ve birkaç dakika boşa gidiyor.
+
+## 26 Aralık 2026 · CI/CD
+
+- PR + yazar dışında birinin onayı + yeşil denetim → kendiliğinden `main` → birkaç dakikada GPU sunucusu (halley'deki `ebruli-yayin.timer`).
+- Denendi: sunucuya geçiş çalışıyor, onaysız PR birleşmiyor. **Onaylı birleşme henüz denenmedi**, PR #1 bunun için bekliyor.
+- Ücretsiz GitHub planında özel repoda dal koruması yok: kural teknik olarak zorlanmıyor.
+
 ## 26 Aralık 2026 · İlk veri toplandı, elle bakıldı
 
 - Toplandı: `pd12m_tr` 26 bin, `text_tr` 4 bin, `commons` 3 bin, `itu_short` 3 bin. Disk 29 GB boş.
