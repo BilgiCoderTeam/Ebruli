@@ -95,7 +95,7 @@ def _commons(query: dict, konu: str, most: int) -> Iterator[Raw]:
         q = {"action": "query", "format": "json", **query, "prop": "imageinfo", "iiprop": "url|size|extmetadata|mime",
              "iiurlwidth": thumb, "iiextmetadatalanguage": "tr", "maxlag": 5}
         while n < most:
-            for wait in (5, 20, 60, 180, 0):  # yoğunken 429 ya da gövdede hata döner; bekle, ısrar etme
+            for wait in (2, 2, 3, 5, 10, 30, 60, 180, 0):  # yoğunken 429 ya da gövdede hata döner; çoğu birkaç saniyede geçer
                 resp = s.get("https://commons.wikimedia.org/w/api.php", params=q, timeout=30)
                 j = resp.json() if resp.status_code == 200 else {"error": {}}
                 if "error" not in j:
