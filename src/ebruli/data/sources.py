@@ -8,8 +8,10 @@ from __future__ import annotations
 import html
 import os
 import re
+import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 # İstekte kişisel ya da proje bilgisi gitmez. Wikimedia iletişim adresi ister: EBRULI_USER_AGENT ile verilir.
@@ -80,37 +82,70 @@ COMMONS = {
 OPEN_LICENSE = re.compile(r"^(cc0|public domain|pd|cc by(-sa)? \d)", re.I)
 
 
-def commons(seed: int = 0, per_category: int = 150) -> Iterator[Raw]:
-    """Wikimedia Commons'tan serbest lisanslı Türk kültürü görselleri. Atıf manifestte saklanır."""
+def _commons(query: dict, konu: str, most: int) -> Iterator[Raw]:
+    """Serbest lisanslı, yeterince büyük dosyalar. Atıf manifestte saklanır."""
     import requests
 
     s = requests.Session()
     s.headers["User-Agent"] = USER_AGENT
     strip = lambda x: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html.unescape(x or ""))).strip()  # noqa: E731
-    for cat, konu in COMMONS.items():
-        n = 0
-        # Wikimedia özgün dosyayı otomatik indirmeye kapatıyor (429); yalnız gerçekten küçültülmüş sürüm alınır
-        for thumb, below in ((1280, 1 << 30), (960, 1281)):
-            q = {"action": "query", "format": "json", "generator": "categorymembers", "gcmtitle": f"Category:{cat}",
-                 "gcmtype": "file", "gcmlimit": 50, "prop": "imageinfo", "iiprop": "url|size|extmetadata|mime",
-                 "iiurlwidth": thumb, "iiextmetadatalanguage": "tr", "maxlag": 5}
-            while n < per_category:
+    n = 0
+    # Wikimedia özgün dosyayı otomatik indirmeye kapatıyor (429); yalnız gerçekten küçültülmüş sürüm alınır
+    for thumb, below in ((1280, 1 << 30), (960, 1281)):
+        q = {"action": "query", "format": "json", **query, "prop": "imageinfo", "iiprop": "url|size|extmetadata|mime",
+             "iiurlwidth": thumb, "iiextmetadatalanguage": "tr", "maxlag": 5}
+        while n < most:
+            for wait in (2, 2, 3, 5, 10, 30, 60, 180, 0):  # yoğunken 429 ya da gövdede hata döner; çoğu birkaç saniyede geçer
                 resp = s.get("https://commons.wikimedia.org/w/api.php", params=q, timeout=30)
-                resp.raise_for_status()
-                j = resp.json()
-                for p in j.get("query", {}).get("pages", {}).values():
-                    ii = (p.get("imageinfo") or [{}])[0]
-                    m = ii.get("extmetadata", {})
-                    lic = m.get("LicenseShortName", {}).get("value", "")
-                    if ii.get("mime") not in ("image/jpeg", "image/png") or not OPEN_LICENSE.match(lic) or not thumb < ii.get("width", 0) < below:
-                        continue
-                    n += 1
-                    artist = strip(m.get("Artist", {}).get("value"))[:120]
-                    yield Raw(str(p["pageid"]), [f"{konu} fotoğrafı", f"Türkiye'den {konu}"], url=ii["thumburl"], license=lic,
-                              commercial=True, attribution=f"{artist} · {ii.get('descriptionurl', '')}")
-                if "continue" not in j:
+                j = resp.json() if resp.status_code == 200 else {"error": {}}
+                if "error" not in j:
                     break
-                q.update(j["continue"])
+                time.sleep(wait)
+            else:
+                resp.raise_for_status()
+                raise RuntimeError(f"Wikimedia: {j['error'].get('code')}")
+            time.sleep(1)
+            pages = j.get("query", {}).get("pages", {}).values()
+            for p in sorted(pages, key=lambda p: p.get("index", 0)):  # aramada en ilgili önce
+                ii = (p.get("imageinfo") or [{}])[0]
+                m = ii.get("extmetadata", {})
+                lic = m.get("LicenseShortName", {}).get("value", "")
+                if ii.get("mime") not in ("image/jpeg", "image/png") or not OPEN_LICENSE.match(lic) or not thumb < ii.get("width", 0) < below:
+                    continue
+                n += 1
+                artist = strip(m.get("Artist", {}).get("value"))[:120]
+                yield Raw(str(p["pageid"]), [f"{konu} fotoğrafı", f"Türkiye'den {konu}"], url=ii["thumburl"], license=lic,
+                          commercial=True, attribution=f"{artist} · {ii.get('descriptionurl', '')}")
+                if n >= most:
+                    return
+            if "continue" not in j:
+                break
+            q.update(j["continue"])
+
+
+def commons(seed: int = 0, per_category: int = 150) -> Iterator[Raw]:
+    """Wikimedia Commons'tan Türk kültürü görselleri, kategoriyle."""
+    for cat, konu in COMMONS.items():
+        yield from _commons({"generator": "categorymembers", "gcmtitle": f"Category:{cat}", "gcmtype": "file", "gcmlimit": 50}, konu, per_category)
+
+
+def commons_ara(seed: int = 0, per_query: int = 60) -> Iterator[Raw]:
+    """Aynı yerden, aramayla: kategorilerin zayıf kaldığı konular. Sonuç gürültülüdür; açıklamayı görseli gören model yazar."""
+    seen: set[str] = set()
+    todo = [x.split("\t") for x in Path("configs/commons_arama.tsv").read_text(encoding="utf-8").splitlines() if x and x[0] != "#"]
+    for _ in range(4):  # arama uzun süre yoğunsa konuyu sona bırak, toplama durmasın
+        later = []
+        for text, konu in todo:
+            q = {"generator": "search", "gsrsearch": f"{text} filetype:bitmap", "gsrnamespace": 6, "gsrlimit": 50}
+            try:
+                for r in _commons(q, konu, per_query):
+                    if r.id not in seen:
+                        seen.add(r.id)
+                        yield r
+            except (RuntimeError, OSError) as e:
+                print(f"\n{text}: sonra denenecek ({e})", flush=True)
+                later.append([text, konu])
+        todo = later
 
 
 def text_tr(seed: int = 0) -> Iterator[Raw]:
@@ -135,6 +170,7 @@ def yazi_sahne(seed: int = 0, root: str = "data/sahne_uretim") -> Iterator[Raw]:
 
 
 SOURCES: dict[str, Callable[..., Iterator[Raw]]] = {
+    "commons_ara": commons_ara,
     "pd12m_tr": pd12m_tr, "itu_long": itu_long, "itu_short": itu_short,
     "commons": commons, "text_tr": text_tr, "yazi_sahne": yazi_sahne,
 }
