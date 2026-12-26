@@ -32,7 +32,7 @@ KALIP = ['Üzerinde "{}" yazan ahşap bir tabela', 'Beyaz zemin üzerine siyah h
 OZEL = "ıiğşçöü"
 OKU = (
     "Görselde yazan metni harfi harfine yaz. Yazım yanlışını düzeltme, tahmin etme: noktasız ı ile noktalı i'yi, ş ile s'yi, ğ ile g'yi ayırt et. "
-    'Yalnız JSON yaz: {"yazi": "..."} Okunabilir yazı yoksa: {"yazi": ""}'
+    "Yalnız o metni yaz, başka hiçbir şey yazma. Okunabilir yazı yoksa: YOK"
 )
 
 
@@ -124,25 +124,21 @@ def generate(out: Path, lora: str | None, size: int, steps: int, part: str) -> N
 
 
 def reader(url: str, model: str = "magibu-melez") -> Callable[[Path], str]:
-    from .data.caption import data_url, json_reply
+    from .data.caption import data_url
 
     def ask(path: Path) -> str:
         body = {
             "model": model,
-            "messages": [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": data_url(path)}}, {"type": "text", "text": OKU}]}],
+            "messages": [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": data_url(path, 1024)}}, {"type": "text", "text": OKU}]}],
             "temperature": 0,
             "max_tokens": 200,
             "chat_template_kwargs": {"enable_thinking": False},
             "mm_processor_kwargs": {"max_soft_tokens": 1120},  # noktaları seçebilsin
-            "response_format": json_reply("yazi"),
         }
         req = urllib.request.Request(f"{url}/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=300) as r:
-            t = json.load(r)["choices"][0]["message"]["content"]
-        try:
-            return str(json.loads(t[t.index("{") : t.rindex("}") + 1])["yazi"])
-        except (ValueError, KeyError):
-            return ""
+            t = " ".join(json.load(r)["choices"][0]["message"]["content"].split())
+        return "" if t.strip(".") == "YOK" else t
 
     return ask
 

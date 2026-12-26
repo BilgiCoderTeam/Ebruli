@@ -1,7 +1,7 @@
 """Görsellere Türkçe açıklama yazdırır: Magibu Melez, OpenAI uyumlu yerel sunucu (vLLM). Çıktı `data/captions.jsonl`: {"id", "tr": [...]}.
 
     python -m ebruli.data.caption --source commons --out data/captions.jsonl --limit 20     # deneme: elle oku
-    python -m ebruli.data.caption --source commons --out data/captions.jsonl --workers 48   # tamamı; yarıda kalırsa sürer
+    python -m ebruli.data.caption --source commons --out data/captions.jsonl --workers 64   # tamamı; yarıda kalırsa sürer
 
 Görselin konusu (Wikimedia kategorisi) modele ipucu olarak verilir: "fincan" yerine "cezve" desin. `dataset.py` bu açıklamaları
 manifest'tekilerin önüne koyar.
@@ -25,22 +25,19 @@ from PIL import Image
 
 from ..prompt.pairs import BANNED, tidy
 from .manifest import Record, read
+from .turkce import capital
 
 SYSTEM = (
-    "Görsel üreten bir model için Türkçe açıklama yazıyorsun. Yalnız JSON yaz: "
-    '{"uzun":"...","orta":"...","kisa":"..."}\n'
-    "uzun: 2-3 cümle; nesneler, renkler, malzeme, desen, konum, ışık, çekim açısı. orta: tek cümle. kisa: 2-6 kelime, cümle değil. "
-    "Yalnız gördüğünü yaz: his, yorum, tarih bilgisi, tahmin yok; 'görüntü', 'görsel', 'gösteriyor' deme. "
-    "Okunabilen bir yazı varsa çevirmeden, harfi harfine tırnak içinde yaz; okunmuyorsa söz etme."
+    "Görsel üreten bir model için Türkçe açıklama yazıyorsun. Tam üç satır yaz, etiket koyma, başka hiçbir şey yazma:\n"
+    "1. satır: 2-3 cümle; nesneler, renkler, malzeme, desen, konum, ışık.\n2. satır: tek cümle.\n3. satır: 2-6 kelimelik istem, cümle değil.\n"
+    "Yalnız gördüğünü yaz: his, yorum, tarih bilgisi, tahmin yok; 'görüntü', 'görsel', 'çekilen kare', 'çekim açısı' deme. "
+    "Bakış açısı belirginse 'üstten görünüm' ya da 'yakın çekim' de. "
+    "Okunabilen bir yazı varsa çevirmeden, harfi harfine tırnak içinde yaz; okunmuyorsa söz etme. Yalnız Türkçe harfler kullan."
 )
 ASK = 'Arşivdeki konu: "{konu}". Görselde gerçekten varsa bu adı kullan, yoksa gördüğünü yaz.'
-SIDE = 1024  # modele giden en uzun kenar
-
-
-def json_reply(*keys: str) -> dict:
-    """Sunucu yanıtı bu anahtarlarla sınırlar: bozuk JSON çıkmaz."""
-    schema = {"type": "object", "properties": {k: {"type": "string"} for k in keys}, "required": list(keys), "additionalProperties": False}
-    return {"type": "json_schema", "json_schema": {"name": "yanit", "schema": schema}}
+SIDE, SOFT = 768, 280  # gönderilen en uzun kenar ve görselin token sayısı. 560 token: 2,3 yerine 1,5 görsel/sn, fark küçük
+# Model ara sıra Korece ya da Tamilce bir hece karıştırıyor
+FOREIGN = re.compile(r"[^\W\d_a-zA-ZçğıöşüÇĞİÖŞÜâîûÂÎÛéèáóñäßÄ]")
 
 
 def topic(r: Record) -> str:
@@ -48,9 +45,9 @@ def topic(r: Record) -> str:
     return re.sub(r" fotoğrafı$", "", r.tr[0])
 
 
-def data_url(path: Path) -> str:
+def data_url(path: Path, side: int = SIDE) -> str:
     im = Image.open(path).convert("RGB")
-    im.thumbnail((SIDE, SIDE))
+    im.thumbnail((side, side))
     b = io.BytesIO()
     im.save(b, "JPEG", quality=92)
     return "data:image/jpeg;base64," + base64.b64encode(b.getvalue()).decode()
@@ -69,8 +66,7 @@ def melez(url: str, timeout: float = 300) -> Callable[[Path, str, float], str]:
             "top_k": 64,
             "max_tokens": 400,
             "chat_template_kwargs": {"enable_thinking": False},
-            "mm_processor_kwargs": {"max_soft_tokens": 560},  # varsayılan 280: küçük ayrıntı kaçıyor
-            "response_format": json_reply("uzun", "orta", "kisa"),
+            "mm_processor_kwargs": {"max_soft_tokens": SOFT},
         }
         req = urllib.request.Request(f"{url}/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -80,18 +76,25 @@ def melez(url: str, timeout: float = 300) -> Callable[[Path, str, float], str]:
 
 
 def parse(text: str) -> tuple[list[str], str]:
-    """(açıklamalar, atılma nedeni). İlki en ayrıntılısı: doğrulama hep onu kullanır."""
-    try:
-        j = json.loads(text[text.index("{") : text.rindex("}") + 1])
-        long, mid, short = (" ".join(str(j[k]).split()) for k in ("uzun", "orta", "kisa"))
-    except (ValueError, KeyError, TypeError):
-        return [], "json"
+    """(açıklamalar, atılma nedeni). İlki en ayrıntılısı: doğrulama hep onu kullanır.
+
+    JSON istenmez: şemaya bağlanınca model tırnaklı yazıda takılıp boşluk üretiyordu (60 görselin 18'i).
+    """
+    lines = [re.sub(r"^((\d\. satır|uzun|orta|kısa)\s*:|\d\.)\s*", "", " ".join(x.split()), flags=re.I) for x in text.splitlines()]
+    lines = [x for x in lines if x]
+    if len(lines) != 3:
+        return [], "satır"
+    if any(FOREIGN.search(x) for x in lines):
+        return [], "yabancı_harf"
     # Yalnız bozuk cümle atılır. Tırnaklı yazı burada serbest: görseldeki gerçek yazıdır
-    long = " ".join(s for s in re.split(r"(?<=[.!?])\s+", long) if not BANNED.search(s))
+    long = " ".join(s for s in re.split(r"(?<=[.!?])\s+", capital(lines[0])) if not BANNED.search(s))
     if not 50 <= len(long) <= 900:
         return [], "uzun_boy"
-    short = tidy(short.rstrip("."), "")[0]
-    extra = [c for c in (mid, short) if 6 <= len(c) <= 300 and not BANNED.search(c)]
+    short = lines[2].rstrip(".")
+    if re.fullmatch(r'"[^"]+"', short):
+        short = short.strip('"')  # konuyu tırnak içinde yineliyor; görseldeki yazı sanılmasın
+    short = tidy(short, "")[0]
+    extra = [c for c in (lines[1], short) if 4 <= len(c) <= 300 and not BANNED.search(c)]
     return [long, *extra], ""
 
 
@@ -104,7 +107,7 @@ def build(
     t0 = time.time()
 
     def one(r: Record) -> dict:
-        tr, why = [], "json"
+        tr, why = [], ""
         for temperature in (0.3, 0.5):
             tr, why = parse(ask(root / r.image, name(r), temperature))
             if not why:
@@ -135,7 +138,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--source", default="commons")
     p.add_argument("--out", type=Path, default=Path("data/captions.jsonl"))
     p.add_argument("--limit", type=int, default=0)
-    p.add_argument("--workers", type=int, default=48)
+    p.add_argument("--workers", type=int, default=64)
     p.add_argument("--url", default="http://127.0.0.1:8000")
     a = p.parse_args(argv)
     rows = [r for r in read(a.manifest) if r.source == a.source]

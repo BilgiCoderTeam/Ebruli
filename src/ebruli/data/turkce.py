@@ -72,7 +72,7 @@ def lower(s: str) -> str:
 
 
 def capital(s: str) -> str:
-    return upper(s[0]) + s[1:]
+    return upper(s[:1]) + s[1:]
 
 
 def _dukkan(r: random.Random) -> str:
