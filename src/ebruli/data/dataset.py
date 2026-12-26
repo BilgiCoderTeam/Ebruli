@@ -12,6 +12,7 @@ from torch.utils.data import Dataset, Sampler
 
 from ..config import Config
 from .buckets import buckets, nearest
+from .caption import load as load_captions
 from .latents import latent_path
 from .manifest import Record, read
 
@@ -37,6 +38,10 @@ class LatentDataset(Dataset):
                      and cfg.data.weights.get(r.source, 1.0) > 0 and latent_path(cfg, r.id).exists()]
         if not self.rows:
             raise RuntimeError(f"{split} için hazır latent yok: önce `ebruli latents` çalıştırın")
+        better = load_captions(cfg.data.captions)
+        for r in self.rows:  # görsele özgü açıklama öne; "cezve fotoğrafı" kalıbından biri kısa istemler için kalır
+            if r.id in better:
+                r.tr = better[r.id] + r.tr[:1]
         opts = buckets(cfg.data.resolution)
         self.bucket = [nearest(r.width, r.height, opts) for r in self.rows]
 
