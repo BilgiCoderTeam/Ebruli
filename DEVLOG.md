@@ -2,6 +2,50 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 26 Aralık 2026 · 2.000. adım: önce / sonra
+
+![Solda taban model, sağda 2.000. adım](docs/img/adim-2000.webp)
+
+Her çiftte solda eğitilmemiş Z-Image, sağda LoRA (aynı istem, aynı tohum, 30 adım).
+
+- **Düzelen:** cezve artık cezve (tabanda çaydanlık), İznik tabağı mavi-kırmızı, "Fırını" doğru yazıldı, "beyaz zemin" istemi harfiyen uygulandı.
+- **Düzelmeyen:** "Işıklı" → "Işiki", "Çiğdem'in" → "Çiğdem'ın", ebru hâlâ kağıda çizilmiş çiçek (verimizde 15 ebru görseli var).
+
+| Adım | Toplam | `pd12m_tr` | `itu_long` | `commons` | `text_tr` |
+|---|---|---|---|---|---|
+| 0 | 0,4075 | 0,4214 | 0,4367 | 0,3870 | 0,1926 |
+| 500 | 0,3750 | 0,3927 | 0,4100 | 0,3572 | 0,0967 |
+| 1.000 | 0,3711 | 0,3896 | 0,4042 | 0,3534 | 0,0869 |
+| 1.500 | 0,3686 | 0,3874 | 0,4017 | 0,3529 | 0,0771 |
+| 2.000 | 0,3679 | 0,3870 | 0,4011 | 0,3502 | 0,0754 |
+
+Kazanç yavaşlıyor. 3.000 ile 4.500 arası iyileşme %0,5'in altında kalırsa 1. aşama 5.000. adımda kesilip yeni veriyle 2. aşamaya geçilecek.
+
+## 26 Aralık 2026 · Eğitim sürerken boşta duran makineler
+
+**Üç T4 (Devin).** Her Devin oturumunda bir T4 var; 30 dakika işlem görmeyince kutu uyuyor, uyanınca süreçler ölüyor. Bu yüzden her iş kaldığı yerden sürecek
+biçimde yazıldı (`scripts/t4.sh`).
+
+**İstem modelinin verisi** (PR #2). 4.000 uzun açıklama → {kısa istem, ayrıntılı tarif}. Yazan: Kıvılcım-9B, Q4.
+
+| Yer | Hız |
+|---|---|
+| halley, 3 çekirdek, en düşük öncelik | 12 sn / çift |
+| T4, 8 istek yan yana | 0,85 çift / sn |
+
+- Elenen %12. Nedenler: kaynakta olmayan içerik, tırnaklı yazının değişmesi, "gösteriyor / muhtemelen" kalıpları.
+- **Ders:** iş önce Mihenk'in canlı model sunucusunda çalıştırıldı ve kullanıcı yanıtları 0,2 sn'den 20 sn'ye çıktı. Birkaç dakikada fark edilip durduruldu.
+  Canlı sunucuda toplu iş çalıştırılmaz; ayrı ve en düşük öncelikli kopya açılır.
+- Bilge-9B-base T4'te denendi: 4 bit, fp16, tepe 8,8 GB, 16 örneklik adım 7-9 sn. 20 adımda kayıp 3,33 → 2,80, taşma yok. Tam eğitim ~1,5 saat.
+
+**Gerçekçi yazı görselleri** (PR #3). Blender ile tabela, neon, kitap, kupa, afiş… Yazı kesin doğru, ışık ve perspektif gerçek. T4 başına ~3,3 sn / görsel;
+hedef 4.000 görsel, 2. aşamada kullanılacak.
+
+- Bulunan veri hatası: küçük harfi büyük biçimde çizen yazı tiplerinde "i" noktasız "I" görünüyordu. 1. aşamadaki `text_tr`'de bu yazı tipleri yok, etkilenmedi.
+
+**Melez planı değişti:** vLLM için hazırlanmış sürüm ([magibu-melez-vllm-4bit](https://huggingface.co/alibayram/magibu-melez-vllm-4bit)) kartına göre L40S'te 64 istekle
+426 token/sn veriyor; 3 bin görsel yarım saatlik iş. T4'e sığmıyor, 1. aşama bitince L40S'te çalışacak.
+
 ## 26 Aralık 2026 · 1. aşama: ilk rakamlar
 
 - Latent hazırlığı 40 binin tamamında hatasız bitti; eğitim ~06:40 UTC'de ilk adımlarını attı. 36 293 eğitim, 707 doğrulama örneği.

@@ -75,7 +75,9 @@ Lisans sütunu veri kartından alındı. **Kart lisansı görselin haklarını h
 | Karar | Neden |
 |---|---|
 | **LoRA** (r=64, ~159 M parametre, modelin %2,6'sı), tam ince ayar değil | Taban model Türkçeyi anlıyor; harf ve kültür eksiğini düzeltmek yeterli olabilir. 37 bin görsel tam ince ayar için az, ezberleme ve eski bilgiyi bozma riski yüksek. 6B'nin tamamı 48 GB'ta sınırda, denenmedi |
-| Kültür görsellerine açıklamayı **Magibu Melez** yazacak | [alibayram/magibu-melez-bnb-4bit](https://huggingface.co/alibayram/magibu-melez-bnb-4bit): Türkçe, görsel okuyor, Apache 2.0, 21,7 GB. L40S'te kendimiz çalıştıracağız, API kullanılmayacak |
+| Ürün: Hugging Face'te **açık model** | Halil'in kararı (26 Aralık). Yayın onun son onayıyla. `itu_*` görselleri araştırma için olduğundan serbest lisanslı sürüm ayrıca `commercial_only: true` ile eğitilmeli |
+| İstem modeli **Bilge-9B-base'den doğrudan** eğitilir, sohbet modeli kullanılmaz | Halil'in kararı. 4 bit LoRA (r=16) T4'e sığıyor. "Bilge ile geliştirilmiştir" yazılır, adı "Bilge" ile başlayamaz |
+| Kültür görsellerine açıklamayı **Magibu Melez** yazacak | [magibu-melez-vllm-4bit](https://huggingface.co/alibayram/magibu-melez-vllm-4bit) (`bb569212`): Türkçe, görsel okuyor, Apache 2.0, 21,7 GB. L40S'te kendimiz çalıştıracağız, API kullanılmayacak |
 | Melez, 1. aşama eğitimden **sonra** kurulacak | Eğitim GPU'nun ~41 GB'ını kullanıyor; ikisi birlikte ne belleğe ne diske sığıyor |
 | `itu_short` kullanılmıyor | Görseldeki yazıyı çevirmiş ("FAITH" → "İNANÇ"), telifli film kareleri var |
 
@@ -90,7 +92,9 @@ Lisans sütunu veri kartından alındı. **Kart lisansı görselin haklarını h
   - Hugging Face girişi gerekli (model koşullu). Token depoya ya da sohbete yazılmaz
   - Önce 20 görsel: hız, bellek ve kalite ölçülür, elle okunur; sonra tamamı
   - Eski kalıp açıklama silinmez, yenisi başa eklenir
-- [ ] **4. Eğitim, 2. aşama:** yeni açıklamalarla 1024 px, 4 bin adım, ~9 saat. `configs/lora_1024.yaml`
+- [ ] **İstem modeli** (T4'lerde, 1. aşamayla aynı anda): 4.400 çift → Bilge-9B-base LoRA'sı, üç ayar → `configs/istem_50.txt` ile sınav, en iyisi seçilir. PR #2
+- [ ] **Yazı sahneleri** (T4'lerde): 4.000 gerçekçi Türkçe yazı görseli. PR #3
+- [ ] **4. Eğitim, 2. aşama:** yeni açıklamalar ve yazı sahneleriyle 1024 px, 4 bin adım, ~9 saat. `configs/lora_1024.yaml`
 - [ ] **5. Ölçüm:** Dotting istemleriyle harf doğruluğu; XM3600'de CLIP benzerliği
 - [ ] 200 örnekte açıklama okuma (PD12M çeviri kalitesi)
 
@@ -101,11 +105,6 @@ Lisans sütunu veri kartından alındı. **Kart lisansı görselin haklarını h
 3. Tam ince ayar: 100 binden fazla görsel ve en az 250 GB disk ister
 
 ## Sonraki fikirler
-
-**İstem zenginleştirici (öncelikli, eğitim gerekmez).** Kullanıcının kısa istemini Türkçe bir dil modeli ayrıntılı tarife çevirir. Bilge-9B-base talimat
-izlemek için eğitilmedi; ondan türeyen [Kıvılcım](https://huggingface.co/merterbak/Kivilcim-Bilge-9B-Instruct-TR) ya da
-[Tigin](https://huggingface.co/OrkhonAI/Tigin-9B-Instruct) daha uygun. Kullanılırsa "Bilge ile geliştirilmiştir" yazılır ve ürün adı "Bilge" ile
-başlayamaz ([lisans](https://bilge.gov.tr/license)).
 
 **Metin kodlayıcısını Bilge-9B ile değiştirmek (araştırma).** İkisi de Qwen3 mimarisi ama gizli boyut 2560 yerine 4096, kelime listesi farklı ve bellek ~8 yerine
 ~18 GB. Arada köprü katman eğitmek gerekir; öğrenene kadar model istemleri anlamaz. Türkçe zaten anlaşıldığı için kazanç belirsiz.
