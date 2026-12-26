@@ -135,6 +135,27 @@ def collect(source: str, limit: int, root: str, manifest: str, seed: int = 0, mi
     return stats
 
 
+def merge(extra: str, root: str, manifest: str) -> Counter:
+    """Başka makinede toplanmış klasörü (`extra/manifest.jsonl` + `extra/images`) ana veriye katar. Var olan ve kopya görseller atlanır."""
+    stats: Counter = Counter()
+    dedup, have = Deduper(), set()
+    for r in read(manifest):
+        have.add(r.id)
+        if r.phash and r.source not in SYNTHETIC:
+            dedup.seen(r.phash)
+    new = []
+    for r in read(Path(extra) / "manifest.jsonl"):
+        src, dst = Path(extra) / r.image, Path(root) / r.image
+        why = "var" if r.id in have else "görsel_yok" if not src.exists() else "kopya" if r.source not in SYNTHETIC and dedup.seen(r.phash) else ""
+        stats[why or "eklendi"] += 1
+        if not why:
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dst)
+            new.append(r)
+    append(manifest, new)
+    return stats
+
+
 def report(manifest: str) -> str:
     rows, by = 0, {}
     for r in read(manifest):

@@ -27,6 +27,7 @@ class DataCfg:
     caption_dropout: float = 0.1  # koşulsuz örnek: CFG için gerekli, ezberlemeyi de azaltır
     english_prob: float = 0.15  # İngilizceyi unutmasın
     weights: dict[str, float] = field(default_factory=dict)  # kaynak → örnekleme ağırlığı
+    limits: dict[str, int] = field(default_factory=dict)  # kaynak → en çok kaç görsel (kimlik özetine göre hep aynıları)
     commercial_only: bool = False
     num_workers: int = 3
 

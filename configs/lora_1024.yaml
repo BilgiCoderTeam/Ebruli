@@ -1,7 +1,8 @@
 # 2. aşama: 768 px sonucundan 1024 px'e kısa devam. Ölçülen: 0,99 görsel/sn, tepe 37 GB → 32 bin görsel ~9 saat
 data:
   resolution: 1024
-  weights: {pd12m_tr: 0.52, itu_long: 0.14, itu_short: 0.0, commons: 0.13, text_tr: 0.06, yazi_sahne: 0.15}
+  weights: {pd12m_tr: 0.46, itu_long: 0.14, itu_short: 0.0, commons: 0.09, commons_ara: 0.09, text_tr: 0.06, yazi_sahne: 0.16}
+  limits: {pd12m_tr: 12000, text_tr: 2500}  # 4 bin adım 32 bin örnek görür; fazlasına latent hazırlamak ~1 saat boşa gider
 train:
   output: outputs/lora-1024
   init_from: outputs/lora-768/best

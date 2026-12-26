@@ -16,7 +16,7 @@ from tqdm import tqdm
 
 from ..config import Config
 from .buckets import buckets, fit, nearest
-from .manifest import Record, read
+from .manifest import Record, select
 
 
 def latent_path(cfg: Config, rid: str) -> Path:
@@ -37,7 +37,7 @@ def build(cfg: Config, batch: int = 4, min_free_gb: float = 5) -> int:
 
     opts = buckets(cfg.data.resolution)
     todo: dict[tuple[int, int], list[Record]] = defaultdict(list)
-    for r in read(cfg.data.manifest):
+    for r in select(cfg.data):
         if not latent_path(cfg, r.id).exists():
             todo[nearest(r.width, r.height, opts)].append(r)
     total = sum(map(len, todo.values()))
