@@ -23,6 +23,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from ..data.manifest import split_of
+from ..data.turkce import capital
 
 SYSTEM = (
     "Görsel açıklamasını, görsel üreten bir modele yazılacak isteme çevir. Yalnız JSON yaz: "
@@ -70,6 +71,39 @@ def tidy(short: str, long: str) -> tuple[str, str]:
     want = set(quotes(short))
     keep = [s for s in re.split(r"(?<=[.!?])\s+", long) if not BANNED.search(s) and set(quotes(s)) <= want]
     return short, " ".join(keep)
+
+
+# Çizilemeyen dolgu ("huzurlu ve davetkar bir atmosfer"): çiftlerin %39'unda vardı, model her tarife ekliyordu
+MOOD = re.compile(
+    r"atmosfer|davetkar|huzur|kartpostal|büyüleyici|samimi|kutlama havası|kültürel miras|düşünceli|ilham ver|eşsiz|etkileyici|güzelli[kğ]|\bhavası\b", re.I
+)
+
+
+def drop_mood(long: str) -> str:
+    """Virgülle ayrılmış his bildiren parçaları atar; içinde somut şey de geçen uzun parçalara dokunmaz."""
+    out = []
+    for s in re.split(r"(?<=[.!?])\s+", long):
+        parts = re.split(r"[,;] (?![^()]*\))", s.rstrip(".;"))
+        if keep := [p for p in parts if not (MOOD.search(p) and len(p.split()) <= 9)]:
+            out.append(capital(", ".join(keep)) + ".")
+    return " ".join(out)
+
+
+def from_captions(captions: Path, topics: dict[str, str]) -> list[dict]:
+    """Kültür görsellerinin açıklamalarından çift: {"id", "tr": [uzun, orta, kısa]}. `topics`: kimlik → konu ("cezve").
+
+    Konunun kendisi de kısa istem olur ("cezve" → tarif): kullanıcı çoğu zaman tek kelime yazar.
+    """
+    out = []
+    for r in map(json.loads, captions.read_text(encoding="utf-8").splitlines()):
+        if len(r["tr"]) < 3:
+            continue
+        long, topic = drop_mood(r["tr"][0]), topics.get(r["id"], "")
+        for k, short in (("k", r["tr"][-1]), ("t", topic)):
+            named = not topic or _stems(topic) <= _stems(long)  # konu görselde yoksa öğretme
+            if short and (k == "k" or named) and not check(short, long):
+                out.append({"id": f"melez-{k}:{r['id']}", "kaynak": "melez", "split": split_of(r["id"]), "kisa": short, "uzun": long})
+    return out
 
 
 def _stems(s: str) -> set[str]:

@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from ebruli.prompt.pairs import SHOTS, build, check, grounded, parse, quoted, quotes, tidy
+from ebruli.prompt.pairs import SHOTS, build, check, drop_mood, from_captions, grounded, parse, quoted, quotes, tidy
 
 LONG = "Ahşap bir masanın üzerinde beyaz fincanda kahve, yanında bir kitap, yumuşak gün ışığı."
 
@@ -131,3 +131,21 @@ def test_tiny_model_learns_only_the_long_part_and_resumes(tmp_path):
     rest = fitter(tmp_path / "b")
     rest.run()
     assert rest.step == a.step and abs(rest.validate() - a.validate()) < 1e-3
+
+
+def test_mood_filler_is_dropped_but_objects_stay():
+    assert drop_mood("Taş köprü, yeşil nehir, huzurlu ve kartpostallık bir manzara.") == "Taş köprü, yeşil nehir."
+    assert drop_mood("Ahşap masa. Sıcak ve davetkar atmosfer. beyaz fincan, buhar.") == "Ahşap masa. Beyaz fincan, buhar."
+    long = "Göreme'nin eşsiz peribacaları üzerinde süzülen (kırmızı, sarı) çizgili on iki sıcak hava balonu."
+    assert drop_mood(long) == long  # somut şey anlatan uzun parça, içinde "eşsiz" geçse de kalır
+
+
+def test_culture_pairs_come_from_captions(tmp_path):
+    long = "Bakır bir cezve, uzun ahşap saplı, içinde köpüklü kahve, davetkar atmosfer. Arka planda koyu ahşap duvar."
+    rows = [{"id": "commons:1", "tr": [long, "Ahşap masada cezve.", "köpüklü bakır cezve"]}, {"id": "commons:2", "tr": [long, "x", "taş köprü"]},
+            {"id": "commons:3", "tr": []}]
+    f = tmp_path / "c.jsonl"
+    f.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+    got = {r["id"]: r for r in from_captions(f, {"commons:1": "cezve", "commons:2": "simit"})}
+    assert set(got) == {"melez-k:commons:1", "melez-t:commons:1", "melez-k:commons:2"}  # görselde olmayan "simit" öğretilmez
+    assert got["melez-t:commons:1"]["kisa"] == "cezve" and "atmosfer" not in got["melez-t:commons:1"]["uzun"]
