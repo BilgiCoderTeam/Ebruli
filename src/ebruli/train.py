@@ -315,8 +315,9 @@ class Trainer:
             if self.peer:
                 self.peer.n += 1
                 if self.peer.n % t.share_every == 0 or self.peer.position >= t.steps or self.stop:
+                    t1 = time.time()
                     self._log(**self.peer.sync())
-                    t0 = time.time()
+                    t0 += time.time() - t1  # hız ölçüsüne eşitleme beklemesi girmesin
             if self.step % t.log_every == 0:
                 dt = time.time() - t0
                 self._log(loss=run / t.log_every, grad=float(norm), lr=self.opt.param_groups[0]["lr"],
