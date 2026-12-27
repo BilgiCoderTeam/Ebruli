@@ -13,7 +13,8 @@ from PIL import Image
 from ebruli.config import Config
 from ebruli.sample import PROMPTS
 
-EK = ["van kedisi", "Simit satan bir sokak satıcısı", 'Taş duvarda asılı ahşap bir tabela, üzerinde "Günaydın Halil" yazısı', 'Vitrin camında "Açığız" yazan kırmızı neon tabela']
+EK = ["van kedisi", "Simit satan bir sokak satıcısı", 'Taş duvarda asılı ahşap bir tabela, üzerinde "Günaydın Halil" yazısı',
+      'Vitrin camında "Açığız" yazan kırmızı neon tabela']
 
 
 def main(yeni: str, out: str) -> None:
