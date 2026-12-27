@@ -27,8 +27,11 @@ O görünüm gerçek fotoğraflardan geliyordu (1. aşamanın %84'ü); son eğit
 - PD12M'den seçtiğimiz 10.000 görselin 5.344'ü fotoğraf değil: 2.722'si siyah-beyaz, 2.302'sinde yazı, 1.600 kadarı çizim ya da tablo. Ayıklandı (`manifest.NOT_PHOTO`), kısa kenarı 768'den küçükler de çıktı: 11.485 PD12M + 5.304 kültür fotoğrafı.
 - 1. aşama olduğu gibi yayınlanamaz: %16'sı araştırma lisanslı SA-1B. Görünüm serbest lisanslı fotoğraflarla yeniden öğretiliyor.
 
-**Yeni sıra** (`scripts/son.sh`): harfler (bitti) → `foto_768`: yalnız gerçek fotoğraf, 2.000 adım → `son_1024`: bu görünüm taban modele eritilir, harfler onun üstünde 3.500 adım sürer, görünümden kayması cezalandırılır. Bitiş 28 Aralık ~12:30.
+**Yeni sıra** (`scripts/son.sh`): harfler (bitti) → `foto_768`: yalnız gerçek fotoğraf, 2.000 adım → `son_1024`: bu görünüm taban modele eritilir, harfler onun üstünde 3.500 adım sürer, görünümden kayması cezalandırılır. Bitiş 28 Aralık ~13:00.
 Yayında iki LoRA `ebruli join` ile tek dosya olur; küçük bir Z-Image kopyasında sonucun aynı kaldığı sınandı.
+
+**Kayıt güvenliği.** Kayıt aralığı 1.000 adımdan 250'ye indi; yarım kayıt oluşmuyor, dolu disk ya da bozuk kayıt eğitimi düşürmüyor, makine kapanırken eğitim kendini kaydediyor (`tests/test_checkpoint.py`).
+Gerçek eğitimde sınandı: kapatma işaretinden 25 saniye sonra kayıt hazırdı, 21. adımdan sürdü. Her kayıt birkaç dakika içinde ikinci bir sunucuya, sha256 denetimiyle yedekleniyor.
 
 **4. Çiz, oku, doğrusunu seç** (`urun` dalı): 2. aşama sınavından hesap, eğitimde geçmeyen 30 yazı: tek denemede %39, iki denemede %56, üç denemede %63 doğru. Gerçek modelle henüz denenmedi.
 

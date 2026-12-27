@@ -15,8 +15,8 @@ Eğitimde hiç görmediği Türkçe yazıları harfi harfine doğru yazma oranı
 | Tariflerin İngilizcesi (T4) | **bitti**: 20.882 görsel | 27 Aralık 13:09 |
 | Yeni yazı sahneleri (2 × T4) | **bitti**: toplam 12.999 | 27 Aralık |
 | **Son eğitim, harfler** (768 px) | **bitti**; dümdüz 3B görünüm giderildi ([DEVLOG](DEVLOG.md)) | 27 Aralık 21:00 |
-| **Son eğitim, doğal görünüm** (768 px, yalnız gerçek fotoğraf) | **sürüyor** | 27 Aralık ~23:50 |
-| **Son eğitim, ikisi birlikte** (1024 px, 28 bin görsel) | sırada | 28 Aralık ~12:30 |
+| **Son eğitim, doğal görünüm** (768 px, yalnız gerçek fotoğraf) | **sürüyor** | 28 Aralık ~00:10 |
+| **Son eğitim, ikisi birlikte** (1024 px, 28 bin görsel) | sırada | 28 Aralık ~13:00 |
 | Yeni modelin sınavı; gerekirse kısa ek eğitim | sırada | 28-29 Aralık |
 | Model kartı, örnek görseller, yedek | sırada | 30 Aralık |
 | Hugging Face'te yayın | Halil'in onayıyla | 31 Aralık - 1 Ocak |
