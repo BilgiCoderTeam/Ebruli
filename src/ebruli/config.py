@@ -20,13 +20,16 @@ class DataCfg:
     root: str = "data"
     manifest: str = "data/manifest.jsonl"
     captions: str = "data/captions.jsonl"  # sonradan yazılan açıklamalar (caption.py); yoksa manifest'tekiler
+    english: str = "data/ingilizce.jsonl"  # sonradan yazılan İngilizce tarifler; tırnaklı yazı Türkçe kalır
+    boxes: str = "data/yazi_yeri.jsonl"  # yazılı görsellerde yazının yeri (0-1 arası dörtgenler)
     cache: str = "data/latents"
     resolution: int = 1024  # bucket alanı: resolution²
     min_side: int = 512
     max_tokens: int = 512
     caption_dropout: float = 0.1  # koşulsuz örnek: CFG için gerekli, ezberlemeyi de azaltır
-    english_prob: float = 0.15  # İngilizceyi unutmasın
+    english_prob: float = 0.15  # yalnız İngilizce tarifi olan görsellerde işler
     weights: dict[str, float] = field(default_factory=dict)  # kaynak → örnekleme ağırlığı
+    limits: dict[str, int] = field(default_factory=dict)  # kaynak → en çok kaç görsel (kimlik özetine göre hep aynıları)
     commercial_only: bool = False
     num_workers: int = 3
 
@@ -52,6 +55,17 @@ class TrainCfg:
     warmup: int = 500
     weight_decay: float = 0.01
     max_grad_norm: float = 1.0
+    distill: list[str] = field(default_factory=list)  # bu kaynaklarda hedef görsel değil, taban modelin İngilizce tarife cevabıdır
+    distill_weight: float = 4.0  # farkı gürültüsüzdür ve küçüktür: ağırlıksız kalırsa öteki kayıpların gürültüsünde kaybolur
+    distill_shift: float | None = None  # bu kaynaklarda σ kayması; None: modelinki
+    anchor: bool = False  # yazılı görselde yalnız yazı bölgesi veriden, gerisi ve ince ayrıntı taban modelden öğrenilir (flow.anchored_loss)
+    anchor_text: float = 0.2  # bu σ'nın altında yazılı görselde her yer taban modelden
+    anchor_photo: float = 0.5  # fotoğraflarda: konu ve biçim veriden, bu σ'nın altındaki doku taban modelden
+    rollout: float = 0.0  # yazısız görsellerin bu kadarında x_σ görselden değil, taban modelin kendi çiziminin ilk adımlarından (flow.rollout)
+    text_boost: float = 1.0  # yazının olduğu yerin kayıptaki ağırlığı; ı'nın noktası görselin binde biridir, kayıpta görünmüyor
+    detail: list[str] = field(default_factory=list)  # bu kaynaklarda σ, harfin belli olduğu orta-düşük gürültüye toplanır
+    detail_shift: float = 3.0
+    detail_share: float = 1.0  # bu kaynakların ne kadarı öyle; kalanı bütün σ'lara yayılır (σ>0,9: sahnenin görünümü orada belirlenir)
     timestep_sampling: str = "uniform"  # uniform | logit_normal
     shift: float | None = None  # None: modelin scheduler ayarı (Z-Image: 6.0)
     compile: bool = True  # False: derlemeden, tam gradient checkpointing ile (yavaş, az bellek)
@@ -83,6 +97,12 @@ class Config:
             raise ValueError("timestep_sampling: uniform | logit_normal")
         if t.optimizer not in ("adamw8bit", "adamw"):
             raise ValueError("optimizer: adamw8bit | adamw")
+        if t.text_boost < 1 or min(t.detail_shift, t.distill_shift or 1) <= 0:
+            raise ValueError("text_boost en az 1, detail_shift ve distill_shift 0'dan büyük olmalı")
+        if not 0 <= t.detail_share <= 1 or not 0 <= t.rollout <= 1:
+            raise ValueError("detail_share ve rollout 0-1 arasında olmalı")
+        if t.anchor and not t.distill:
+            raise ValueError("anchor için distill kaynağı gerekli: boş istem de taban modele bağlı kalmalı")
         if not 0 <= t.memory_budget <= 1:
             raise ValueError("memory_budget 0-1 arasında olmalı")
         if min(t.batch_size, t.steps, self.lora.rank) < 1:

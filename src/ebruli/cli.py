@@ -13,6 +13,8 @@ def main(argv: list[str] | None = None) -> None:
     c.add_argument("-n", "--limit", type=int, required=True, help="bu kaynaktan toplam kaç örnek olsun")
     c.add_argument("--seed", type=int, default=0)
     c.add_argument("--workers", type=int, default=16)
+    m = s.add_parser("merge", help="başka makinede toplanmış klasörü ana veriye kat")
+    m.add_argument("folder")
     s.add_parser("report", help="toplanan verinin özeti")
     s.add_parser("latents", help="görselleri VAE'den geçirip önbelleğe al")
     s.add_parser("train", help="LoRA eğit; varsa son kayıttan sürer")
@@ -36,6 +38,10 @@ def main(argv: list[str] | None = None) -> None:
         if a.source not in SOURCES:
             p.error(f"kaynaklar: {', '.join(SOURCES)}")
         print(dict(collect(a.source, a.limit, cfg.data.root, cfg.data.manifest, a.seed, cfg.data.min_side, a.workers)))
+    elif a.cmd == "merge":
+        from .data.collect import merge
+
+        print(dict(merge(a.folder, cfg.data.root, cfg.data.manifest)))
     elif a.cmd == "report":
         from .data.collect import report
 

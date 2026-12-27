@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import json
 import random
 from collections import defaultdict
 from collections.abc import Iterator
 
+import numpy as np
 import torch
+from PIL import Image, ImageDraw
 from safetensors.torch import load_file
 from torch.utils.data import Dataset, Sampler
 
@@ -14,7 +17,14 @@ from ..config import Config
 from .buckets import buckets, nearest
 from .caption import load as load_captions
 from .latents import latent_path
-from .manifest import Record, read
+from .manifest import Record, select
+from .sources import SYNTHETIC
+
+
+def head(c: str, n: int) -> str:
+    """İlk n cümle. Görselde duran yazı tariften düşmesin: kesilen yerde tırnak varsa dokunma."""
+    parts = c.split(". ")
+    return c if n >= len(parts) or '"' in ". ".join(parts[n:]) else ". ".join(parts[:n]).rstrip(".") + "."
 
 
 def pick_caption(r: Record, rng: random.Random, dropout: float, english: float) -> str:
@@ -24,24 +34,67 @@ def pick_caption(r: Record, rng: random.Random, dropout: float, english: float) 
     if r.en and rng.random() < english:
         return rng.choice(r.en)
     c = rng.choice(r.tr)
-    parts = c.split(". ")
-    if len(parts) > 2 and rng.random() < 0.3:  # uzun açıklamanın başını kullan: kısa istemlere de uysun
-        c = ". ".join(parts[: rng.randint(1, len(parts) - 1)]).rstrip(".") + "."
-    return c
+    n = len(c.split(". "))
+    return head(c, rng.randint(1, n - 1)) if n > 2 and rng.random() < 0.3 else c  # kısa istemlere de uysun
+
+
+def pick_pair(r: Record, rng: random.Random, dropout: float, english: float) -> tuple[str, str]:
+    """(öğrencinin tarifi, öğretmenin İngilizce tarifi). İkisi aynı şeyi anlatmalı: aynı sıradaki çeviri, aynı sayıda cümle."""
+    if rng.random() < dropout:
+        return "", ""
+    i = rng.randrange(min(len(r.tr), len(r.en)))
+    tr, en = r.tr[i], r.en[i]
+    n = len(tr.split(". "))
+    if n > 1 and n == len(en.split(". ")) and '"' not in tr + en and rng.random() < 0.5:
+        k = rng.randint(1, n - 1)
+        tr, en = head(tr, k), head(en, k)
+    return (en if rng.random() < english else tr), en
+
+
+def text_mask(boxes: list, width: int, height: int, size: tuple[int, int]) -> torch.Tensor:
+    """Yazının olduğu yer 1, gerisi 0; latent boyunda (H, W). `buckets.fit` ile aynı kırpma."""
+    w, h = size
+    s = max(w / width, h / height)
+    dx, dy = (max(w, round(width * s)) - w) // 2, (max(h, round(height * s)) - h) // 2
+    m = Image.new("L", (w // 8, h // 8))
+    d = ImageDraw.Draw(m)
+    for q in boxes:
+        p = [((x * width * s - dx) / 8, (y * height * s - dy) / 8) for x, y in q]
+        cx, cy = sum(a for a, _ in p) / 4, sum(b for _, b in p) / 4
+        d.polygon([(cx + 1.12 * (a - cx), cy + 1.25 * (b - cy)) for a, b in p], fill=1)  # İ'nin noktası, ş'nin çengeli dışarıda kalmasın
+    return torch.from_numpy(np.array(m, dtype=np.float32))
+
+
+def text_weight(mask: torch.Tensor, boost: float) -> torch.Tensor:
+    """Yazının olduğu yere `boost` kat ağırlık, ortalaması 1."""
+    a = 1 + (boost - 1) * mask
+    return a / a.mean()
+
+
+def reference(r: Record, cap: str) -> str:
+    """Taban modele verilecek İngilizce tarif: öğrencininkiyle aynı ayrıntıda. Tariflerin ilki en uzunu, sonuncusu en kısasıdır."""
+    if not r.en or cap in r.en or not cap:
+        return cap
+    i = r.tr.index(cap) if cap in r.tr else 0
+    return r.en[i] if len(r.en) == len(r.tr) else r.en[0] if i < len(r.tr) - 1 else r.en[-1]
 
 
 class LatentDataset(Dataset):
     def __init__(self, cfg: Config, split: str):
         self.cfg, self.split = cfg, split
-        self.rows = [r for r in read(cfg.data.manifest)
-                     if r.split == split and (r.commercial or not cfg.data.commercial_only)
-                     and cfg.data.weights.get(r.source, 1.0) > 0 and latent_path(cfg, r.id).exists()]
+        self.rows = [r for r in select(cfg.data) if r.split == split and latent_path(cfg, r.id).exists()]
         if not self.rows:
             raise RuntimeError(f"{split} için hazır latent yok: önce `ebruli latents` çalıştırın")
-        better = load_captions(cfg.data.captions)
+        better, english = load_captions(cfg.data.captions), load_captions(cfg.data.english, "en")
         for r in self.rows:  # görsele özgü açıklama öne; "cezve fotoğrafı" kalıbından biri kısa istemler için kalır
             if r.id in better:
                 r.tr = better[r.id] + r.tr[:1]
+            r.en = r.en + english.get(r.id, [])
+            if r.source in SYNTHETIC and any(t.count('"') != 2 for t in r.tr + r.en):
+                raise ValueError(f"{r.id}: yazının tırnağı eksik: {r.tr + r.en}")
+        self.boxes = {}
+        if cfg.train.text_boost > 1 or cfg.train.anchor:
+            self.boxes = {b["id"]: b["kutu"] for b in map(json.loads, open(cfg.data.boxes, encoding="utf-8")) if b.get("kutu")}
         opts = buckets(cfg.data.resolution)
         self.bucket = [nearest(r.width, r.height, opts) for r in self.rows]
 
@@ -52,8 +105,16 @@ class LatentDataset(Dataset):
         i, seed = key
         r, d = self.rows[i], self.cfg.data
         z = load_file(latent_path(self.cfg, r.id))["z"].float()
-        cap = r.tr[0] if self.split == "val" else pick_caption(r, random.Random(seed), d.caption_dropout, d.english_prob)
-        return {"z": z, "caption": cap, "source": r.source}
+        val, rng, t = self.split == "val", random.Random(seed), self.cfg.train
+        if r.source in t.distill and r.en:
+            cap, ref = (r.tr[0], r.en[0]) if val else pick_pair(r, rng, d.caption_dropout, d.english_prob)
+        else:
+            cap = r.tr[0] if val else pick_caption(r, rng, d.caption_dropout, d.english_prob)
+            # Boş istemde model tabandaki gibi kalsın: yoksa her görsel yazılı tabelaya ve stok fotoğrafa kayar
+            ref = "" if t.distill and not cap else reference(r, cap) if t.anchor and not val else None
+        box = self.boxes.get(r.id) if cap else None
+        m = text_mask(box, r.width, r.height, self.bucket[i]) if box else None
+        return {"z": z, "caption": cap, "ref": ref, "source": r.source, "mask": m}
 
 
 class BucketSampler(Sampler):
@@ -90,4 +151,4 @@ class BucketSampler(Sampler):
 
 
 def collate(items: list[dict]) -> dict:
-    return {"z": torch.stack([x["z"] for x in items]), "caption": [x["caption"] for x in items], "source": [x["source"] for x in items]}
+    return {"z": torch.stack([x["z"] for x in items]), **{k: [x[k] for x in items] for k in ("caption", "ref", "source", "mask")}}

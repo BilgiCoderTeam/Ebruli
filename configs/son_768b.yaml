@@ -1,0 +1,26 @@
+# Son eğitim, ara düzeltme (768 px): 1. kısım harfleri öğrendi ama her şeyi bulanık çizmeye başladı (DEVLOG, 27 Aralık).
+# Blender sahnelerinden artık yalnız yazı öğrenilir; geri kalanı ve ince doku taban modele geri çekilir.
+data:
+  resolution: 768
+  commercial_only: true
+  english_prob: 0.4     # ürün Türkçe isteği İngilizce tarife çeviriyor: harfler o yoldan da doğru çıkmalı
+  weights: {yazi_sahne: 0.40, text_tr: 0.04, commons: 0.07, commons_ara: 0.07, ebru: 0.04, pd12m_tr: 0.38, itu_long: 0.0, itu_short: 0.0}
+  limits: {pd12m_tr: 10000, text_tr: 3000}
+train:
+  output: outputs/son-768b
+  init_from: outputs/son-768/best
+  distill: [pd12m_tr]
+  distill_weight: 8
+  anchor: true
+  text_boost: 4
+  detail: [yazi_sahne, text_tr]
+  detail_share: 0.5     # harfin de sahnenin de kararı σ>0,93'te veriliyor; orası %7 yerine %19 örnek alsın
+  steps: 400
+  batch_size: 8
+  lr: 1.0e-4
+  warmup: 40
+  memory_budget: 1.0
+  val_every: 100
+  save_every: 200
+  keep_checkpoints: 1
+  patience: 1000

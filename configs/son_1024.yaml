@@ -1,0 +1,24 @@
+# Son eğitim, 2. kısım (1024 px): bulanıklığı giderilen 768 px sonucundan sürer. ~0,65 görsel/sn → 36 bin görsel ~15 saat
+data:
+  resolution: 1024
+  commercial_only: true
+  english_prob: 0.4
+  weights: {yazi_sahne: 0.40, text_tr: 0.04, commons: 0.07, commons_ara: 0.07, ebru: 0.04, pd12m_tr: 0.38, itu_long: 0.0, itu_short: 0.0}
+  limits: {pd12m_tr: 9000, text_tr: 1500}
+train:
+  output: outputs/son-1024
+  init_from: outputs/son-768b/last
+  distill: [pd12m_tr]
+  distill_weight: 8     # fark küçüldükçe itişi de zayıflıyor (0,0068 → 0,0035); öneri: Antigravity
+  anchor: true          # sahnelerden yalnız yazı, fotoğraflardan yalnız konu ve biçim öğrenilir; gerisi taban modelden
+  rollout: 0.15         # görünüm çizimin ilk adımlarında belirlenir: orada da taban modelin yolundan ayrılmasın
+  text_boost: 4
+  detail: [yazi_sahne, text_tr]
+  detail_share: 0.5     # harfin de sahnenin de kararı σ>0,93'te veriliyor (denendi, DEVLOG)
+  steps: 4500
+  batch_size: 8
+  lr: 7.0e-5
+  warmup: 200
+  memory_budget: 0.4
+  keep_checkpoints: 1
+  patience: 1000

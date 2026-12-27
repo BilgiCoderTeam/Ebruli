@@ -19,7 +19,7 @@ def one(res: int, bs: int, comp: int, budget: float) -> None:
 
     from ebruli.config import LoraCfg, ModelCfg
     from ebruli.data.buckets import buckets
-    from ebruli.flow import flow_loss, sample_sigma
+    from ebruli.flow import flow_loss, sample_u, to_sigma
     from ebruli.model import DTYPE, load_text, load_transformer
     from ebruli.train import speed_up
 
@@ -40,7 +40,7 @@ def one(res: int, bs: int, comp: int, budget: float) -> None:
         z = torch.randn(bs, 16, h // 8, w // 8, device="cuda")
         caps = [torch.randn(rng.choice(TOKENS), 2560, device="cuda", dtype=DTYPE) for _ in range(bs)]
         with torch.autocast("cuda", DTYPE):
-            flow_loss(net, z, torch.randn_like(z), sample_sigma(bs, 6.0).cuda(), caps, DTYPE).mean().backward()
+            flow_loss(net, z, torch.randn_like(z), to_sigma(sample_u(bs), 6.0).cuda(), caps, DTYPE).mean().backward()
     torch.cuda.synchronize()
     speed, peak = n * bs / (time.time() - t0), torch.cuda.max_memory_allocated() / 1e9
     print(f"{res}px birlikte={bs} derleme={comp} pay={budget}: {speed:.2f} görsel/sn, tepe {peak:.1f} GB", flush=True)

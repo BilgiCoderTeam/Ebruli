@@ -13,6 +13,7 @@ import math
 import shutil
 import time
 from collections import defaultdict
+from contextlib import contextmanager
 from dataclasses import asdict
 from pathlib import Path
 
@@ -20,9 +21,12 @@ import torch
 from torch.utils.data import DataLoader
 
 from .config import Config
-from .data.dataset import BucketSampler, LatentDataset, collate
-from .flow import flow_loss, sample_sigma, shift_sigma
+from .data.dataset import BucketSampler, LatentDataset, collate, text_weight
+from .data.sources import SYNTHETIC
+from .flow import anchored_loss, distill_loss, flow_loss, match_loss, rollout, sample_u, shift_sigma, to_sigma
 from .model import DTYPE, encode_text, load_text, load_transformer, scheduler_shift
+
+ONLY_TEXT = 1e6
 
 
 def lr_at(step: int, total: int, warmup: int) -> float:
@@ -85,6 +89,7 @@ class Trainer:
         lo = cfg.lora
         self.net.add_adapter(LoraConfig(r=lo.rank, lora_alpha=lo.alpha, lora_dropout=lo.dropout, target_modules=lo.targets, init_lora_weights="gaussian"))
         self.params = [p for p in self.net.parameters() if p.requires_grad]
+        self.lora = [m for m in self.net.modules() if hasattr(m, "_disable_adapters")]
         for p in self.params:
             p.data = p.data.float()  # küçük güncellemeler bf16'da yuvarlanıp kaybolmasın
         if t.init_from:
@@ -150,11 +155,42 @@ class Trainer:
             f.write(json.dumps({"step": self.step, **kw}, ensure_ascii=False) + "\n")
         print(" ".join([f"[{self.step}]", *(f"{k}={v:.4g}" if isinstance(v, float) else f"{k}={v}" for k, v in kw.items())]), flush=True)
 
-    def _loss(self, b: dict, sigma: torch.Tensor, noise: torch.Tensor) -> torch.Tensor:
-        text = encode_text(self.tok, self.enc, b["caption"], self.cfg.data.max_tokens)
+    @contextmanager
+    def _base(self):
+        """LoRA kapalı: taban modelin kendisi. diffusers'ın disable_adapters'ı her seferinde requires_grad'ı da değiştirir."""
+        for m in self.lora:
+            m._disable_adapters = True
+        try:
+            yield
+        finally:
+            for m in self.lora:
+                m._disable_adapters = False
+
+    def _loss(self, b: dict, sigma: torch.Tensor, noise: torch.Tensor, check: float = 0.0) -> torch.Tensor:
+        """Yığın tek görseldir (bkz. dosya başı). `check`: doğrulamada yazı bölgesinin ağırlığı; 1 ağırlıksız, ONLY_TEXT yalnız yazı."""
+        ref, n, t, src, m = b["ref"][0], self.cfg.data.max_tokens, self.cfg.train, b["source"][0], b["mask"][0]
+        s, photo, boost = sigma.item(), src not in SYNTHETIC and src not in t.distill, check or t.text_boost
+        if ref and photo and s >= t.anchor_photo:
+            ref = None  # fotoğrafta konu ve biçim veriden
+        text = encode_text(self.tok, self.enc, b["caption"] + ([] if ref is None else [ref]), n)
         z = b["z"].cuda(non_blocking=True)
         with torch.autocast("cuda", DTYPE):
-            return flow_loss(self.net, z, noise.to(z), sigma.cuda(), text, DTYPE)
+            if ref is None:
+                w = None if m is None else text_weight(m, boost)[None].cuda()
+                return flow_loss(self.net, z, noise.to(z), sigma.cuda(), text, DTYPE, w)
+            if t.anchor and m is not None and s >= t.anchor_text:
+                return anchored_loss(self.net, self._base, z, noise.to(z), sigma.cuda(), text[:1], text[1:], DTYPE, m[None].cuda(),
+                                     boost, t.distill_weight)
+            loss = distill_loss(self.net, self._base, z, noise.to(z), sigma.cuda(), text[:1], text[1:], DTYPE)
+            return loss if check else loss * t.distill_weight
+
+    def _path_loss(self, b: dict, noise: torch.Tensor, end: float, blank: bool = False) -> torch.Tensor:
+        """Taban modelin kendi yolunda fark. `blank`: koşulsuz dal; o da tabandaki gibi kalmalı."""
+        n = self.cfg.data.max_tokens
+        cap, ref, empty = encode_text(self.tok, self.enc, [b["caption"][0], b["ref"][0], ""], n)
+        with torch.autocast("cuda", DTYPE):
+            x, sigma = rollout(self.net, self._base, noise.cuda(), [ref], [empty], end, self.shift, DTYPE)
+            return match_loss(self.net, self._base, x, sigma, [empty if blank else cap], [empty if blank else ref], DTYPE)
 
     @torch.no_grad()
     def validate(self) -> dict[str, float]:
@@ -162,6 +198,7 @@ class Trainer:
         self.net.eval()
         self.ema.swap()
         per: dict[str, list[float]] = defaultdict(list)
+        text, drift = [], []
         n = min(self.cfg.train.val_samples, len(self.val_ds))
         order = torch.randperm(len(self.val_ds), generator=torch.Generator().manual_seed(0))[:n].tolist()
         try:
@@ -169,12 +206,18 @@ class Trainer:
                 b = collate([self.val_ds[(i, 0)]])
                 g = torch.Generator().manual_seed(i)
                 sigma = shift_sigma(torch.tensor([(k % 8 + 0.5) / 8]), self.shift)
-                per[b["source"][0]].append(self._loss(b, sigma, torch.randn(b["z"].shape, generator=g)).item())
+                eps = torch.randn(b["z"].shape, generator=g)
+                per[b["source"][0]].append(self._loss(b, sigma, eps, check=1).item())
+                if b["mask"][0] is not None:  # yalnız harflerin olduğu yer
+                    text.append(self._loss(b, sigma, eps, check=ONLY_TEXT).item())
+                if b["ref"][0] and len(drift) < 32:  # İngilizce tarifte taban modelin kendi yolundan ne kadar uzaklaştık
+                    drift.append(self._path_loss({**b, "caption": b["ref"]}, eps, (1.0, 0.85, 0.7, 0.5)[len(drift) % 4]).item())
         finally:
             self.ema.swap()
             self.net.train()
         every = [x for v in per.values() for x in v]
-        return {"val": sum(every) / len(every), **{f"val_{s}": sum(v) / len(v) for s, v in sorted(per.items())}}
+        out = {"val": sum(every) / len(every), **{f"val_{s}": sum(v) / len(v) for s, v in sorted(per.items())}}
+        return out | {k: sum(v) / len(v) for k, v in (("harf", text), ("kayma", drift)) if v}
 
     def run(self) -> None:
         t = self.cfg.train
@@ -192,9 +235,18 @@ class Trainer:
             for g in self.opt.param_groups:
                 g["lr"] = t.lr * lr_at(self.step, t.steps, t.warmup)
             total = 0.0
-            for sigma in sample_sigma(t.batch_size, self.shift, t.timestep_sampling).split(1):
+            for u in sample_u(t.batch_size).split(1):
                 b = next(loader)
-                loss = self._loss(b, sigma, torch.randn_like(b["z"])).mean() / t.batch_size
+                src = b["source"][0]
+                shift = t.distill_shift if t.distill_shift and src in t.distill else self.shift
+                detail = src in t.detail and torch.rand(()) < t.detail_share
+                sigma = to_sigma(u, t.detail_shift, "logit_normal") if detail else to_sigma(u, shift, t.timestep_sampling)
+                noise = torch.randn_like(b["z"])
+                if t.rollout and b["ref"][0] and src not in SYNTHETIC and torch.rand(()) < t.rollout:
+                    loss = t.distill_weight * self._path_loss(b, noise, 0.35 + 0.65 * torch.rand(()).item(), blank=torch.rand(()) < 0.15)
+                else:
+                    loss = self._loss(b, sigma, noise)
+                loss = loss.mean() / t.batch_size
                 loss.backward()
                 total += loss.detach()
             norm = torch.nn.utils.clip_grad_norm_(self.params, t.max_grad_norm)
