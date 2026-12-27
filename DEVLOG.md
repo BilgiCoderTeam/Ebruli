@@ -2,6 +2,27 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 27 Aralık 2026 · 2. aşama bitti, harf sınavının ilk iki bölümü
+
+**2. aşama** 00:43 UTC'de tamamlandı (4.000 adım). Son ölçüm en iyisi: toplam 0,3483, `yazi_sahne` 0,2926, `text_tr` 0,0513. `text_tr` en düşük değerini 2.500. adımda
+görmüştü (0,0500). Sınavda son hâl kullanılıyor.
+
+**Harf sınavı, ara sonuç** (5 bölümün 2'si; model başına 120 görsel, 1024 px, 30 adım, kendi okuyucumuz):
+
+| | Taban | 1. aşama | 2. aşama |
+|---|---|---|---|
+| Harfi harfine doğru | 14 (%12) | 33 (%28) | 34 (%28) |
+| Kendi listemiz, eğitimde hiç geçmeyen yazılar (36) | 2 (%6) | 10 (%28) | 14 (%39) |
+| Dotting Test (84) | 12 (%14) | 23 (%27) | 20 (%24) |
+| Doğru harf | %84,1 | %88,4 | %89,9 |
+| `ı` doğru | %48 | %65 | %72 |
+
+![Üstte taban model, altta 2. aşama; eğitimde geçmeyen yazılar](docs/img/harf-sinavi.webp)
+
+- Tabana göre açık ilerleme var: uydurma yazılar kayboldu, tam doğru yazı iki katından fazla.
+- **2. aşamanın katkısı sınırlı.** Harf doğruluğu arttı, tam doğru yazı sayısı artmadı. Kendi listemizdeki artış 36 görselde, kesin sayılmaz.
+- Kalan hata çoğunlukla bir iki harf: `ı → i`, düşen ya da yinelenen harf ("Bölünmüş" → "Bölüniş", "Büyükşehir" → "Büykkheir").
+
 ## 26 Aralık 2026 · Harf okuyucu hazır: insanla %91,7 uyum
 
 PaddleOCR-VL-1.8 üzerine LoRA (r=16, 1.500 adım), iki T4'te iki öğrenme hızıyla. Sınav: Dotting Test'in insan etiketli 1.055 görseli; soru "yazı doğru mu".

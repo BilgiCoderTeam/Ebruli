@@ -6,7 +6,7 @@ Türkçe istemlerden görsel üreten bir model. [Z-Image](https://huggingface.co
 
 Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilmek, görselin içine `ı ğ ş İ` harflerini doğru yazmak.
 
-> **Durum (26 Aralık 2026):** Geliştirme sürüyor, model henüz yayınlanmadı. 1. aşama eğitim bitti, 2. aşama çalışıyor.
+> **Durum (27 Aralık 2026):** Geliştirme sürüyor, model henüz yayınlanmadı. İki eğitim aşaması da bitti, harf sınavı sürüyor.
 > Kültür konularında ilerleme var. **Türkçe harfler henüz çözülmedi**; aşağıda örnekleriyle yazıyor.
 
 ![Solda eğitilmemiş Z-Image, sağda Ebruli](docs/img/karsilastirma.webp)
@@ -23,7 +23,7 @@ Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilm
 | Taban model | Z-Image, 6,15 milyar parametreli tek akışlı difüzyon transformer'ı |
 | Yöntem | LoRA: r=64, 158,8 M eğitilen parametre (modelin %2,6'sı) |
 | 1. aşama | 768 px, 4.500 adım, 36 bin görsel, L40S'te ~6 saat. **Bitti** |
-| 2. aşama | 1024 px, 4.000 adım, 23 bin görsel. **Sürüyor** |
+| 2. aşama | 1024 px, 4.000 adım, 23 bin görsel. **Bitti** |
 | Kendi ürettiğimiz veri | 3.998 Blender sahnesi, sınırsız düz yazı görseli, 5.822 kültür görseline Türkçe açıklama |
 | Yardımcı modeller | istem genişletici (Bilge-9B üzerine), Türkçe harf okuyucu (PaddleOCR-VL üzerine, insanla %91,7 uyum) |
 | Donanım | 1 × L40S 48 GB, 3 × T4 16 GB |
@@ -283,7 +283,7 @@ ebruli sample --lora outputs/lora-768/best --compare   # solda taban model, sağ
 - [x] Altyapı, hız ölçümleri, testler
 - [x] 1. aşama: 768 px
 - [x] Kültür görsellerine Türkçe açıklama, yazı sahneleri, istem genişletici
-- [ ] 2. aşama: 1024 px (sürüyor)
+- [x] 2. aşama: 1024 px
 - [x] Harf okuyucu
 - [ ] Harf sınavı
 - [ ] Harfler yeterli değilse sırayla: çok daha fazla yazı verisi, daha büyük LoRA (r=128), tam ince ayar
