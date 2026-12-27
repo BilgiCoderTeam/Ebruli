@@ -241,6 +241,10 @@ Doğrulama kaybı, düşük olan iyi. İki aşama birbiriyle karşılaştırıla
 | `ı` doğru | %45 | %61 | **%71** |
 | Yalnız tek harfi yanlış | 36 | 92 | 79 |
 
+![Sınavdan sekiz doğru, dört hatalı örnek: solda Z-Image, sağda Ebruli](docs/img/son-sinav.webp)
+
+*Aynı istek, aynı tohum; solda eğitilmemiş Z-Image, sağda Ebruli'nin 2. aşaması. Yazı düzelirken sahne sadeleşmiş: son eğitim bunu önlemek için taban modelin çizimine bağlandı.*
+
 Tabana göre açık ilerleme var, ama üç yazıdan ikisinde hâlâ en az bir harf yanlış. Yanlışların beşte ikisinde (79/203) yalnız tek harf bozuk; en sık hata `ı` yerine `i`.
 Bu modelin eğitim verisinde sonradan bulduğumuz bir hata vardı: yazılı görsellerin yarıya yakınında tariflerden birinin tırnağı silinmişti.
 Son eğitim onarılmış veriyle yapılıyor ([DEVLOG](DEVLOG.md)).
