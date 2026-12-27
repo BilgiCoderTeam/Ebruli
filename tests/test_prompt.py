@@ -74,18 +74,20 @@ def test_quoted_pairs_keep_text_and_split():
     assert all(len(v) == 1 for v in side.values())
 
 
-def test_expand_falls_back_to_the_users_words():
-    from ebruli.prompt.expand import accept, expand
+def test_expand_writes_english_and_falls_back_to_the_users_words():
+    from ebruli.prompt.expand import accept, expand, is_english
 
-    good = "Ahşap bir dükkân tabelası, üzerinde kabartma harflerle \"Hoş geldiniz\" yazısı, akşam güneşi."
-    assert accept('"Hoş geldiniz" yazan tabela', good)
-    assert not accept('"Hoş geldiniz" yazan tabela', good.replace("Hoş", "Hos"))  # tek harf bile değişmemeli
-    assert not accept("ebru lale", "Karlı bir dağ yolunda ilerleyen kırmızı bir otobüs, iki yanda çam ağaçları.")  # konu kaybolmuş
+    sign = 'A wooden shop sign with "Hoş geldiniz" written on it in white letters, warm light.'
+    assert accept('"Hoş geldiniz" yazan tabela', sign)
+    assert not accept('"Hoş geldiniz" yazan tabela', sign.replace("Hoş", "Hos"))  # tek harf bile değişmemeli
+    assert not accept('"Hoş geldiniz" yazan tabela', sign.replace('"Hoş geldiniz"', "Welcome"))  # yazı çevrilmemeli
+    assert not accept("van kedisi", "Bembeyaz uzun tüylü bir kedi, bir gözü mavi bir gözü kehribar rengi, halının üzerinde.")
+    assert is_english("A plate of İznik pottery on a table in Ortaköy") and not is_english("van kedisi")
     seen = []
     assert expand("ebru  lale", lambda s, k: seen.append((s, k)) or "") == "ebru lale" and seen == [("ebru lale", k) for k in range(3)]
-    assert expand("ebru lale", lambda s, k: "Su üzerinde ebru boyalarıyla yapılmış kırmızı bir lale, mavi zemin." if k else "").startswith("Su üzerinde")
-    detailed = "kelime " * 30
-    assert expand(detailed, lambda s, k: 1 / 0) == detailed.strip()
+    cat = "A Turkish Van cat with long white fur, one blue eye and one amber eye, sitting on a carpet."
+    assert expand("van kedisi", lambda s, k: cat if k else "") == cat
+    assert expand(cat, lambda s, k: 1 / 0) == cat  # İngilizce istem olduğu gibi gider
 
 
 def test_tiny_model_learns_only_the_long_part_and_resumes(tmp_path):
