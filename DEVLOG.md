@@ -2,6 +2,23 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 27 Aralık 2026, 13:15 · Harf sınavı bitti, son eğitim başladı
+
+2. aşama modeli, 900 görselin tamamı (1024 px, 30 adım, kendi okuyucumuz; okuyucunun insanla uyumu %91,7, yanıldığında çoğunlukla doğruyu yanlış sayar):
+
+| Model başına 300 görsel | Taban | 1. aşama | 2. aşama |
+|---|---|---|---|
+| Harfi harfine doğru | 31 (%10) | 74 (%25) | **97 (%32)** |
+| Kendi listemiz, eğitimde hiç geçmeyen yazılar (90) | 3 (%3) | 24 (%27) | **35 (%39)** |
+| Dotting Test (210) | 28 (%13) | 50 (%24) | **62 (%30)** |
+| Doğru harf | %83,5 | %88,1 | **%90,1** |
+| `ı` doğru | %45 | %61 | **%71** |
+| Yalnız tek harfi yanlış | 36 | 92 | 79 |
+
+- Karşılaştırma ölçüsü artık bu: son eğitimin modeli aynı 300 istemle sınanacak, ayrıca aynı istemlerin İngilizcesiyle.
+- Yanlış 203 yazının 79'unda tek harf bozuk. En sık `ı → i` (95 kez), düşen `ı` (26), `i → ı` (22), düşen `i` (19), `â → ä` (16).
+- Son eğitimin verisi: 11.035 yazı sahnesi, 3.000 düz yazı, 5.885 kültür görseli, 10.000 PD12M çifti. Yazı ve kültür görsellerinin İngilizce tarifi de girdi.
+
 ## 27 Aralık 2026, 12:00 · Anlık durum
 
 | İş | Durum | Biter (TR) |
