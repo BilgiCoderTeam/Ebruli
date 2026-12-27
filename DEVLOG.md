@@ -2,6 +2,24 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 27 Aralık 2026 · "van kedisi" → sarı minibüs
+
+![Dört istem](docs/img/van-kedisi.webp)
+
+Halil'in isteğiyle denendi (2. aşama, 1024 px, 30 adım, aynı tohum):
+
+| İstem | Sonuç |
+|---|---|
+| van kedisi | sarı minibüs; eğitilmemiş model de aynısını çiziyor |
+| Van kedisi, bembeyaz uzun tüylü, bir gözü mavi bir gözü kehribar… | iki tohumda da kedi değil (civciv ve kobay arası); eğitilmemiş model kuğu çizdi |
+| Bembeyaz uzun tüylü **bir kedi**, bir gözü mavi bir gözü kehribar… | kedi; ama iki gözü de mavi |
+| A Turkish Van cat with long pure white fur, one blue eye and one amber eye… | iki tohumda da tam istenen kedi |
+
+- **"Taban model Türkçeyi zaten anlıyor" tespitimiz fazla iyimserdi.** İlk sekiz istem kolay sözcüklerdendi. "kedi" anlaşılıyor, "kedisi" anlaşılmıyor; "Van" araç sanılıyor.
+- Görsel eğitimi bunu düzeltmedi. Aynı bilgi İngilizce verilince model doğru çiziyor, yani bilgi modelde var, Türkçeden oraya köprü eksik.
+- **Sonuç:** istem genişletici görsel modeline İngilizce tarif vermeli; tırnak içindeki Türkçe yazı aynen kalmalı. Denenmeden önce ölçülecek: İngilizce tarifte harf doğruluğu düşüyor mu?
+- Semazenin hiç çizilmemesinin nedeni de büyük olasılıkla bu.
+
 ## 27 Aralık 2026 · 2. aşama bitti, harf sınavının ilk iki bölümü
 
 **2. aşama** 00:43 UTC'de tamamlandı (4.000 adım). Son ölçüm en iyisi: toplam 0,3483, `yazi_sahne` 0,2926, `text_tr` 0,0513. `text_tr` en düşük değerini 2.500. adımda

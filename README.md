@@ -28,8 +28,13 @@ Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilm
 | Yardımcı modeller | istem genişletici (Bilge-9B üzerine), Türkçe harf okuyucu (PaddleOCR-VL üzerine, insanla %91,7 uyum) |
 | Donanım | 1 × L40S 48 GB, 3 × T4 16 GB |
 
-Taban model Türkçe istemleri zaten anlıyor, çünkü metin kodlayıcısı çok dilli. Eksik olan görseldeki Türkçe yazı ve Türk kültürü. Bu yüzden modeli baştan
-eğitmek yerine LoRA ile yalnız bu eksiklere çalışıyoruz.
+Taban modelin metin kodlayıcısı çok dilli olduğu için basit Türkçe istemleri anlıyor. Üç eksiği var: görseldeki Türkçe yazı, Türk kültürü ve çekimli ya da yerel
+sözcükler. Bu yüzden modeli baştan eğitmek yerine LoRA ile yalnız bu eksiklere çalışıyoruz.
+
+![Dört istem: van kedisi, Van kedisi uzun tarif, kedi, İngilizce](docs/img/van-kedisi.webp)
+
+*Ebruli'nin 2. aşaması, aynı tohum. "van kedisi" yazınca minibüs çiziyor, "Van kedisi"ni tarif edince de kedi çizmiyor; "bir kedi" ya da İngilizce yazınca çiziyor.
+Türkçe istemi görsel modeline ulaşmadan açıp netleştiren bir katman bu yüzden şart (bkz. [istem genişletici](#istem-genişletici)).*
 
 ## Mimari
 

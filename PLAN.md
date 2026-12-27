@@ -5,6 +5,7 @@
 Z-Image'ı (**6B parametreli** tek akışlı difüzyon transformer'ı) Türkçe için ince ayarlamak.
 
 26 Aralık 2026'daki denemede taban modelin **Türkçe istemleri zaten anladığı** görüldü: metin kodlayıcısı çok dilli Qwen3-4B.
+27 Aralık düzeltmesi: bu yalnız kolay sözcükler için doğru. "kedi" anlaşılıyor, "van kedisi" minibüs oluyor.
 Eksik olan yerler hedefimizdir:
 
 | Konu | Taban modelin hatası (aynı tohum, 1024 px) |
@@ -99,6 +100,11 @@ Lisans sütunu veri kartından alındı. **Kart lisansı görselin haklarını h
 - [x] **4. Eğitim, 2. aşama:** yeni açıklamalar ve yazı sahneleriyle 1024 px, 4 bin adım, ~10 saat. `configs/lora_1024.yaml`
 - [ ] **5. Ölçüm:** harf doğruluğu, 210 Dotting istemi + kendi 90 istemimiz (görseller 2. aşama bitince kendiliğinden üretilir); XM3600'de CLIP benzerliği
 - [ ] 200 örnekte açıklama okuma (PD12M çeviri kalitesi)
+
+### Türkçe istemi anlama
+
+- [ ] İstem genişletici **İngilizce** tarif versin, tırnaklı Türkçe yazı aynen kalsın ("van kedisi" → minibüs sorunu, DEVLOG 27 Aralık)
+- [ ] Önce ölç: aynı 50 istem Türkçe ve İngilizce tarifle; konu doğru mu, harf doğruluğu düşüyor mu
 
 ### Yazı hâlâ yanlışsa, sırayla
 
