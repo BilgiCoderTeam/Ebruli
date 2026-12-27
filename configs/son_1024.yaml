@@ -9,6 +9,7 @@ train:
   output: outputs/son-1024
   init_from: outputs/son-768/last
   distill: [pd12m_tr]
+  distill_weight: 8     # fark küçüldükçe itişi de zayıflıyor (0,0068 → 0,0035); öneri: Antigravity
   text_boost: 4         # yazı bölgesi ~%20 yer kaplıyor; kayıptaki payı %50'ye çıkar
   detail: [yazi_sahne, text_tr]
   steps: 4500
