@@ -14,6 +14,7 @@ import os
 import shutil
 import signal
 import time
+import zlib
 from collections import defaultdict
 from contextlib import contextmanager
 from dataclasses import asdict
@@ -27,6 +28,7 @@ from .data.dataset import BucketSampler, LatentDataset, collate, text_weight
 from .data.sources import SYNTHETIC
 from .flow import anchored_loss, distill_loss, flow_loss, match_loss, rollout, sample_u, shift_sigma, to_sigma
 from .model import DTYPE, encode_text, fuse, load_text, load_transformer, scheduler_shift
+from .ortak import Peer
 
 ONLY_TEXT = 1e6
 
@@ -79,7 +81,7 @@ class Trainer:
 
         if not torch.cuda.is_bf16_supported():
             raise RuntimeError("bf16 destekli CUDA GPU gerekli")
-        torch.manual_seed(cfg.train.seed)
+        torch.manual_seed(cfg.train.seed + zlib.crc32(cfg.train.share.encode()) % 100_000)  # her kart başka gürültü görsün
         torch.backends.cuda.matmul.allow_tf32 = True
         self.cfg, t = cfg, cfg.train
         self.out = Path(t.output)
@@ -106,6 +108,7 @@ class Trainer:
         else:
             self.opt = torch.optim.AdamW(self.params, lr=t.lr, weight_decay=t.weight_decay, fused=True)
         self.ema = Ema(self.params, t.ema_decay)
+        self.peer = Peer(self.out / "ortak", t.share, self.params, self.ema.shadow) if t.share else None
         self.step, self.best, self.bad, self.stop = 0, math.inf, 0, ""
         (self.out / "config.json").write_text(json.dumps(asdict(cfg), indent=2, ensure_ascii=False), encoding="utf-8")
 
@@ -254,7 +257,7 @@ class Trainer:
                 per[b["source"][0]].append(self._loss(b, sigma, eps, check=1).item())
                 if b["mask"][0] is not None:  # yalnız harflerin olduğu yer
                     text.append(self._loss(b, sigma, eps, check=ONLY_TEXT).item())
-                if b["ref"][0] and len(drift) < 32:  # İngilizce tarifte taban modelin kendi yolundan ne kadar uzaklaştık
+                if b["ref"][0] and len(drift) < max(8, n // 8):  # İngilizce tarifte taban modelin kendi yolundan ne kadar uzaklaştık
                     drift.append(self._path_loss({**b, "caption": b["ref"]}, eps, (1.0, 0.85, 0.7, 0.5)[len(drift) % 4]).item())
         finally:
             self.ema.swap()
@@ -268,7 +271,10 @@ class Trainer:
         for k in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
             signal.signal(k, self._on_signal)
         self.resume()
-        sampler = BucketSampler(self.train_ds, 1, t.steps * t.batch_size, t.seed, self.step * t.batch_size)
+        fresh = self.step  # iyileştirici sıfırdan başlıyorsa ilk adımlar küçük olsun: sonradan katılan kart ortak ağırlığı sarsmasın
+        if self.peer:
+            self._log(**self.peer.join())
+        sampler = BucketSampler(self.train_ds, 1, t.steps * t.batch_size, t.seed + zlib.crc32(t.share.encode()), self.step * t.batch_size)
         loader = iter(DataLoader(self.train_ds, batch_sampler=sampler, num_workers=self.cfg.data.num_workers, collate_fn=collate,
                                  pin_memory=True, persistent_workers=self.cfg.data.num_workers > 0))
         n_par = sum(p.numel() for p in self.params) / 1e6
@@ -277,9 +283,9 @@ class Trainer:
             self._log(**self.validate())  # başlangıç: LoRA etkisizken taban model
         self.net.train()
         run, t0 = 0.0, time.time()
-        while self.step < t.steps:
+        while (at := self.peer.position if self.peer else self.step) < t.steps:
             for g in self.opt.param_groups:
-                g["lr"] = t.lr * lr_at(self.step, t.steps, t.warmup)
+                g["lr"] = t.lr * lr_at(at, t.steps, t.warmup) * (min(1.0, (self.step - fresh + 1) / 30) if self.peer else 1.0)
             total = 0.0
             for u in sample_u(t.batch_size).split(1):
                 b = next(loader)
@@ -306,6 +312,11 @@ class Trainer:
             self.ema.update()
             self.step += 1
             run += float(total)
+            if self.peer:
+                self.peer.n += 1
+                if self.peer.n % t.share_every == 0 or self.peer.position >= t.steps or self.stop:
+                    self._log(**self.peer.sync())
+                    t0 = time.time()
             if self.step % t.log_every == 0:
                 dt = time.time() - t0
                 self._log(loss=run / t.log_every, grad=float(norm), lr=self.opt.param_groups[0]["lr"],

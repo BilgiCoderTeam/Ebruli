@@ -73,6 +73,8 @@ class TrainCfg:
     shift: float | None = None  # None: modelin scheduler ayarı (Z-Image: 6.0)
     compile: bool = True  # False: derlemeden, tam gradient checkpointing ile (yavaş, az bellek)
     memory_budget: float = 0.4  # derleyicinin saklayacağı ara sonuç payı; 1 = en hızlı, en çok bellek
+    share: str = ""  # bu kartın adı; verilirse eğitim başka kartlarla ortak yürür (ortak.py): `steps` hepsinin toplamıdır
+    share_every: int = 50  # kaç adımda bir eşitlensin
     optimizer: str = "adamw8bit"  # adamw8bit | adamw
     ema_decay: float = 0.999
     log_every: int = 20
