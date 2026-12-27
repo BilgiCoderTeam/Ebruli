@@ -4,6 +4,8 @@ import json
 import math
 import os
 import signal
+import subprocess
+import sys
 from collections import namedtuple
 
 import pytest
@@ -78,6 +80,24 @@ def test_full_disk_drops_old_steps_for_the_final_model(tr, monkeypatch):
     usage = namedtuple("usage", "total used free")
     monkeypatch.setattr(train.shutil, "disk_usage", lambda _: usage(1, 1, 1000 if tr._steps() else 10**12))
     assert tr._save("last").name == "last" and not tr._steps()
+
+
+def test_data_workers_survive_a_shutdown_signal():
+    """Makine kapanırken işaret bütün süreçlere gider; yardımcılar ölürse DataLoader ana süreci hatayla düşürür."""
+    code = """
+import os, signal
+from torch.utils.data import DataLoader
+from ebruli.train import deaf, reap
+it = iter(DataLoader(range(64), batch_size=1, num_workers=2, worker_init_fn=deaf, persistent_workers=True))
+got = [next(it).item() for _ in range(4)]
+for w in it._workers:
+    os.kill(w.pid, signal.SIGTERM)
+got += [next(it).item() for _ in range(20)]
+print(got == list(range(24)) and all(w.is_alive() for w in it._workers), flush=True)
+reap()  # olmazsa çıkışta takılır
+"""
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
+    assert r.stdout.strip() == "True", r.stderr[-800:]
 
 
 def test_signal_asks_for_a_save(tr):

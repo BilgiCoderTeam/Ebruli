@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import math
+import multiprocessing
 import os
 import shutil
 import signal
@@ -54,6 +55,21 @@ def speed_up(net, compiled: bool, budget: float) -> None:
     # Yeniden hesaplamayı derleyici seçer. Ayrıca gradient checkpointing AÇMAYIN: ikisi birlikte CheckpointError verir.
     functorch.activation_memory_budget = budget
     net.compile_repeated_blocks(dynamic=True)
+
+
+STOP = (signal.SIGTERM, signal.SIGHUP, signal.SIGINT)
+
+
+def deaf(_: int = 0) -> None:
+    """Veri okuyan yardımcı süreçler kapatma işaretini duymasın: makine kapanırken onlar önce ölürse ana süreç kaydedemeden çöker."""
+    for k in STOP:
+        signal.signal(k, signal.SIG_IGN)
+
+
+def reap() -> None:
+    """İşareti duymayan yardımcılar çıkışta ana süreci sonsuza dek bekletmesin."""
+    for w in multiprocessing.active_children():
+        w.kill()
 
 
 class Ema:
@@ -268,7 +284,7 @@ class Trainer:
 
     def run(self) -> None:
         t = self.cfg.train
-        for k in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+        for k in STOP:
             signal.signal(k, self._on_signal)
         self.resume()
         fresh = self.step  # iyileştirici sıfırdan başlıyorsa ilk adımlar küçük olsun: sonradan katılan kart ortak ağırlığı sarsmasın
@@ -276,7 +292,7 @@ class Trainer:
             self._log(**self.peer.join())
         sampler = BucketSampler(self.train_ds, 1, t.steps * t.batch_size, t.seed + zlib.crc32(t.share.encode()), self.step * t.batch_size)
         loader = iter(DataLoader(self.train_ds, batch_sampler=sampler, num_workers=self.cfg.data.num_workers, collate_fn=collate,
-                                 pin_memory=True, persistent_workers=self.cfg.data.num_workers > 0))
+                                 worker_init_fn=deaf, pin_memory=True, persistent_workers=self.cfg.data.num_workers > 0))
         n_par = sum(p.numel() for p in self.params) / 1e6
         self._log(train=len(self.train_ds), val=len(self.val_ds), lora_m=round(n_par, 1), shift=self.shift)
         if self.step == 0:
@@ -345,4 +361,7 @@ class Trainer:
 
 
 def train(cfg: Config) -> None:
-    Trainer(cfg).run()
+    try:
+        Trainer(cfg).run()
+    finally:
+        reap()
