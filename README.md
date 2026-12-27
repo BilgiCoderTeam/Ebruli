@@ -299,6 +299,15 @@ ebruli train                       # 768 px; yarıda kalırsa aynı komut kaldı
 ebruli sample --lora outputs/lora-768/best --compare   # solda taban model, sağda Ebruli
 ```
 
+Tam kullanım: Türkçe istem ayrıntılı İngilizce tarife çevrilir, yazılı görsel çizilip okunur, yazısı yanlışsa yeniden çizilir.
+
+```bash
+ebruli sample '"Işıklı Köşk" yazan tabela' "van kedisi" --lora outputs/son-1024/last \
+  --zengin outputs/istem/best --dene 4 --okuyucu outputs/okuyucu-1/last outputs/okuyucu-2/last
+```
+
+Yanındaki `.txt` dosyasında istem, tarif ve yazının doğru çıkıp çıkmadığı yazar. 2. aşama sınavından hesap: eğitimde geçmeyen yazılar tek denemede %39, üç denemede %63 doğru.
+
 Önce uçtan uca küçük deneme: `scripts/smoke.sh`. Eğitim için bf16 destekli bir CUDA kartı gerekir; ayarlar tek 48 GB kart (L40S) için ölçülerek seçildi.
 
 | Yol | Görev |
