@@ -1,0 +1,58 @@
+[
+ {
+  "ad": "cay1-42",
+  "istem": "İnce belli bardakta demli bir çay, arkada Boğaz manzarası, gün batımı",
+  "tohum": 42,
+  "lora": "outputs/ebruli"
+ },
+ {
+  "ad": "cay2-42",
+  "istem": "İnce belli bardakta çay, arkada İstanbul manzarası, vapur ve cami, gün batımı",
+  "tohum": 42,
+  "lora": "outputs/ebruli"
+ },
+ {
+  "ad": "cay2-1",
+  "istem": "İnce belli bardakta çay, arkada İstanbul manzarası, vapur ve cami, gün batımı",
+  "tohum": 1,
+  "lora": "outputs/ebruli"
+ },
+ {
+  "ad": "vapur",
+  "istem": "Boğaz'da giden bir vapur, martılar, arkada Kız Kulesi",
+  "tohum": 42,
+  "lora": "outputs/ebruli"
+ },
+ {
+  "ad": "tabela",
+  "istem": "A weathered wooden shop sign hanging on a stone wall in an old Turkish street, with the words \"Işıklı Köşk\" painted in cream letters, warm evening light, realistic photograph.",
+  "lora": "outputs/ebruli"
+ },
+ {
+  "ad": "pasta",
+  "istem": "A round birthday cake on a wooden table in a cozy home, with \"İyi ki doğdun Çağla\" written in white icing on top, candles, warm evening light, realistic photograph, front view.",
+  "lora": "outputs/ebruli"
+ },
+ {
+  "ad": "neon",
+  "istem": "Vitrin camında \"Açığız\" yazan kırmızı neon tabela, gece, yağmurdan ıslanmış sokak.",
+  "lora": "outputs/ebruli"
+ },
+ {
+  "ad": "levha",
+  "istem": "A weathered wooden plaque with the Turkish proverb \"Ağaç yaşken eğilir\" carved and painted in black letters, hanging on a rustic stone wall, warm light, close-up photograph.",
+  "lora": "outputs/ebruli"
+ },
+ {
+  "ad": "kedi",
+  "istem": "Pencere kenarında uyuyan van kedisi",
+  "tohum": 42,
+  "lora": "outputs/ebruli"
+ },
+ {
+  "ad": "kapadokya",
+  "istem": "Kapadokya'da peribacalarının üzerinde uçan rengârenk sıcak hava balonları, sabah ışığı",
+  "tohum": 42,
+  "lora": "outputs/ebruli"
+ }
+]

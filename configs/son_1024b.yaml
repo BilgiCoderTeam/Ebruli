@@ -1,0 +1,29 @@
+# Devam eğitimi (1024 px): son_1024'ün bittiği yerden, yeni yazı sahneleriyle. Düzen aynı, öğrenme hızı daha düşük.
+# Kartlar ortak eğitir (ortak.py): `steps` hepsinin toplam adımıdır. Bu dosya L40S'in; son_1024_a100 ve son_1024_g4 yalnız ad ve bellek ayarında farklı.
+data:
+  resolution: 1024
+  commercial_only: true
+  english_prob: 0.4
+  weights: {yazi_sahne: 0.44, text_tr: 0.04, commons: 0.09, commons_ara: 0.07, ebru: 0.04, pd12m_tr: 0.32, itu_long: 0.0, itu_short: 0.0}
+  limits: {pd12m_tr: 9000, text_tr: 1500}
+train:
+  output: outputs/son-1024b
+  fuse: outputs/foto-768/last        # doğal görünüm taban modele eritilir; bu eğitim yalnız harfi ve kültürü ekler
+  init_from: outputs/son-1024/secilen
+  share: l40s
+  distill: [pd12m_tr]
+  distill_weight: 8     # fark küçüldükçe itişi de zayıflıyor (0,0068 → 0,0035); öneri: Antigravity
+  anchor: true          # sahnelerden yalnız yazı, fotoğraflardan yalnız konu ve biçim öğrenilir; gerisi taban modelden
+  rollout: 0.15         # görünüm çizimin ilk adımlarında belirlenir: orada da taban modelin yolundan ayrılmasın
+  text_boost: 4
+  detail: [yazi_sahne, text_tr]
+  detail_share: 0.5     # harfin de sahnenin de kararı σ>0,93'te veriliyor (denendi, DEVLOG)
+  steps: 2400
+  batch_size: 8
+  lr: 5.0e-5
+  warmup: 40
+  memory_budget: 0.4
+  val_samples: 80       # ölçüm eğitimden zaman çalmasın
+  save_every: 250       # ~50 dakika: düşerse en çok bu kadarı yeniden yapılır; halley her kaydı birkaç dakikada yedekler
+  keep_checkpoints: 1
+  patience: 1000
