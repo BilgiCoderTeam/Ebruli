@@ -2,6 +2,18 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 27 Aralık 2026, 17:05 · İstem yardımcısı: biçim tamam, içerik zayıf; hedef metinler yenileniyor
+
+**1. deneme.** Bilge-9B LoRA, 7.900 çift (Türkçe istem → fotoğraf tarifinin İngilizce çevirisi), T4'te 2 saat 45 dakika. Sınavda 54/54 kullanılabilir, tırnaklı yazı 15/15 aynı.
+Metinleri tek tek okuyunca içerik yetersiz: "su altında mercan resifi" → gökyüzü ve tekne; "eşeğe ters binmiş" → "akıntının tersine"; "cam şişede gemi" → şişe yok;
+sıradan istemlere limon dilimi, motosiklet gibi alakasız şeyler ekliyor. **Sebep veri:** hedefler istem değil, rastgele bir fotoğrafın tarifi; model de öyle bir fotoğraf uyduruyor.
+
+**2. yol.** Hedefi Qwen3.5-9B (Apache 2.0) yazıyor: önce isteği aynen çevir, sonra yalnız sahneye ait ayrıntı ekle; 52 maddelik Türk kültürü sözlüğünden isteme uyan notlar ve dört örnek veriliyor.
+Aynı 54 istemde okundu: konular doğru (semazenin beyaz eteği ve keçe külahı, Van kedisinin iki renk gözü, eşeğe ters oturan Nasreddin Hoca), alakasız ekleme yok; tek belirgin hata "cam şişede gemi"de geminin de camdan olması.
+Üç T4'te ~8.200 örnek bu yolla üretiliyor; Bilge bununla yeniden eğitilecek. Bilge yetişemezse Qwen3.5-9B aynı yönergeyle doğrudan kullanılabilir.
+
+**Son eğitim, 2.000. adım:** `val_pd12m_tr` 0,0032 (başlangıç 0,0068), `yazi_sahne` 0,3333 (0,3741).
+
 ## 27 Aralık 2026, 15:15 · İngilizce tarif harfleri bozmuyor, iyileştiriyor
 
 Harf sınavındaki Dotting Test istemlerinin 120'si İngilizce, 90'ı Türkçe ve **aynı 15 yazıyı** iki dilde de soruyor. Var olan sonuçlar dile göre ayrıldı:
