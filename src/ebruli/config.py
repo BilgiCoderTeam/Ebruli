@@ -57,6 +57,10 @@ class TrainCfg:
     max_grad_norm: float = 1.0
     distill: list[str] = field(default_factory=list)  # bu kaynaklarda hedef görsel değil, taban modelin İngilizce tarife cevabıdır
     distill_weight: float = 4.0  # farkı gürültüsüzdür ve küçüktür: ağırlıksız kalırsa öteki kayıpların gürültüsünde kaybolur
+    distill_shift: float | None = None  # bu kaynaklarda σ kayması; None: modelinki. 6 ile σ<0,5'in payı %14, 2,5 ile %29: doku orada oluşur
+    anchor: bool = False  # yazılı görselde yalnız yazı bölgesi veriden, gerisi ve ince ayrıntı taban modelden öğrenilir (flow.anchored_loss)
+    anchor_text: float = 0.2  # bu σ'nın altında yazılı görselde her yer taban modelden
+    anchor_photo: float = 0.5  # fotoğraflarda: konu ve biçim veriden, bu σ'nın altındaki doku taban modelden
     text_boost: float = 1.0  # yazının olduğu yerin kayıptaki ağırlığı; ı'nın noktası görselin binde biridir, kayıpta görünmüyor
     detail: list[str] = field(default_factory=list)  # bu kaynaklarda σ, harfin belli olduğu orta-düşük gürültüye toplanır
     detail_shift: float = 3.0
@@ -91,8 +95,10 @@ class Config:
             raise ValueError("timestep_sampling: uniform | logit_normal")
         if t.optimizer not in ("adamw8bit", "adamw"):
             raise ValueError("optimizer: adamw8bit | adamw")
-        if t.text_boost < 1 or t.detail_shift <= 0:
-            raise ValueError("text_boost en az 1, detail_shift 0'dan büyük olmalı")
+        if t.text_boost < 1 or min(t.detail_shift, t.distill_shift or 1) <= 0:
+            raise ValueError("text_boost en az 1, detail_shift ve distill_shift 0'dan büyük olmalı")
+        if t.anchor and not t.distill:
+            raise ValueError("anchor için distill kaynağı gerekli: boş istem de taban modele bağlı kalmalı")
         if not 0 <= t.memory_budget <= 1:
             raise ValueError("memory_budget 0-1 arasında olmalı")
         if min(t.batch_size, t.steps, self.lora.rank) < 1:

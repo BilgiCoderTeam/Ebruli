@@ -10,10 +10,10 @@ pytest.importorskip("safetensors")
 from safetensors.torch import save_file  # noqa: E402
 
 from ebruli.config import Config  # noqa: E402
-from ebruli.data.dataset import BucketSampler, LatentDataset, collate, head, pick_caption, pick_pair, text_weight  # noqa: E402
+from ebruli.data.dataset import BucketSampler, LatentDataset, collate, head, pick_caption, pick_pair, reference, text_mask, text_weight  # noqa: E402
 from ebruli.data.latents import latent_path  # noqa: E402
 from ebruli.data.manifest import Record, append  # noqa: E402
-from ebruli.flow import distill_loss, flow_loss, sample_u, shift_sigma, to_sigma  # noqa: E402
+from ebruli.flow import anchored_loss, distill_loss, flow_loss, sample_u, shift_sigma, to_sigma  # noqa: E402
 
 
 def test_perfect_model_has_zero_loss():
@@ -51,6 +51,63 @@ def test_distill_target_is_the_base_model_with_the_english_caption():
     assert lora.grad.item() == pytest.approx(-1.2)  # gradyan yalnız öğrenciden; adım LoRA'yı büyütür: Türkçe cevap İngilizceye yaklaşır
 
 
+def test_anchored_loss_learns_only_the_letters_from_the_picture():
+    """Yazının dışında görselin kendisi hiç görünmez: pürüzsüz Blender sahnesi bulanıklık öğretemez."""
+    x0, eps, sigma = torch.randn(1, 16, 8, 8), torch.randn(1, 16, 8, 8), torch.tensor([0.5])
+    m = torch.zeros(1, 8, 8)
+    m[:, 2:4, 1:7] = 1
+    out, base_only = torch.nn.Parameter(torch.zeros(1, 16, 8, 8)), []
+    base = torch.full_like(x0, 0.3)
+
+    def model(x, t, text, return_dict):
+        return ([-v.unsqueeze(1) for v in (base if base_only else out)],)
+
+    @contextmanager
+    def teacher():
+        base_only.append(1)
+        yield
+        base_only.clear()
+
+    loss = lambda x: anchored_loss(model, teacher, x, eps, sigma, [None], [None], torch.float32, m, 4.0, 8.0)  # noqa: E731
+    loss(x0).sum().backward()
+    best, first = torch.where(m.bool().unsqueeze(1), eps - x0, base), out.grad.clone()
+    assert (first.sign() == -best.sign()).all()  # yazıda görsele, dışında taban modele çeker
+    out.grad = None
+    loss(x0 + 5).sum().backward()
+    moved = (out.grad != first).any(dim=1)
+    assert (moved == m.bool()).all()  # görsel değişince yalnız yazı bölgesinin gradyanı değişir
+    with torch.no_grad():
+        out.copy_(best)
+    assert loss(x0).item() == pytest.approx(0, abs=1e-9)
+    with torch.no_grad():
+        out.copy_(best + 1)
+    share = m.mean().item()
+    assert loss(x0).item() == pytest.approx(4 / (1 + 3 * share) * share + 8 * (1 - share), rel=1e-4)
+
+
+def test_reference_says_the_same_thing():
+    r = Record("yazi_sahne:1", "yazi_sahne", "", 1, 1, ["uzun", "orta", "kısa"], ["long", "short"])
+    assert [reference(r, c) for c in ("uzun", "orta", "kısa", "long", "short", "", "uzunun başı")] == ["long", "long", "short", "long", "short", "", "long"]
+    r.en = ["long", "middle", "short"]
+    assert [reference(r, c) for c in r.tr] == r.en
+    r.en = []
+    assert reference(r, "orta") == "orta"  # İngilizcesi yoksa aynı tarif
+
+
+def test_anchor_gives_every_picture_a_reference(ds, tmp_path):
+    ds.cfg.data.boxes = str(tmp_path / "b.jsonl")
+    first = ds.rows[0].id
+    (tmp_path / "b.jsonl").write_text(json.dumps({"id": first, "kutu": [[[0.1, 0.1], [0.5, 0.1], [0.5, 0.3], [0.1, 0.3]]]}) + "\n"
+                                      + json.dumps({"id": ds.rows[1].id, "kutu": []}), encoding="utf-8")
+    ds.cfg.train.distill, ds.cfg.train.anchor = ["bol"], True
+    for split in ("train", "val"):
+        d = LatentDataset(ds.cfg, split)
+        for i, r in enumerate(d.rows[:40]):
+            for e in (d[(i, k)] for k in range(20)):
+                assert e["ref"] == ("" if not e["caption"] else "A house" if split == "train" or r.source == "bol" else None)
+                assert (e["mask"] is not None) == (r.id == first and e["caption"] != "")
+
+
 def test_shift_matches_scheduler():
     d = pytest.importorskip("diffusers")
     s = d.FlowMatchEulerDiscreteScheduler(num_train_timesteps=1000, shift=6.0)
@@ -72,7 +129,11 @@ def test_sigma_range():
 
 def test_text_weight_follows_the_crop():
     # 1200×600 görsel 512×512'ye: iki yandan kırpılır. Yazı görselin tam ortasında, üst yarıda
-    w = text_weight([[[0.4, 0.1], [0.6, 0.1], [0.6, 0.4], [0.4, 0.4]]], 1200, 600, (512, 512), 4.0)
+    m = text_mask([[[0.4, 0.1], [0.6, 0.1], [0.6, 0.4], [0.4, 0.4]]], 1200, 600, (512, 512))
+    w = text_weight(m, 4.0)
+    assert set(m.unique().tolist()) == {0.0, 1.0} and text_weight(m, 1.0).unique().tolist() == [1.0]
+    only = text_weight(m, 1e6)  # doğrulamada "yalnız harfler"
+    assert only[m == 0].max() < 1e-4 and only.mean().item() == pytest.approx(1)
     assert w.shape == (64, 64) and w.mean().item() == pytest.approx(1)
     assert (w[16, 32] / w[60, 32]).item() == pytest.approx(4) and w[16, 2] == w[60, 32]
     ys, xs = torch.nonzero(w > w.min(), as_tuple=True)

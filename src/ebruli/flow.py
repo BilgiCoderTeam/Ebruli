@@ -40,6 +40,20 @@ def flow_loss(transformer, x0: torch.Tensor, noise: torch.Tensor, sigma: torch.T
     return (e if weight is None else e * weight.to(e).unsqueeze(1)).mean(dim=(1, 2, 3))
 
 
+def anchored_loss(transformer, teacher, x0: torch.Tensor, noise: torch.Tensor, sigma: torch.Tensor, text: list[torch.Tensor],
+                  ref: list[torch.Tensor], dtype: torch.dtype, mask: torch.Tensor, boost: float, keep: float) -> torch.Tensor:
+    """Yazı bölgesinde (`mask`, (B, H, W), 0-1) hedef görselin kendisi, dışında taban modelin cevabı.
+
+    Blender sahneleri pürüzsüzdür: bütün görsel hedef alınınca model her şeyi pürüzsüz ve bulanık çizmeye başladı
+    (ince ayrıntı 8,1 → 2,5; DEVLOG, 27 Aralık 2026). `boost`: yazı bölgesinin ağırlığı, `keep`: taban modele bağlılığın ağırlığı.
+    """
+    with torch.no_grad(), teacher():
+        base = velocity(transformer, x0, noise, sigma, ref, dtype)
+    v, m = velocity(transformer, x0, noise, sigma, text, dtype), mask.to(x0).float().unsqueeze(1)
+    w = boost / (1 + (boost - 1) * m.mean(dim=(1, 2, 3), keepdim=True))
+    return (w * m * (v - (noise - x0).float()).square() + keep * (1 - m) * (v - base).square()).mean(dim=(1, 2, 3))
+
+
 def distill_loss(transformer, teacher, x0: torch.Tensor, noise: torch.Tensor, sigma: torch.Tensor,
                  text: list[torch.Tensor], ref: list[torch.Tensor], dtype: torch.dtype) -> torch.Tensor:
     """Hedef görselin kendisi değil, taban modelin `ref` (İngilizce tarif) cevabı.

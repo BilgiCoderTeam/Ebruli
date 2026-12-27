@@ -51,8 +51,8 @@ def pick_pair(r: Record, rng: random.Random, dropout: float, english: float) -> 
     return (en if rng.random() < english else tr), en
 
 
-def text_weight(boxes: list, width: int, height: int, size: tuple[int, int], boost: float) -> torch.Tensor:
-    """Yazının olduğu yere `boost` kat ağırlık, ortalaması 1; latent boyunda (H, W). `buckets.fit` ile aynı kırpma."""
+def text_mask(boxes: list, width: int, height: int, size: tuple[int, int]) -> torch.Tensor:
+    """Yazının olduğu yer 1, gerisi 0; latent boyunda (H, W). `buckets.fit` ile aynı kırpma."""
     w, h = size
     s = max(w / width, h / height)
     dx, dy = (max(w, round(width * s)) - w) // 2, (max(h, round(height * s)) - h) // 2
@@ -62,8 +62,21 @@ def text_weight(boxes: list, width: int, height: int, size: tuple[int, int], boo
         p = [((x * width * s - dx) / 8, (y * height * s - dy) / 8) for x, y in q]
         cx, cy = sum(a for a, _ in p) / 4, sum(b for _, b in p) / 4
         d.polygon([(cx + 1.12 * (a - cx), cy + 1.25 * (b - cy)) for a, b in p], fill=1)  # İ'nin noktası, ş'nin çengeli dışarıda kalmasın
-    a = 1 + (boost - 1) * torch.from_numpy(np.array(m, dtype=np.float32))
+    return torch.from_numpy(np.array(m, dtype=np.float32))
+
+
+def text_weight(mask: torch.Tensor, boost: float) -> torch.Tensor:
+    """Yazının olduğu yere `boost` kat ağırlık, ortalaması 1."""
+    a = 1 + (boost - 1) * mask
     return a / a.mean()
+
+
+def reference(r: Record, cap: str) -> str:
+    """Taban modele verilecek İngilizce tarif: öğrencininkiyle aynı ayrıntıda. Tariflerin ilki en uzunu, sonuncusu en kısasıdır."""
+    if not r.en or cap in r.en or not cap:
+        return cap
+    i = r.tr.index(cap) if cap in r.tr else 0
+    return r.en[i] if len(r.en) == len(r.tr) else r.en[0] if i < len(r.tr) - 1 else r.en[-1]
 
 
 class LatentDataset(Dataset):
@@ -80,7 +93,7 @@ class LatentDataset(Dataset):
             if r.source in SYNTHETIC and any(t.count('"') != 2 for t in r.tr + r.en):
                 raise ValueError(f"{r.id}: yazının tırnağı eksik: {r.tr + r.en}")
         self.boxes = {}
-        if cfg.train.text_boost > 1:
+        if cfg.train.text_boost > 1 or cfg.train.anchor:
             self.boxes = {b["id"]: b["kutu"] for b in map(json.loads, open(cfg.data.boxes, encoding="utf-8")) if b.get("kutu")}
         opts = buckets(cfg.data.resolution)
         self.bucket = [nearest(r.width, r.height, opts) for r in self.rows]
@@ -98,10 +111,10 @@ class LatentDataset(Dataset):
         else:
             cap = r.tr[0] if val else pick_caption(r, rng, d.caption_dropout, d.english_prob)
             # Boş istemde model tabandaki gibi kalsın: yoksa her görsel yazılı tabelaya ve stok fotoğrafa kayar
-            ref = "" if t.distill and not cap else None
-        box = None if val or not cap else self.boxes.get(r.id)  # doğrulama ağırlıksız: önceki eğitimlerle karşılaştırılabilsin
-        w = text_weight(box, r.width, r.height, self.bucket[i], t.text_boost) if box else None
-        return {"z": z, "caption": cap, "ref": ref, "source": r.source, "weight": w}
+            ref = "" if t.distill and not cap else reference(r, cap) if t.anchor and not val else None
+        box = self.boxes.get(r.id) if cap else None
+        m = text_mask(box, r.width, r.height, self.bucket[i]) if box else None
+        return {"z": z, "caption": cap, "ref": ref, "source": r.source, "mask": m}
 
 
 class BucketSampler(Sampler):
@@ -138,4 +151,4 @@ class BucketSampler(Sampler):
 
 
 def collate(items: list[dict]) -> dict:
-    return {"z": torch.stack([x["z"] for x in items]), **{k: [x[k] for x in items] for k in ("caption", "ref", "source", "weight")}}
+    return {"z": torch.stack([x["z"] for x in items]), **{k: [x[k] for x in items] for k in ("caption", "ref", "source", "mask")}}

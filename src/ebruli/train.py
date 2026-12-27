@@ -21,9 +21,12 @@ import torch
 from torch.utils.data import DataLoader
 
 from .config import Config
-from .data.dataset import BucketSampler, LatentDataset, collate
-from .flow import distill_loss, flow_loss, sample_u, shift_sigma, to_sigma
+from .data.dataset import BucketSampler, LatentDataset, collate, text_weight
+from .data.sources import SYNTHETIC
+from .flow import anchored_loss, distill_loss, flow_loss, sample_u, shift_sigma, to_sigma
 from .model import DTYPE, encode_text, load_text, load_transformer, scheduler_shift
+
+ONLY_TEXT = 1e6
 
 
 def lr_at(step: int, total: int, warmup: int) -> float:
@@ -163,17 +166,23 @@ class Trainer:
             for m in self.lora:
                 m._disable_adapters = False
 
-    def _loss(self, b: dict, sigma: torch.Tensor, noise: torch.Tensor, weighted: bool = True) -> torch.Tensor:
-        """Yığın tek görseldir (bkz. dosya başı)."""
-        ref, n = b["ref"][0], self.cfg.data.max_tokens
+    def _loss(self, b: dict, sigma: torch.Tensor, noise: torch.Tensor, check: float = 0.0) -> torch.Tensor:
+        """Yığın tek görseldir (bkz. dosya başı). `check`: doğrulamada yazı bölgesinin ağırlığı; 1 ağırlıksız, ONLY_TEXT yalnız yazı."""
+        ref, n, t, src, m = b["ref"][0], self.cfg.data.max_tokens, self.cfg.train, b["source"][0], b["mask"][0]
+        s, photo, boost = sigma.item(), src not in SYNTHETIC and src not in t.distill, check or t.text_boost
+        if ref and photo and s >= t.anchor_photo:
+            ref = None  # fotoğrafta konu ve biçim veriden
         text = encode_text(self.tok, self.enc, b["caption"] + ([] if ref is None else [ref]), n)
         z = b["z"].cuda(non_blocking=True)
         with torch.autocast("cuda", DTYPE):
             if ref is None:
-                w = b["weight"][0]
-                return flow_loss(self.net, z, noise.to(z), sigma.cuda(), text, DTYPE, None if w is None else w[None].cuda())
+                w = None if m is None else text_weight(m, boost)[None].cuda()
+                return flow_loss(self.net, z, noise.to(z), sigma.cuda(), text, DTYPE, w)
+            if t.anchor and m is not None and s >= t.anchor_text:
+                return anchored_loss(self.net, self._base, z, noise.to(z), sigma.cuda(), text[:1], text[1:], DTYPE, m[None].cuda(),
+                                     boost, t.distill_weight)
             loss = distill_loss(self.net, self._base, z, noise.to(z), sigma.cuda(), text[:1], text[1:], DTYPE)
-            return loss * self.cfg.train.distill_weight if weighted else loss
+            return loss if check else loss * t.distill_weight
 
     @torch.no_grad()
     def validate(self) -> dict[str, float]:
@@ -181,6 +190,7 @@ class Trainer:
         self.net.eval()
         self.ema.swap()
         per: dict[str, list[float]] = defaultdict(list)
+        text, drift = [], []
         n = min(self.cfg.train.val_samples, len(self.val_ds))
         order = torch.randperm(len(self.val_ds), generator=torch.Generator().manual_seed(0))[:n].tolist()
         try:
@@ -188,12 +198,18 @@ class Trainer:
                 b = collate([self.val_ds[(i, 0)]])
                 g = torch.Generator().manual_seed(i)
                 sigma = shift_sigma(torch.tensor([(k % 8 + 0.5) / 8]), self.shift)
-                per[b["source"][0]].append(self._loss(b, sigma, torch.randn(b["z"].shape, generator=g), weighted=False).item())
+                eps = torch.randn(b["z"].shape, generator=g)
+                per[b["source"][0]].append(self._loss(b, sigma, eps, check=1).item())
+                if b["mask"][0] is not None:  # yalnız harflerin olduğu yer
+                    text.append(self._loss(b, sigma, eps, check=ONLY_TEXT).item())
+                if b["ref"][0]:  # aynı görsel, İngilizce tarif: taban modelin çiziminden ne kadar uzaklaştık
+                    drift.append(self._loss({**b, "caption": b["ref"]}, sigma, eps, check=1).item())
         finally:
             self.ema.swap()
             self.net.train()
         every = [x for v in per.values() for x in v]
-        return {"val": sum(every) / len(every), **{f"val_{s}": sum(v) / len(v) for s, v in sorted(per.items())}}
+        out = {"val": sum(every) / len(every), **{f"val_{s}": sum(v) / len(v) for s, v in sorted(per.items())}}
+        return out | {k: sum(v) / len(v) for k, v in (("harf", text), ("kayma", drift)) if v}
 
     def run(self) -> None:
         t = self.cfg.train
@@ -213,8 +229,9 @@ class Trainer:
             total = 0.0
             for u in sample_u(t.batch_size).split(1):
                 b = next(loader)
-                detail = b["source"][0] in t.detail
-                sigma = to_sigma(u, t.detail_shift, "logit_normal") if detail else to_sigma(u, self.shift, t.timestep_sampling)
+                src = b["source"][0]
+                shift = t.distill_shift if t.distill_shift and src in t.distill else self.shift
+                sigma = to_sigma(u, t.detail_shift, "logit_normal") if src in t.detail else to_sigma(u, shift, t.timestep_sampling)
                 loss = self._loss(b, sigma, torch.randn_like(b["z"])).mean() / t.batch_size
                 loss.backward()
                 total += loss.detach()
