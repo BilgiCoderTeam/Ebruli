@@ -2,6 +2,30 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 27 Aralık 2026, 15:15 · İngilizce tarif harfleri bozmuyor, iyileştiriyor
+
+Harf sınavındaki Dotting Test istemlerinin 120'si İngilizce, 90'ı Türkçe ve **aynı 15 yazıyı** iki dilde de soruyor. Var olan sonuçlar dile göre ayrıldı:
+
+| | Taban | 1. aşama | 2. aşama |
+|---|---|---|---|
+| İngilizce istem, harfi harfine doğru | 22/120 (%18) | 34/120 (%28) | **40/120 (%33)** |
+| Türkçe istem, harfi harfine doğru | 6/90 (%7) | 16/90 (%18) | **22/90 (%24)** |
+| Doğru harf, İngilizce / Türkçe | %85,2 / %82,3 | %89,1 / %87,1 | %91,0 / %88,2 |
+
+- Beklediğimiz risk ("İngilizceye çevirince Türkçe yazı bozulur mu?") gerçekleşmedi, tersi çıktı. İstem kalıpları iki dilde aynı değil, fark kısmen kalıptan gelebilir.
+- **Karar:** kullanıcı Türkçe yazar, yardımcı model İngilizce tarif yazar, tırnak içi Türkçe kalır. Ayrıca planlanan Türkçe/İngilizce karşılaştırmasına gerek kalmadı.
+
+**Son eğitim, 1.000. adım** (768 px, EMA, doğrulama kümesi):
+
+| | 0 | 500 | 1.000 |
+|---|---|---|---|
+| Türkçe tarif ile taban modelin İngilizce cevabı arasındaki fark (`val_pd12m_tr`) | 0,00679 | 0,00545 | **0,00385** (−%43) |
+| `yazi_sahne` | 0,3741 | 0,3537 | **0,3411** |
+| `text_tr` | 0,1961 | 0,1499 | **0,1171** |
+
+**Konu hakemi hazır** (yarınki sınav için): Qwen3.5-9B görseli görüp şıklı soruya cevap veriyor. 128 gerçek fotoğrafta doğru şıkkı %76 seçti, doğru şık yokken %91 "hiçbiri" dedi;
+"van kedisi" denemesinin 9 görselinde gözle verdiğimiz karara uydu. Evet/hayır sorusu işe yaramadı: gerçek fotoğrafların üçte ikisini reddetti. Mutlak not için değil, modelleri karşılaştırmak için.
+
 ## 27 Aralık 2026, 13:15 · Harf sınavı bitti, son eğitim başladı
 
 2. aşama modeli, 900 görselin tamamı (1024 px, 30 adım, kendi okuyucumuz; okuyucunun insanla uyumu %91,7, yanıldığında çoğunlukla doğruyu yanlış sayar):

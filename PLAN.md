@@ -90,7 +90,7 @@ Z-Image T4'te çalışmadığı için kart kapandıktan sonra ne eğitim ne de �
 |---|---|
 | 27 Aralık | harf sınavının tamamı; T4'lerde ek yazı sahneleri; asıl eğitimin verisi ve kodu (dal `son-egitim`) |
 | 27-28 Aralık | **asıl eğitim**, yalnız serbest lisanslı görsellerle (`commercial_only: true`, `itu_long` yok), yazı payı %47: 768 px, ardından 1024 px (~20 saat). Düzeni ve gerekçesi DEVLOG'da |
-| 28-29 Aralık | harf sınavı (aynı istemler Türkçe ve İngilizce), konu sınavı, Türkçe anlama açığı; gerekirse kısa bir ek eğitim |
+| 28-29 Aralık | harf sınavı (aynı 300 istem ve İngilizceleri), konu sınavı (Türkçe konu adları, şıklı hakem), Türkçe anlama açığı; gerekirse kısa bir ek eğitim |
 | 30 Aralık | son ölçüm, model kartının örnek görselleri, ağırlıkların yedeği |
 | 31 Aralık - 1 Ocak | Halil'in onayıyla yayın |
 | Kart kapandıktan sonra | istem genişletici ve deneme sayfası; ikisi de L40S istemez (T4 ve Hugging Face ZeroGPU) |
