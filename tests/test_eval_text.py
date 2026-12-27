@@ -1,9 +1,10 @@
+import io
 import json
 
 from PIL import Image
 
 from ebruli.data.text_render import PHRASES, WORDS
-from ebruli.eval_text import KALIP, YAZILAR, align, fold, judge, read_all, score, table
+from ebruli.eval_text import KALIP, YAZILAR, align, fold, judge, prompts, read_all, score, table
 
 
 def test_fold_knows_turkish_case():
@@ -43,3 +44,12 @@ def test_judge_compares_with_human_labels(tmp_path):
         Image.new("RGB", (8, 8)).save(tmp_path / r["image"])
     j = judge(tmp_path, lambda p: {"0": "IŞIK", "1": "işik", "2": "isik"}[p.stem], workers=1)
     assert j["görsel"] == 3 and abs(j["uyum"] - 2 / 3) < 1e-9
+
+
+def test_prompt_list_skips_empty_and_repeated_prompts(monkeypatch):
+    rows = [{"prompt_text": t, "target_text": "ışık", "seed": s} for t, s in [("a", 1), (None, 1), ("a", 1), ("a", 2)]]
+    body = "\n".join(map(json.dumps, rows)).encode()
+    monkeypatch.setattr("urllib.request.urlopen", lambda *a, **k: io.BytesIO(body))
+    got = prompts()
+    assert [(r["istem"], r["tohum"]) for r in got if r["bolum"] == "dotting"] == [("a", 1), ("a", 2)]
+    assert sum(r["bolum"] == "kendi" for r in got) == len(YAZILAR) * len(KALIP)
