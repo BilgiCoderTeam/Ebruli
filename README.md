@@ -6,16 +6,17 @@ Türkçe istemlerden görsel üreten bir model. [Z-Image](https://huggingface.co
 
 Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilmek, görselin içine `ı ğ ş İ` harflerini doğru yazmak.
 
-**Anlık durum (27 Aralık 2026, 13:15).** Model henüz yayınlanmadı. İki deneme aşaması ve harf sınavı bitti, son eğitim başladı.
+**Anlık durum (27 Aralık 2026, 21:25).** Model henüz yayınlanmadı. İki deneme aşaması ve harf sınavı bitti, son eğitim sürüyor.
 Eğitimde hiç görmediği Türkçe yazıları harfi harfine doğru yazma oranı %3'ten **%39**'a çıktı; harfler henüz çözülmüş sayılmaz.
 
 | İş | Durum | Biter (TR) |
 |---|---|---|
 | 2. aşama modelinin harf sınavı (L40S) | **bitti** ([sonuç](#sonuçlar)) | 27 Aralık 13:08 |
 | Tariflerin İngilizcesi (T4) | **bitti**: 20.882 görsel | 27 Aralık 13:09 |
-| 10.000 yeni yazı sahnesi (2 × T4) | 7.100'ü hazır; yetişmeyenler 2. kısma katılır | 27 Aralık ~14:45 |
-| **Son eğitim, 1. kısım** (768 px, 48 bin görsel) | **sürüyor** | 27 Aralık ~21:45 |
-| **Son eğitim, 2. kısım** (1024 px, 36 bin görsel) | sırada | 28 Aralık ~11:00 |
+| Yeni yazı sahneleri (2 × T4) | **bitti**: toplam 12.999 | 27 Aralık |
+| **Son eğitim, harfler** (768 px) | **bitti**; dümdüz 3B görünüm giderildi ([DEVLOG](DEVLOG.md)) | 27 Aralık 21:00 |
+| **Son eğitim, doğal görünüm** (768 px, yalnız gerçek fotoğraf) | **sürüyor** | 27 Aralık ~23:50 |
+| **Son eğitim, ikisi birlikte** (1024 px, 28 bin görsel) | sırada | 28 Aralık ~12:30 |
 | Yeni modelin sınavı; gerekirse kısa ek eğitim | sırada | 28-29 Aralık |
 | Model kartı, örnek görseller, yedek | sırada | 30 Aralık |
 | Hugging Face'te yayın | Halil'in onayıyla | 31 Aralık - 1 Ocak |
@@ -35,7 +36,7 @@ Eğitimde hiç görmediği Türkçe yazıları harfi harfine doğru yazma oranı
 | Yöntem | LoRA: r=64, 158,8 M eğitilen parametre (modelin %2,6'sı) |
 | 1. aşama | 768 px, 4.500 adım, 36 bin görsel, L40S'te ~6 saat. **Bitti** |
 | 2. aşama | 1024 px, 4.000 adım, 32 bin görsel. **Bitti** |
-| Son eğitim | sıfırdan, yalnız açık lisanslı ve kendi görsellerimiz: 768 px 6.000 adım, ardından 1024 px 4.500 adım, ~20 saat. **27 Aralık'ta başlıyor** |
+| Son eğitim | sıfırdan, yalnız açık lisanslı ve kendi görsellerimiz: 768 px'te harfler (4.900 adım) ve doğal görünüm (2.000 adım), ardından 1024 px'te ikisi birlikte (3.500 adım). **Sürüyor** |
 | Kendi ürettiğimiz veri | 3.998 Blender sahnesi (son eğitimde ~14 bin), sınırsız düz yazı görseli, 5.822 kültür görseline Türkçe açıklama |
 | Yardımcı modeller | istem genişletici (Bilge-9B üzerine), Türkçe harf okuyucu (PaddleOCR-VL üzerine, insanla %91,7 uyum) |
 | Donanım | 1 × L40S 48 GB, 3 × T4 16 GB |
