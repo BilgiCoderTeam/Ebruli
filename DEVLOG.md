@@ -2,6 +2,44 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 27 Aralık 2026 · Son eğitimden önce: bir veri hatası, iki ölçüm
+
+**Veri hatası (bizim).** Halil eğitim kodunu Antigravity'ye denetletti; iddialar gerçek veride sayıldı.
+
+| Bulgu | Sayım | Karar |
+|---|---|---|
+| `clean_caption` tarifin başındaki ya da sondaki tırnağı tek taraflı siliyor | `text_tr` görsellerinin %50'si, `yazi_sahne`'nin %42'si: `Hoş geldiniz" yazan tabela` | Düzeltildi, 3.666 tarif onarıldı. Bozuk tırnaklı kayıt artık eğitimi durdurur |
+| İngilizce tarif payı ayardaki %15 değil | 1. aşama %7,8, 2. aşama %5,9: yalnız `pd12m_tr`'de İngilizce var | Yazı ve kültür görsellerine de İngilizce tarif |
+| Uzun tarif kesilirken görseldeki yazı düşebilir | `pd12m_tr` tariflerinin %0,7'si; yazılı görsellerde hiç | Tırnaklı kısım artık kesilmez |
+| Genel görüntüyü koruyan bir şey yok | aşağıdaki ölçüm doğruladı | Taban modelin cevabıyla eğitim |
+| Öneri: `logit_normal` ince ayrıntıyı artırır | tersi: shift 6 ile σ<0,3'ün payı %6,7'den %0,4'e düşer | Yazılı görsellerde shift 3 ile birlikte: σ 0,3-0,85'in payı %42 → %71 |
+
+Bugünkü sınav sonuçları bu hatalı veriyle eğitilmiş modele ait. Hatanın kaça mal olduğu ölçülmedi.
+
+**Ölçüm 1: Türkçe anlama açığı.** Aynı gürültülü görselde Türkçe tarifle verilen cevap, İngilizce tariftekinden ne kadar uzak?
+0 = aynı, 1 = Türkçe tarif boş istem kadar işe yarıyor. 24 doğrulama görseli (PD12M), 1024 px.
+
+| Gürültü (σ) | Taban | 1. aşama | 2. aşama | 2. aşamanın İngilizcede tabandan uzaklığı |
+|---|---|---|---|---|
+| 0,95 (kompozisyon) | 0,51 | 0,36 | 0,38 | **6,9** |
+| 0,8 | 0,71 | 0,63 | 0,65 | 1,1 |
+| 0,5 (ayrıntı) | 0,76 | 0,64 | 0,63 | 1,1 |
+
+- Taban model Türkçe tarifin yarısından fazlasını kaçırıyor. 68 bin görsellik eğitim bu açığı ancak biraz kapattı: "van kedisi → minibüs"ün sayısal hâli.
+- Son sütun, eğitimin genel görüntüyü ne kadar değiştirdiği (birim: tarifin toplam etkisi). Kompozisyon aşamasında tabandan çok uzaklaşmışız;
+  ebru karşılaştırmasında sıfır modelin daha akıcı durmasıyla uyumlu.
+
+**Ölçüm 2: `ı`/`i` kayıpta görünüyor mu?** Aynı görsel, doğru tarif ve ı↔i değiştirilmiş tarif (16 sahne).
+2. aşama doğru yazımı en iyi σ 0,7'de (%75) ve 0,3'te (%81) ayırıyor; taban model hiçbir düzeyde ayıramıyor (%25-56). Kayıptaki fark en çok **%0,05**: nokta görselin binde biri.
+
+**Son eğitimin düzeni** (dal `son-egitim`, `scripts/son.sh`):
+
+- Sıfırdan, yalnız açık lisanslı ve kendi ürettiğimiz görseller. 768 px'te 48 bin, ardından 1024 px'te 36 bin görsel.
+- Yazılı görsel payı %16-22'den **%47**'ye; sahne sayısı 4 binden ~14 bine.
+- `pd12m_tr`'de hedef fotoğrafın kendisi değil, **taban modelin İngilizce tarife cevabı**. Model Türkçeyi böyle öğrenir, kendi çizimini de korur. Boş istemde de hedef taban modeldir.
+- Yazının olduğu bölge (RapidOCR ile bulundu) kayıpta 4 kat ağırlıklı: yer payı ~%20, kayıptaki payı ~%50.
+- Yazı ve kültür görsellerinin İngilizce tarifi Qwen3.5-9B ile çevrildi. Kültür konularının karşılıkları elle yazıldı: model "kestaneci"yi kuş, "ebru"yu cam boyama sanmıştı.
+
 ## 27 Aralık 2026 · Ebru üstüne "ebruli" yazma: bu görevde üstünlüğümüz yok
 
 ![Üstte eğitilmemiş Z-Image, altta Ebruli; iki Türkçe, iki İngilizce istem](docs/img/ebru-yazi.webp)
