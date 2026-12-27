@@ -19,7 +19,7 @@ from pathlib import Path
 
 import torch
 
-HEAD = "Kısa: {}\nAyrıntılı:"  # base model: sohbet şablonu yok, biçim sabit
+HEAD = "Türkçe: {}\nİngilizce:"  # base model: sohbet şablonu yok, biçim sabit
 
 
 @dataclass

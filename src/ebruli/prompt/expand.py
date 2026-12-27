@@ -1,31 +1,40 @@
-"""Kısa istemi ayrıntılı tarife çevirir. Sonuç güvenilir değilse kullanıcının yazdığı istem aynen kullanılır.
+"""Türkçe istemi ayrıntılı İngilizce tarife çevirir. Sonuç güvenilir değilse kullanıcının yazdığı istem aynen kullanılır.
 
-    python -m ebruli.prompt.expand --lora outputs/istem/best "ebru lale" '"Hoş geldiniz" yazan tabela'
+    python -m ebruli.prompt.expand --lora outputs/istem/best "van kedisi" '"Hoş geldiniz" yazan tabela'
+
+Neden İngilizce: Z-Image Türkçe tarifin etkisinin yarısından fazlasını kaçırıyor ("van kedisi" → minibüs), aynı şeyi İngilizce
+okuyunca doğru çiziyor (DEVLOG, 27 Aralık 2026). Tırnak içindeki yazı görsele yazılacağı için Türkçe kalır.
 """
 
 from __future__ import annotations
 
 import argparse
+import re
 from collections.abc import Callable
 from pathlib import Path
 
-from .pairs import BANNED, _stems, quotes
+from .pairs import QUOTED, quotes
 
-LONG_ENOUGH = 25  # kelime; zaten ayrıntılı istem genişletilmez
+ENGLISH = {"a", "an", "the", "of", "with", "in", "on", "and", "is", "are", "at", "from", "by"}
+TURKISH = re.compile(r"\b(bir|ve|ile|için|olan|üzerinde|yazan|yazısı|yanında|arkada|renkli|duran)\b", re.I)
 
 
-def accept(short: str, long: str) -> bool:
-    """Tırnaklı yazı harfi harfine korunmuş, konu kaybolmamış, anlatı kalıbı yok."""
-    if not 40 <= len(long) <= 900 or BANNED.search(long) or quotes(short) != quotes(long):
-        return False
-    a = _stems(" ".join(w for w in short.split()))
-    return not a or len(a & _stems(long)) / len(a) >= 0.5
+def is_english(s: str) -> bool:
+    """Tırnak dışında İngilizce mi? Türkçe özel adlar (İznik, Ortaköy) serbest."""
+    bare = QUOTED.sub(" ", s)
+    w = re.findall(r"[^\W\d_]+", bare.lower())
+    return bool(w) and sum(x in ENGLISH for x in w) >= 0.12 * len(w) and not TURKISH.search(bare)
+
+
+def accept(prompt: str, out: str) -> bool:
+    """Tırnaklı yazı harfi harfine korunmuş ve tarif gerçekten İngilizce."""
+    return 40 <= len(out) <= 1200 and quotes(prompt) == quotes(out) and is_english(out)
 
 
 def expand(short: str, write: Callable[[str, int], str], tries: int = 3) -> str:
-    """`write(istem, deneme)` modelin ham çıktısını verir."""
+    """`write(istem, deneme)` modelin ham çıktısını verir. İngilizce yazılmış isteme dokunulmaz."""
     short = " ".join(short.split())
-    if len(short.split()) >= LONG_ENOUGH:
+    if is_english(short):
         return short
     for k in range(tries):
         long = " ".join(write(short, k).split())

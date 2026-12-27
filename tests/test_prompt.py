@@ -2,7 +2,8 @@ import json
 
 import pytest
 
-from ebruli.prompt.pairs import SHOTS, build, check, grounded, parse, quoted, quotes, tidy
+from ebruli.data.manifest import Record, append
+from ebruli.prompt.pairs import SHOTS, build, check, drop_mood, from_captions, grounded, parse, quoted, quotes, second_round, tidy
 
 LONG = "Ahşap bir masanın üzerinde beyaz fincanda kahve, yanında bir kitap, yumuşak gün ışığı."
 
@@ -73,18 +74,20 @@ def test_quoted_pairs_keep_text_and_split():
     assert all(len(v) == 1 for v in side.values())
 
 
-def test_expand_falls_back_to_the_users_words():
-    from ebruli.prompt.expand import accept, expand
+def test_expand_writes_english_and_falls_back_to_the_users_words():
+    from ebruli.prompt.expand import accept, expand, is_english
 
-    good = "Ahşap bir dükkân tabelası, üzerinde kabartma harflerle \"Hoş geldiniz\" yazısı, akşam güneşi."
-    assert accept('"Hoş geldiniz" yazan tabela', good)
-    assert not accept('"Hoş geldiniz" yazan tabela', good.replace("Hoş", "Hos"))  # tek harf bile değişmemeli
-    assert not accept("ebru lale", "Karlı bir dağ yolunda ilerleyen kırmızı bir otobüs, iki yanda çam ağaçları.")  # konu kaybolmuş
+    sign = 'A wooden shop sign with "Hoş geldiniz" written on it in white letters, warm light.'
+    assert accept('"Hoş geldiniz" yazan tabela', sign)
+    assert not accept('"Hoş geldiniz" yazan tabela', sign.replace("Hoş", "Hos"))  # tek harf bile değişmemeli
+    assert not accept('"Hoş geldiniz" yazan tabela', sign.replace('"Hoş geldiniz"', "Welcome"))  # yazı çevrilmemeli
+    assert not accept("van kedisi", "Bembeyaz uzun tüylü bir kedi, bir gözü mavi bir gözü kehribar rengi, halının üzerinde.")
+    assert is_english("A plate of İznik pottery on a table in Ortaköy") and not is_english("van kedisi")
     seen = []
     assert expand("ebru  lale", lambda s, k: seen.append((s, k)) or "") == "ebru lale" and seen == [("ebru lale", k) for k in range(3)]
-    assert expand("ebru lale", lambda s, k: "Su üzerinde ebru boyalarıyla yapılmış kırmızı bir lale, mavi zemin." if k else "").startswith("Su üzerinde")
-    detailed = "kelime " * 30
-    assert expand(detailed, lambda s, k: 1 / 0) == detailed.strip()
+    cat = "A Turkish Van cat with long white fur, one blue eye and one amber eye, sitting on a carpet."
+    assert expand("van kedisi", lambda s, k: cat if k else "") == cat
+    assert expand(cat, lambda s, k: 1 / 0) == cat  # İngilizce istem olduğu gibi gider
 
 
 def test_tiny_model_learns_only_the_long_part_and_resumes(tmp_path):
@@ -131,3 +134,32 @@ def test_tiny_model_learns_only_the_long_part_and_resumes(tmp_path):
     rest = fitter(tmp_path / "b")
     rest.run()
     assert rest.step == a.step and abs(rest.validate() - a.validate()) < 1e-3
+
+
+def test_mood_filler_is_dropped_but_objects_stay():
+    assert drop_mood("Taş köprü, yeşil nehir, huzurlu ve kartpostallık bir manzara.") == "Taş köprü, yeşil nehir."
+    assert drop_mood("Ahşap masa. Sıcak ve davetkar atmosfer. beyaz fincan, buhar.") == "Ahşap masa. Beyaz fincan, buhar."
+    long = "Göreme'nin eşsiz peribacaları üzerinde süzülen (kırmızı, sarı) çizgili on iki sıcak hava balonu."
+    assert drop_mood(long) == long  # somut şey anlatan uzun parça, içinde "eşsiz" geçse de kalır
+
+
+def test_second_round_mixes_clean_pairs_and_culture(tmp_path):
+    long = "Bakır bir cezve, uzun ahşap saplı, içinde köpüklü kahve, davetkar atmosfer. Arka planda koyu ahşap duvar."
+    caps = [{"id": f"commons:{i}", "tr": [long, "köpüklü bakır cezve"]} for i in range(3)] + [{"id": "commons:9", "tr": []}]
+    c = tmp_path / "c.jsonl"
+    c.write_text("\n".join(map(json.dumps, caps)), encoding="utf-8")
+    got = {r["id"]: r for r in from_captions(c, {"commons:0": "cezve", "commons:1": "simit", "commons:2": "cezve"}, per_topic=1)}
+    # görselde olmayan "simit" öğretilmez; konu başına sınır aşılmaz
+    assert set(got) == {"melez-k:commons:0", "melez-t:commons:0", "melez-k:commons:1", "melez-k:commons:2"}
+    assert got["melez-t:commons:0"]["kisa"] == "cezve" and "atmosfer" not in got["melez-t:commons:0"]["uzun"]
+
+    m = tmp_path / "m.jsonl"
+    append(m, [Record("commons:0", "commons", "x.jpg", 1, 1, ["cezve fotoğrafı"])])
+    base = {"kaynak": "itu_long", "split": "train"}
+    first = [{**base, "id": "itu_long:1", "kisa": "taş köprü", "uzun": "Taş bir köprü, altında yeşil nehir, kıyıda söğütler, huzurlu atmosfer."},
+             {**base, "id": "itu_long:2", "kisa": "x", "uzun": "y", "red": "json"}]
+    f = tmp_path / "f.jsonl"
+    f.write_text("\n".join(map(json.dumps, first)), encoding="utf-8")
+    n = second_round(f, c, m, tmp_path / "o.jsonl")
+    rows = [json.loads(x) for x in (tmp_path / "o.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert sum(n.values()) == len(rows) == 5 and rows[0]["uzun"] == "Taş bir köprü, altında yeşil nehir, kıyıda söğütler."
