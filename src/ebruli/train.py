@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import shutil
+import signal
 import time
 from collections import defaultdict
 from contextlib import contextmanager
@@ -104,7 +106,7 @@ class Trainer:
         else:
             self.opt = torch.optim.AdamW(self.params, lr=t.lr, weight_decay=t.weight_decay, fused=True)
         self.ema = Ema(self.params, t.ema_decay)
-        self.step, self.best, self.bad = 0, math.inf, 0
+        self.step, self.best, self.bad, self.stop = 0, math.inf, 0, ""
         (self.out / "config.json").write_text(json.dumps(asdict(cfg), indent=2, ensure_ascii=False), encoding="utf-8")
 
     # --- kayıt ---
@@ -117,7 +119,33 @@ class Trainer:
         if r.unexpected_keys or any("lora_" in k for k in r.missing_keys):
             raise RuntimeError(f"{path} bu LoRA ayarıyla uyuşmuyor")
 
-    def _save(self, name: str) -> Path:
+    def _steps(self) -> list[Path]:
+        return sorted(self.out.glob("step-*"), key=lambda p: int(p.name[5:]))
+
+    def _save(self, name: str) -> Path | None:
+        """Önce geçici klasöre yazar, sonra adını değiştirir: yarım kayıt oluşmaz. Kayıt sorunu eğitimi düşürmez, sağlam kaydı da ezmez."""
+        if not all(torch.isfinite(x).all() for x in (*self.params, *self.ema.shadow)):
+            self._log(uyari=f"{name} kaydedilmedi: ağırlıkta bozuk sayı var, son sağlam kayıt duruyor")
+            if name == "last":
+                raise RuntimeError("ağırlıkta bozuk sayı var")  # egitim.sh son sağlam kayıttan sürdürür
+            return None
+        size = sum(p.numel() for p in self.params) * 4  # fp32 LoRA; adım kaydı: LoRA + ağırlık + EMA + iyileştirici ≈ 4 katı
+        need = int(size * (4 if name.startswith("step-") else 1.1))
+        if name == "last" and shutil.disk_usage(self.out).free < need:
+            for old in self._steps():  # bitmiş model devam kaydından değerli
+                shutil.rmtree(old)
+        try:
+            if (free := shutil.disk_usage(self.out).free) < need:
+                raise OSError(f"boş yer {free / 1e9:.1f} GB, gereken {need / 1e9:.1f} GB")
+            return self._write(name)
+        except (OSError, RuntimeError) as e:  # torch.save dolu diskte RuntimeError verir
+            shutil.rmtree(self.out / f".{name}.tmp", ignore_errors=True)
+            self._log(uyari=f"{name} kaydedilemedi: {e}")
+            if name == "last":
+                raise
+            return None
+
+    def _write(self, name: str) -> Path:
         from diffusers import ZImagePipeline
         from peft.utils import get_peft_model_state_dict
 
@@ -132,17 +160,31 @@ class Trainer:
         if name.startswith("step-"):
             torch.save({"step": self.step, "best": self.best, "bad": self.bad, "params": [p.detach().cpu() for p in self.params],
                         "ema": [s.cpu() for s in self.ema.shadow], "ema_n": self.ema.n, "opt": self.opt.state_dict()}, tmp / "state.pt")
+        os.sync()  # elektrik giderse adı değişmiş ama içi boş dosya kalmasın
         shutil.rmtree(d, ignore_errors=True)
         tmp.rename(d)
-        for old in sorted(self.out.glob("step-*"), key=lambda p: int(p.name[5:]))[: -self.cfg.train.keep_checkpoints]:
+        for old in self._steps()[: -self.cfg.train.keep_checkpoints]:
             shutil.rmtree(old)
         return d
 
+    def _on_signal(self, num: int, _frame) -> None:
+        """Makine kapanırken ya da oturum kapatılırken: sıradaki adım bitince kaydet ve çık. İkinci işarette hemen çıkar."""
+        self.stop = signal.Signals(num).name
+        signal.signal(num, signal.SIG_DFL)
+
     def resume(self) -> None:
-        found = sorted(self.out.glob("step-*/state.pt"), key=lambda p: int(p.parent.name[5:]))
-        if not found:
+        s = None
+        for d in reversed(self._steps()):
+            try:
+                s = torch.load(d / "state.pt", map_location="cpu", weights_only=True)
+                if not all(torch.isfinite(x).all() for x in (*s["params"], *s["ema"])):
+                    raise ValueError("ağırlıkta bozuk sayı var")
+                break
+            except Exception as e:  # noqa: BLE001  bozuk kayıtta türü ne olursa olsun bir öncekine geç
+                s = None
+                self._log(uyari=f"{d.name} açılamadı ({type(e).__name__}: {e}); bir önceki kayda bakılıyor")
+        if s is None:
             return
-        s = torch.load(found[-1], map_location="cpu", weights_only=True)
         with torch.no_grad():
             for p, v in zip(self.params, s["params"], strict=True):
                 p.copy_(v)
@@ -223,6 +265,8 @@ class Trainer:
 
     def run(self) -> None:
         t = self.cfg.train
+        for k in (signal.SIGTERM, signal.SIGHUP, signal.SIGINT):
+            signal.signal(k, self._on_signal)
         self.resume()
         sampler = BucketSampler(self.train_ds, 1, t.steps * t.batch_size, t.seed, self.step * t.batch_size)
         loader = iter(DataLoader(self.train_ds, batch_sampler=sampler, num_workers=self.cfg.data.num_workers, collate_fn=collate,
@@ -279,9 +323,12 @@ class Trainer:
                         self._log(durdu="doğrulama kaybı iyileşmiyor (overfitting)")
                         break
                 t0 = time.time()
-            if self.step % t.save_every == 0:
+            if self.step % t.save_every == 0 or self.stop:
                 self._save(f"step-{self.step}")
                 t0 = time.time()
+            if self.stop:
+                self._log(durdu=f"{self.stop} geldi, kaydedildi; aynı komut kaldığı yerden sürer")
+                raise SystemExit(3)
         self._save("last")
 
 

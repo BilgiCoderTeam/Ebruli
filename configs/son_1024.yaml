@@ -22,5 +22,6 @@ train:
   lr: 7.0e-5
   warmup: 200
   memory_budget: 0.4
+  save_every: 250       # ~50 dakika: düşerse en çok bu kadarı yeniden yapılır; halley her kaydı birkaç dakikada yedekler
   keep_checkpoints: 1
   patience: 1000
