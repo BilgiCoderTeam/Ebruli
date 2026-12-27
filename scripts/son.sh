@@ -1,0 +1,17 @@
+#!/bin/bash
+# Son eğitim, baştan sona: 768 px, sonra 1024 px. Her adım bitince işaret bırakır; yeniden başlatılınca kaldığı yerden sürer.
+# Kullanım (sunucuda): tmux new -d -s son "scripts/son.sh"
+set -uo pipefail; cd "$(dirname "$0")/.."; . .venv/bin/activate
+export PYTHONPATH=$PWD/src PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+L=outputs/son.log; yaz() { echo "$(date -u '+%F %T') $*" | tee -a $L; }
+yaz "BASLADI, boş disk $(df -h --output=avail / | tail -1)"
+if [ ! -d outputs/son-768/last ]; then
+  scripts/egitim.sh configs/son_768.yaml || { yaz "768 DURDU"; exit 1; }
+fi
+yaz "768 BITTI"; rm -rf data/latents/768 outputs/son-768/step-*   # 1024 latentlerine yer aç
+if [ ! -d outputs/son-1024/last ]; then
+  # 768 sürerken gelen sahneler bu kısma katılır: 768 px eğitiminin verisi yarıda değişmesin diye bekletildi
+  ebruli -c configs/son_1024.yaml collect yazi_sahne -n 20000 >> $L 2>&1
+  scripts/egitim.sh configs/son_1024.yaml || { yaz "1024 DURDU"; exit 1; }
+fi
+yaz "1024 BITTI"

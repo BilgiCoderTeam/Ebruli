@@ -64,6 +64,11 @@ def test_captions():
     assert col.clean_caption("Resimde uzun bir masa var.") == "Uzun bir masa var."
     assert col.clean_caption("Resimde iki kedi var.") == "İki kedi var."
     assert col.clean_caption("Görüntü, mavi bir botu gösteriyor.") == "Görüntü, mavi bir botu gösteriyor."
+    # tırnak: yazı tarifinin başındaki ya da sonundaki tırnak silinmez (27 Aralık 2026'ya kadar siliniyordu)
+    for t in ('"Hoş geldiniz" yazan ahşap tabela', 'Ahşap tabela: "Hoş geldiniz"', '"Aç" ve "Kapa"'):
+        assert col.clean_caption(t) == t
+    assert col.clean_caption('"Kırmızı bir araba"') == "Kırmızı bir araba"
+    assert col.clean_caption('Kırmızı bir araba"') == "Kırmızı bir araba"
     assert col.caption_ok("Kırmızı bir araba")
     assert not col.caption_ok("The image shows a red car")
     assert not col.caption_ok("masa masa masa masa masa masa için")

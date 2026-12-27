@@ -1,0 +1,20 @@
+# Son eğitim, 2. kısım (1024 px): 1. kısmın sonucundan sürer. ~0,85 görsel/sn → 36 bin görsel ~12 saat
+data:
+  resolution: 1024
+  commercial_only: true
+  english_prob: 0.35
+  weights: {yazi_sahne: 0.42, text_tr: 0.05, commons: 0.07, commons_ara: 0.07, ebru: 0.04, pd12m_tr: 0.35, itu_long: 0.0, itu_short: 0.0}
+  limits: {pd12m_tr: 9000, text_tr: 1500}
+train:
+  output: outputs/son-1024
+  init_from: outputs/son-768/last
+  distill: [pd12m_tr]
+  text_boost: 4         # yazı bölgesi ~%20 yer kaplıyor; kayıptaki payı %50'ye çıkar
+  detail: [yazi_sahne, text_tr]
+  steps: 4500
+  batch_size: 8
+  lr: 7.0e-5
+  warmup: 200
+  memory_budget: 0.4
+  keep_checkpoints: 1
+  patience: 1000

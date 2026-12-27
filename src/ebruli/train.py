@@ -13,6 +13,7 @@ import math
 import shutil
 import time
 from collections import defaultdict
+from contextlib import contextmanager
 from dataclasses import asdict
 from pathlib import Path
 
@@ -21,7 +22,7 @@ from torch.utils.data import DataLoader
 
 from .config import Config
 from .data.dataset import BucketSampler, LatentDataset, collate
-from .flow import flow_loss, sample_sigma, shift_sigma
+from .flow import distill_loss, flow_loss, sample_u, shift_sigma, to_sigma
 from .model import DTYPE, encode_text, load_text, load_transformer, scheduler_shift
 
 
@@ -85,6 +86,7 @@ class Trainer:
         lo = cfg.lora
         self.net.add_adapter(LoraConfig(r=lo.rank, lora_alpha=lo.alpha, lora_dropout=lo.dropout, target_modules=lo.targets, init_lora_weights="gaussian"))
         self.params = [p for p in self.net.parameters() if p.requires_grad]
+        self.lora = [m for m in self.net.modules() if hasattr(m, "_disable_adapters")]
         for p in self.params:
             p.data = p.data.float()  # küçük güncellemeler bf16'da yuvarlanıp kaybolmasın
         if t.init_from:
@@ -150,11 +152,28 @@ class Trainer:
             f.write(json.dumps({"step": self.step, **kw}, ensure_ascii=False) + "\n")
         print(" ".join([f"[{self.step}]", *(f"{k}={v:.4g}" if isinstance(v, float) else f"{k}={v}" for k, v in kw.items())]), flush=True)
 
-    def _loss(self, b: dict, sigma: torch.Tensor, noise: torch.Tensor) -> torch.Tensor:
-        text = encode_text(self.tok, self.enc, b["caption"], self.cfg.data.max_tokens)
+    @contextmanager
+    def _base(self):
+        """LoRA kapalı: taban modelin kendisi. diffusers'ın disable_adapters'ı her seferinde requires_grad'ı da değiştirir."""
+        for m in self.lora:
+            m._disable_adapters = True
+        try:
+            yield
+        finally:
+            for m in self.lora:
+                m._disable_adapters = False
+
+    def _loss(self, b: dict, sigma: torch.Tensor, noise: torch.Tensor, weighted: bool = True) -> torch.Tensor:
+        """Yığın tek görseldir (bkz. dosya başı)."""
+        ref, n = b["ref"][0], self.cfg.data.max_tokens
+        text = encode_text(self.tok, self.enc, b["caption"] + ([] if ref is None else [ref]), n)
         z = b["z"].cuda(non_blocking=True)
         with torch.autocast("cuda", DTYPE):
-            return flow_loss(self.net, z, noise.to(z), sigma.cuda(), text, DTYPE)
+            if ref is None:
+                w = b["weight"][0]
+                return flow_loss(self.net, z, noise.to(z), sigma.cuda(), text, DTYPE, None if w is None else w[None].cuda())
+            loss = distill_loss(self.net, self._base, z, noise.to(z), sigma.cuda(), text[:1], text[1:], DTYPE)
+            return loss * self.cfg.train.distill_weight if weighted else loss
 
     @torch.no_grad()
     def validate(self) -> dict[str, float]:
@@ -169,7 +188,7 @@ class Trainer:
                 b = collate([self.val_ds[(i, 0)]])
                 g = torch.Generator().manual_seed(i)
                 sigma = shift_sigma(torch.tensor([(k % 8 + 0.5) / 8]), self.shift)
-                per[b["source"][0]].append(self._loss(b, sigma, torch.randn(b["z"].shape, generator=g)).item())
+                per[b["source"][0]].append(self._loss(b, sigma, torch.randn(b["z"].shape, generator=g), weighted=False).item())
         finally:
             self.ema.swap()
             self.net.train()
@@ -192,8 +211,10 @@ class Trainer:
             for g in self.opt.param_groups:
                 g["lr"] = t.lr * lr_at(self.step, t.steps, t.warmup)
             total = 0.0
-            for sigma in sample_sigma(t.batch_size, self.shift, t.timestep_sampling).split(1):
+            for u in sample_u(t.batch_size).split(1):
                 b = next(loader)
+                detail = b["source"][0] in t.detail
+                sigma = to_sigma(u, t.detail_shift, "logit_normal") if detail else to_sigma(u, self.shift, t.timestep_sampling)
                 loss = self._loss(b, sigma, torch.randn_like(b["z"])).mean() / t.batch_size
                 loss.backward()
                 total += loss.detach()

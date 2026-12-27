@@ -130,11 +130,11 @@ def build(
     return stats
 
 
-def load(path: str | Path) -> dict[str, list[str]]:
+def load(path: str | Path, lang: str = "tr") -> dict[str, list[str]]:
     if not Path(path).exists():
         return {}
     rows = map(json.loads, Path(path).read_text(encoding="utf-8").splitlines())
-    return {r["id"]: r["tr"] for r in rows if r["tr"]}
+    return {r["id"]: r[lang] for r in rows if r.get(lang)}
 
 
 def main(argv: list[str] | None = None) -> None:

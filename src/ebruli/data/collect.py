@@ -28,7 +28,13 @@ LEAD = re.compile(r"^(bu )?(resim(de)?|görüntü(de)?|görsel(de)?|fotoğraf(ta
 
 
 def clean_caption(s: str) -> str:
-    s = re.sub(r"\s+", " ", s).strip().strip('"').strip()
+    s = re.sub(r"\s+", " ", s).strip()
+    # Yalnız bütünü tırnak içindeyse aç. Baştaki ya da sondaki tırnağı tek taraflı silmek `"Hoş geldiniz" yazan tabela` gibi
+    # yazı tariflerini bozuyordu: text_tr'nin %50'si, yazi_sahne'nin %42'si öyle eğitildi (DEVLOG, 27 Aralık 2026)
+    if len(s) > 1 and s[0] == s[-1] == '"' and s.count('"') == 2:
+        s = s[1:-1].strip()
+    elif s.count('"') % 2:  # eşi olmayan tırnak hiçbir şeyi göstermez
+        s = s.replace('"', "")
     m = LEAD.match(s)
     # "Resimde bir masa var." → "Bir masa var." ; "Görüntü ... gösteriyor" özne ister, olduğu gibi kalır
     if m and m.group(0).lower().rstrip(" ,").endswith(("de", "ta")):
