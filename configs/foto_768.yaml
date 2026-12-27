@@ -9,11 +9,11 @@ data:
   weights: {pd12m_tr: 0.66, commons: 0.15, commons_ara: 0.15, ebru: 0.04, text_tr: 0.0, yazi_sahne: 0.0, itu_long: 0.0, itu_short: 0.0}
 train:
   output: outputs/foto-768
-  steps: 2400
+  steps: 2000           # 1. aşamada 2.000. adımda doğal görünüm oturmuştu
   batch_size: 8
   lr: 1.0e-4
   warmup: 300
   memory_budget: 1.0
-  save_every: 800
+  save_every: 1000
   keep_checkpoints: 1
   patience: 1000

@@ -1,4 +1,5 @@
-# Son eğitim, 2. kısım (1024 px): bulanıklığı giderilen 768 px sonucundan sürer. ~0,65 görsel/sn → 36 bin görsel ~15 saat
+# Son eğitim, harf kısmı (1024 px): doğal görünüm (foto_768) taban modele eritilir, 768 px'te öğrenilen harflerden sürer.
+# ~0,65 görsel/sn → 28 bin görsel ~12 saat
 data:
   resolution: 1024
   commercial_only: true
@@ -16,7 +17,7 @@ train:
   text_boost: 4
   detail: [yazi_sahne, text_tr]
   detail_share: 0.5     # harfin de sahnenin de kararı σ>0,93'te veriliyor (denendi, DEVLOG)
-  steps: 4500
+  steps: 3500
   batch_size: 8
   lr: 7.0e-5
   warmup: 200

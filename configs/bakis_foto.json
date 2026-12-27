@@ -1,0 +1,71 @@
+[
+ {
+  "ad": "cay1-42",
+  "istem": "İnce belli bardakta demli bir çay, arkada Boğaz manzarası, gün batımı",
+  "lora": "outputs/foto-768/last",
+  "tohum": 42
+ },
+ {
+  "ad": "cay1-1",
+  "istem": "İnce belli bardakta demli bir çay, arkada Boğaz manzarası, gün batımı",
+  "lora": "outputs/foto-768/last",
+  "tohum": 1
+ },
+ {
+  "ad": "cay2-42",
+  "istem": "İnce belli bardakta çay, arkada İstanbul manzarası, vapur ve cami, gün batımı",
+  "lora": "outputs/foto-768/last",
+  "tohum": 42
+ },
+ {
+  "ad": "cay2-1",
+  "istem": "İnce belli bardakta çay, arkada İstanbul manzarası, vapur ve cami, gün batımı",
+  "lora": "outputs/foto-768/last",
+  "tohum": 1
+ },
+ {
+  "ad": "dogal-foto",
+  "lora": "outputs/foto-768/last",
+  "istem": "A natural, unedited photograph taken by hand at a small tea garden table in Istanbul just before sunset. A tulip-shaped glass of Turkish tea rests on its saucer on a worn wooden table, a little off-centre and not too large in the frame, next to a second half-empty glass. The low sun is behind it, so the tea glows amber-red, the front of the glass stays in soft shade and a long shadow falls toward the camera. Beyond a simple iron railing lies the Golden Horn with a passenger ferry crossing and a few seagulls, and on the hill the domes and minarets of the Süleymaniye Mosque in warm evening haze, gently out of focus but easy to recognise. One single warm light over the whole scene, soft contrast, realistic muted colours, slight film grain, 50 mm lens.",
+  "neg": "HDR, oversaturated colours, cut-out look, photo montage, halo around objects, flash lighting, studio light, glossy advertisement, 3d render, illustration, text, watermark, blurry foreground",
+  "tohum": 7,
+  "w": 1216,
+  "h": 832
+ },
+ {
+  "ad": "kapadokya",
+  "istem": "Kapadokya'da peribacalarının üzerinde uçan rengârenk sıcak hava balonları, sabah ışığı",
+  "lora": "outputs/foto-768/last"
+ },
+ {
+  "ad": "balikci",
+  "istem": "Yaşlı bir balıkçının portresi, Karadeniz limanı, sabah",
+  "lora": "outputs/foto-768/last"
+ },
+ {
+  "ad": "kedi",
+  "istem": "Pencere kenarında uyuyan sarman kedi",
+  "lora": "outputs/foto-768/last"
+ },
+ {
+  "ad": "tabela-harf",
+  "lora": "outputs/foto-768/last+outputs/son-768b/last",
+  "istem": "A weathered wooden shop sign hanging on a stone wall in an old Turkish street, with the words \"Işıklı Köşk\" painted in cream letters, warm evening light, realistic photograph."
+ },
+ {
+  "ad": "pasta-harf",
+  "istem": "A round birthday cake on a wooden table in a cozy home, with \"İyi ki doğdun Çağla\" written in white icing on top, candles, warm evening light, realistic photograph, front view.",
+  "lora": "outputs/foto-768/last+outputs/son-768b/last"
+ },
+ {
+  "ad": "neon-harf",
+  "istem": "Vitrin camında \"Açığız\" yazan kırmızı neon tabela, gece, yağmurdan ıslanmış sokak.",
+  "lora": "outputs/foto-768/last+outputs/son-768b/last"
+ },
+ {
+  "ad": "cay1-harf",
+  "istem": "İnce belli bardakta demli bir çay, arkada Boğaz manzarası, gün batımı",
+  "lora": "outputs/foto-768/last+outputs/son-768b/last",
+  "tohum": 42
+ }
+]

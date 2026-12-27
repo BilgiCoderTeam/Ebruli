@@ -2,7 +2,7 @@
 
     python scripts/ciz.py isler.json outputs/bakis
 
-İş: {"ad", "istem", "lora" (yoksa taban model), "neg", "tohum", "w", "h", "adim", "guc" (LoRA gücü),
+İş: {"ad", "istem", "lora" (yoksa taban model; "a+b" ikisi birden), "neg", "tohum", "w", "h", "adim", "guc" (LoRA gücü),
      "ac" (LoRA bu σ'nın altında açılır), "kapat" (bu σ'nın altında kapanır)}
 """
 
@@ -24,13 +24,14 @@ def main(isler: str, out: str) -> None:
     pipe = ZImagePipeline.from_pretrained(c.model.id, revision=c.model.revision, torch_dtype=torch.bfloat16).to("cuda")
     pipe.set_progress_bar_config(disable=True)
     for lora in dict.fromkeys(j.get("lora") for j in jobs):
-        if lora:
-            pipe.load_lora_weights(lora, adapter_name="e")
+        names = [f"e{i}" for i in range(len(lora.split("+")))] if lora else []
+        for n, x in zip(names, (lora or "").split("+"), strict=False):
+            pipe.load_lora_weights(x, adapter_name=n)
         parts = [m for m in pipe.transformer.modules() if hasattr(m, "_disable_adapters")]
         for j in (j for j in jobs if j.get("lora") == lora):
             t0, on, off = time.time(), j.get("ac", 1.1), j.get("kapat", 0.0)
             if lora:
-                pipe.set_adapters("e", j.get("guc", 1.0))
+                pipe.set_adapters(names, [j.get("guc", 1.0)] * len(names))
 
             def switch(s, on=on, off=off, parts=parts):
                 for m in parts:
