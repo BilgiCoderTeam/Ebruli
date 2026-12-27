@@ -2,6 +2,39 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 27 Aralık 2026, 21:25 · Son eğitim yeniden kuruldu: 3B görünüm giderildi, hedef gerçek fotoğraf
+
+**1. Kusur.** Yeni eğitimin 4.500. adımı harfleri doğru yazıyordu ama her şeyi Blender sahnesi gibi dümdüz çiziyordu (aynı istem, aynı tohum; ince ayrıntı ölçüsü, büyük = keskin):
+
+| | Z-Image | 2. aşama | Yeni, 4.500. adım | Yeni, düzeltmeden sonra |
+|---|---|---|---|---|
+| Boğaz'da çay, uzun İngilizce tarif | 5,65 | 3,97 | **1,58** | 4,64 |
+| "Işıklı Köşk" tabelası | 8,20 | – | **0,92** | 7,37 |
+
+- Sebep: yazılı 3B sahnelerin (%42) görselin tamamı hedef alınıyordu; boş istem ise taban modele bağlıydı. CFG, koşullu dalın kaymasını koşulsuz dala göre büyüttüğü için kayma abartılmış olabilir (sınanmadı).
+- LoRA yalnız bazı adımlarda açılarak bakıldı: σ<0,7'de kapatmak görünümü değiştirmiyor. LoRA σ=0,97'de açılınca yazı doğru ("Işıklı"), 0,93'te açılınca taban modelin yanlışı kalıyor ("Işkli").
+  **Harfin de sahnenin de kararı ilk adımlarda, σ>0,93'te veriliyor.** Önceki ayar yazılı örneklerin yalnız ~%7'sini o aralığa gönderiyordu.
+
+**2. Düzeltme** (`flow.anchored_loss`, 400 adım, 45 dakika): sahnelerden yalnız yazının olduğu yer öğrenilir, dışında hedef taban modelin cevabıdır; yazılı örneklerin yarısı bütün σ aralığına yayılır.
+
+![Dört yazı denemesi](docs/img/yazi-deneme.webp)
+
+Dört istem, tek tohum, seçme yok: üçü harfi harfine doğru, birinde yalnız `İ`nin noktası `ğ` şapkası olmuş. Asıl karar 300 istemlik sınavda.
+
+**3. Hedef görünüm değişti.** Halil çay görsellerini karşılaştırdı: Z-Image'ın uzun tarifle çizdikleri "yapay zekâ işi" duruyor, tanıtım filmindeki [1. aşama görünümü](docs/img/cay/cay-4.webp) isteniyor.
+O görünüm gerçek fotoğraflardan geliyordu (1. aşamanın %84'ü); son eğitim ise PD12M'de fotoğrafı değil, Z-Image'ın cevabını hedefliyordu.
+
+- PD12M'den seçtiğimiz 10.000 görselin 5.344'ü fotoğraf değil: 2.722'si siyah-beyaz, 2.302'sinde yazı, 1.600 kadarı çizim ya da tablo. Ayıklandı (`manifest.NOT_PHOTO`), kısa kenarı 768'den küçükler de çıktı: 11.485 PD12M + 5.304 kültür fotoğrafı.
+- 1. aşama olduğu gibi yayınlanamaz: %16'sı araştırma lisanslı SA-1B. Görünüm serbest lisanslı fotoğraflarla yeniden öğretiliyor.
+
+**Yeni sıra** (`scripts/son.sh`): harfler (bitti) → `foto_768`: yalnız gerçek fotoğraf, 2.000 adım → `son_1024`: bu görünüm taban modele eritilir, harfler onun üstünde 3.500 adım sürer, görünümden kayması cezalandırılır. Bitiş 28 Aralık ~13:00.
+Yayında iki LoRA `ebruli join` ile tek dosya olur; küçük bir Z-Image kopyasında sonucun aynı kaldığı sınandı.
+
+**Kayıt güvenliği.** Kayıt aralığı 1.000 adımdan 250'ye indi; yarım kayıt oluşmuyor, dolu disk ya da bozuk kayıt eğitimi düşürmüyor, makine kapanırken eğitim kendini kaydediyor (`tests/test_checkpoint.py`).
+Gerçek eğitimde sınandı: kapatma işaretinden 25 saniye sonra kayıt hazırdı, 21. adımdan sürdü. Her kayıt birkaç dakika içinde ikinci bir sunucuya, sha256 denetimiyle yedekleniyor.
+
+**4. Çiz, oku, doğrusunu seç** (`urun` dalı): 2. aşama sınavından hesap, eğitimde geçmeyen 30 yazı: tek denemede %39, iki denemede %56, üç denemede %63 doğru. Gerçek modelle henüz denenmedi.
+
 ## 27 Aralık 2026, 17:05 · İstem yardımcısı: biçim tamam, içerik zayıf; hedef metinler yenileniyor
 
 **1. deneme.** Bilge-9B LoRA, 7.900 çift (Türkçe istem → fotoğraf tarifinin İngilizce çevirisi), T4'te 2 saat 45 dakika. Sınavda 54/54 kullanılabilir, tırnaklı yazı 15/15 aynı.
