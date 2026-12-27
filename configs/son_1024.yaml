@@ -10,10 +10,10 @@ train:
   init_from: outputs/son-768b/last
   distill: [pd12m_tr]
   distill_weight: 8     # fark küçüldükçe itişi de zayıflıyor (0,0068 → 0,0035); öneri: Antigravity
-  distill_shift: 2.5    # ince doku σ<0,5'te oluşur; oradan daha çok örnek
   anchor: true          # sahnelerden yalnız yazı, fotoğraflardan yalnız konu ve biçim öğrenilir; gerisi taban modelden
   text_boost: 4
   detail: [yazi_sahne, text_tr]
+  detail_share: 0.5     # harfin de sahnenin de kararı σ>0,93'te veriliyor (denendi, DEVLOG)
   steps: 4500
   batch_size: 8
   lr: 7.0e-5

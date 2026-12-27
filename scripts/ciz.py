@@ -2,7 +2,8 @@
 
     python scripts/ciz.py isler.json outputs/bakis
 
-İş: {"ad", "istem", "lora" (yoksa taban model), "neg", "tohum", "w", "h", "adim", "guc" (LoRA gücü), "kapat" (bu σ'nın altında LoRA kapalı)}
+İş: {"ad", "istem", "lora" (yoksa taban model), "neg", "tohum", "w", "h", "adim", "guc" (LoRA gücü),
+     "ac" (LoRA bu σ'nın altında açılır), "kapat" (bu σ'nın altında kapanır)}
 """
 
 import json
@@ -27,21 +28,23 @@ def main(isler: str, out: str) -> None:
             pipe.load_lora_weights(lora, adapter_name="e")
         parts = [m for m in pipe.transformer.modules() if hasattr(m, "_disable_adapters")]
         for j in (j for j in jobs if j.get("lora") == lora):
-            t0, off = time.time(), j.get("kapat", 0.0)
+            t0, on, off = time.time(), j.get("ac", 1.1), j.get("kapat", 0.0)
             if lora:
                 pipe.set_adapters("e", j.get("guc", 1.0))
 
-            def after(p, i, t, kw, off=off, parts=parts):
-                nxt = p.scheduler.sigmas[min(i + 1, len(p.scheduler.sigmas) - 1)].item()
+            def switch(s, on=on, off=off, parts=parts):
                 for m in parts:
-                    m._disable_adapters = nxt < off
+                    m._disable_adapters = not off <= s < on
+
+            def after(p, i, t, kw, switch=switch):
+                switch(p.scheduler.sigmas[min(i + 1, len(p.scheduler.sigmas) - 1)].item())
                 return kw
 
+            switch(1.0)
             im = pipe(prompt=j["istem"], negative_prompt=j.get("neg", ""), height=j.get("h", 1024), width=j.get("w", 1024),
                       num_inference_steps=j.get("adim", 30), guidance_scale=j.get("cfg", 4.0), callback_on_step_end=after,
                       generator=torch.Generator("cuda").manual_seed(j.get("tohum", 42))).images[0]
-            for m in parts:
-                m._disable_adapters = False
+            switch(on - 1e-6)
             im.save(o / f"{j['ad']}.webp", quality=93)
             print(f"{j['ad']} {time.time() - t0:.0f} sn", flush=True)
         if lora:

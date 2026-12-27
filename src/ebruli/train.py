@@ -231,7 +231,8 @@ class Trainer:
                 b = next(loader)
                 src = b["source"][0]
                 shift = t.distill_shift if t.distill_shift and src in t.distill else self.shift
-                sigma = to_sigma(u, t.detail_shift, "logit_normal") if src in t.detail else to_sigma(u, shift, t.timestep_sampling)
+                detail = src in t.detail and torch.rand(()) < t.detail_share
+                sigma = to_sigma(u, t.detail_shift, "logit_normal") if detail else to_sigma(u, shift, t.timestep_sampling)
                 loss = self._loss(b, sigma, torch.randn_like(b["z"])).mean() / t.batch_size
                 loss.backward()
                 total += loss.detach()
