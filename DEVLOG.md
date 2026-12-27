@@ -2,6 +2,19 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 27 Aralık 2026 · Ebru üstüne "ebruli" yazma: bu görevde üstünlüğümüz yok
+
+![Üstte eğitilmemiş Z-Image, altta Ebruli; iki Türkçe, iki İngilizce istem](docs/img/ebru-yazi.webp)
+
+Aynı istem, aynı tohumlar (42, 7), 1024 px, 30 adım; sağda Türkçe istemin İngilizcesi.
+
+- **Yazı:** ikisi de "ebruli"yi doğru yazıyor (Z-Image bir denemede i'nin noktasını bozdu). Kelimede ı, ğ, ş olmadığı için fark çıkmıyor.
+- **Türkçe istem:** ikisi de ebru çizmiyor. Z-Image suluboya dalga, Ebruli çiçekli ve çinili desen yapıyor.
+- **İngilizce istem:** ikisi de gerçek ebru çiziyor. Z-Image'ınki daha akıcı, bizimki daha kalabalık; bu iki örnekte güzellikte önde değiliz.
+- Türkçeden İngilizce tarife geçmenin gereği burada da görüldü. Asıl eğitimde görsel güzelliğinin gerilemediği de ölçülmeli.
+
+İkinci deneme, `"Günaydın Halil"` yazan neon ve ahşap tabela: sahne ve ışık iyi, ama ikisinde de "Günaydin" yazıldı ([görsel](docs/img/gunaydin.webp)).
+
 ## 27 Aralık 2026 · "van kedisi" → sarı minibüs
 
 ![Dört istem](docs/img/van-kedisi.webp)
