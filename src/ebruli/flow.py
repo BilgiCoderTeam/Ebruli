@@ -5,6 +5,8 @@ x_σ = (1-σ)·x0 + σ·ε     modele giden zaman = 1-σ     modelin çıktısı
 
 from __future__ import annotations
 
+import math
+
 import torch
 
 
@@ -24,13 +26,40 @@ def to_sigma(u: torch.Tensor, shift: float, mode: str = "uniform") -> torch.Tens
     return shift_sigma(u, shift).clamp(1e-3, 1.0)
 
 
+def predict(transformer, noisy: torch.Tensor, sigma: torch.Tensor, text: list[torch.Tensor], dtype: torch.dtype) -> torch.Tensor:
+    """Modelin x_σ'daki ε-x0 tahmini (float32)."""
+    out = transformer(list(noisy.to(dtype).unsqueeze(2).unbind(0)), (1 - sigma).to(noisy.device, dtype), text, return_dict=False)[0]
+    return -torch.stack(list(out)).squeeze(2).float()
+
+
 def velocity(transformer, x0: torch.Tensor, noise: torch.Tensor, sigma: torch.Tensor,
              text: list[torch.Tensor], dtype: torch.dtype) -> torch.Tensor:
-    """Modelin ε-x0 tahmini (float32)."""
     s = sigma.to(x0).view(-1, 1, 1, 1)
-    noisy = ((1 - s) * x0 + s * noise).to(dtype)
-    out = transformer(list(noisy.unsqueeze(2).unbind(0)), (1 - sigma).to(x0.device, dtype), text, return_dict=False)[0]
-    return -torch.stack(list(out)).squeeze(2).float()
+    return predict(transformer, (1 - s) * x0 + s * noise, sigma, text, dtype)
+
+
+@torch.no_grad()
+def rollout(transformer, teacher, noise: torch.Tensor, text: list[torch.Tensor], empty: list[torch.Tensor], end: float,
+            shift: float, dtype: torch.dtype, guidance: float = 4.0, steps: int = 8) -> tuple[torch.Tensor, torch.Tensor]:
+    """Taban modelin kendi çiziminin başı: saf gürültüden u=`end`'e kadar Euler adımları (`steps`: bütün yolun adım sayısı).
+
+    Sahnenin görünümü σ>0,9'da, modelin kendi yolunda belirlenir; görselden gürültüyle kurulan x_σ o yolu göstermez. Dönen: x_σ, σ.
+    """
+    s = shift_sigma(torch.linspace(1, end, math.ceil((1 - end) * steps) + 1), shift).to(noise)
+    x = noise.float()
+    with teacher():
+        for a, b in zip(s[:-1], s[1:], strict=True):
+            v = predict(transformer, x, a[None], text, dtype)
+            x = x + (b - a) * (v + guidance * (v - predict(transformer, x, a[None], empty, dtype)))
+    return x, s[-1:]
+
+
+def match_loss(transformer, teacher, noisy: torch.Tensor, sigma: torch.Tensor, text: list[torch.Tensor], ref: list[torch.Tensor],
+               dtype: torch.dtype) -> torch.Tensor:
+    """Aynı x_σ'da öğrenci ile taban modelin farkı."""
+    with torch.no_grad(), teacher():
+        target = predict(transformer, noisy, sigma, ref, dtype)
+    return (predict(transformer, noisy, sigma, text, dtype) - target).square().mean(dim=(1, 2, 3))
 
 
 def flow_loss(transformer, x0: torch.Tensor, noise: torch.Tensor, sigma: torch.Tensor,
@@ -60,6 +89,5 @@ def distill_loss(transformer, teacher, x0: torch.Tensor, noise: torch.Tensor, si
 
     Türkçe tarif İngilizcesiyle aynı sonucu versin, taban modelin çizimi de bozulmasın diye. `teacher()`: LoRA'yı kapatan bağlam.
     """
-    with torch.no_grad(), teacher():
-        target = velocity(transformer, x0, noise, sigma, ref, dtype)
-    return (velocity(transformer, x0, noise, sigma, text, dtype) - target).square().mean(dim=(1, 2, 3))
+    s = sigma.to(x0).view(-1, 1, 1, 1)
+    return match_loss(transformer, teacher, (1 - s) * x0 + s * noise, sigma, text, ref, dtype)

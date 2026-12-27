@@ -1,4 +1,4 @@
-# Son eğitim, 2. kısım (1024 px): 1. kısmın sonucundan sürer. ~0,85 görsel/sn → 36 bin görsel ~12 saat
+# Son eğitim, 2. kısım (1024 px): bulanıklığı giderilen 768 px sonucundan sürer. ~0,65 görsel/sn → 36 bin görsel ~15 saat
 data:
   resolution: 1024
   commercial_only: true
@@ -11,6 +11,7 @@ train:
   distill: [pd12m_tr]
   distill_weight: 8     # fark küçüldükçe itişi de zayıflıyor (0,0068 → 0,0035); öneri: Antigravity
   anchor: true          # sahnelerden yalnız yazı, fotoğraflardan yalnız konu ve biçim öğrenilir; gerisi taban modelden
+  rollout: 0.15         # görünüm çizimin ilk adımlarında belirlenir: orada da taban modelin yolundan ayrılmasın
   text_boost: 4
   detail: [yazi_sahne, text_tr]
   detail_share: 0.5     # harfin de sahnenin de kararı σ>0,93'te veriliyor (denendi, DEVLOG)

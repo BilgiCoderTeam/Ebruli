@@ -61,6 +61,7 @@ class TrainCfg:
     anchor: bool = False  # yazılı görselde yalnız yazı bölgesi veriden, gerisi ve ince ayrıntı taban modelden öğrenilir (flow.anchored_loss)
     anchor_text: float = 0.2  # bu σ'nın altında yazılı görselde her yer taban modelden
     anchor_photo: float = 0.5  # fotoğraflarda: konu ve biçim veriden, bu σ'nın altındaki doku taban modelden
+    rollout: float = 0.0  # yazısız görsellerin bu kadarında x_σ görselden değil, taban modelin kendi çiziminin ilk adımlarından (flow.rollout)
     text_boost: float = 1.0  # yazının olduğu yerin kayıptaki ağırlığı; ı'nın noktası görselin binde biridir, kayıpta görünmüyor
     detail: list[str] = field(default_factory=list)  # bu kaynaklarda σ, harfin belli olduğu orta-düşük gürültüye toplanır
     detail_shift: float = 3.0
@@ -98,8 +99,8 @@ class Config:
             raise ValueError("optimizer: adamw8bit | adamw")
         if t.text_boost < 1 or min(t.detail_shift, t.distill_shift or 1) <= 0:
             raise ValueError("text_boost en az 1, detail_shift ve distill_shift 0'dan büyük olmalı")
-        if not 0 <= t.detail_share <= 1:
-            raise ValueError("detail_share 0-1 arasında olmalı")
+        if not 0 <= t.detail_share <= 1 or not 0 <= t.rollout <= 1:
+            raise ValueError("detail_share ve rollout 0-1 arasında olmalı")
         if t.anchor and not t.distill:
             raise ValueError("anchor için distill kaynağı gerekli: boş istem de taban modele bağlı kalmalı")
         if not 0 <= t.memory_budget <= 1:

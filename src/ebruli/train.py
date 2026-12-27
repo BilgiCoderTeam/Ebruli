@@ -23,7 +23,7 @@ from torch.utils.data import DataLoader
 from .config import Config
 from .data.dataset import BucketSampler, LatentDataset, collate, text_weight
 from .data.sources import SYNTHETIC
-from .flow import anchored_loss, distill_loss, flow_loss, sample_u, shift_sigma, to_sigma
+from .flow import anchored_loss, distill_loss, flow_loss, match_loss, rollout, sample_u, shift_sigma, to_sigma
 from .model import DTYPE, encode_text, load_text, load_transformer, scheduler_shift
 
 ONLY_TEXT = 1e6
@@ -184,6 +184,14 @@ class Trainer:
             loss = distill_loss(self.net, self._base, z, noise.to(z), sigma.cuda(), text[:1], text[1:], DTYPE)
             return loss if check else loss * t.distill_weight
 
+    def _path_loss(self, b: dict, noise: torch.Tensor, end: float, blank: bool = False) -> torch.Tensor:
+        """Taban modelin kendi yolunda fark. `blank`: koşulsuz dal; o da tabandaki gibi kalmalı."""
+        n = self.cfg.data.max_tokens
+        cap, ref, empty = encode_text(self.tok, self.enc, [b["caption"][0], b["ref"][0], ""], n)
+        with torch.autocast("cuda", DTYPE):
+            x, sigma = rollout(self.net, self._base, noise.cuda(), [ref], [empty], end, self.shift, DTYPE)
+            return match_loss(self.net, self._base, x, sigma, [empty if blank else cap], [empty if blank else ref], DTYPE)
+
     @torch.no_grad()
     def validate(self) -> dict[str, float]:
         """Aynı örnek, aynı gürültü, aynı σ: ölçümler adımlar arasında karşılaştırılabilir. EMA ağırlıklarıyla."""
@@ -202,8 +210,8 @@ class Trainer:
                 per[b["source"][0]].append(self._loss(b, sigma, eps, check=1).item())
                 if b["mask"][0] is not None:  # yalnız harflerin olduğu yer
                     text.append(self._loss(b, sigma, eps, check=ONLY_TEXT).item())
-                if b["ref"][0]:  # aynı görsel, İngilizce tarif: taban modelin çiziminden ne kadar uzaklaştık
-                    drift.append(self._loss({**b, "caption": b["ref"]}, sigma, eps, check=1).item())
+                if b["ref"][0] and len(drift) < 32:  # İngilizce tarifte taban modelin kendi yolundan ne kadar uzaklaştık
+                    drift.append(self._path_loss({**b, "caption": b["ref"]}, eps, (1.0, 0.85, 0.7, 0.5)[len(drift) % 4]).item())
         finally:
             self.ema.swap()
             self.net.train()
@@ -233,7 +241,12 @@ class Trainer:
                 shift = t.distill_shift if t.distill_shift and src in t.distill else self.shift
                 detail = src in t.detail and torch.rand(()) < t.detail_share
                 sigma = to_sigma(u, t.detail_shift, "logit_normal") if detail else to_sigma(u, shift, t.timestep_sampling)
-                loss = self._loss(b, sigma, torch.randn_like(b["z"])).mean() / t.batch_size
+                noise = torch.randn_like(b["z"])
+                if t.rollout and b["ref"][0] and src not in SYNTHETIC and torch.rand(()) < t.rollout:
+                    loss = t.distill_weight * self._path_loss(b, noise, 0.35 + 0.65 * torch.rand(()).item(), blank=torch.rand(()) < 0.15)
+                else:
+                    loss = self._loss(b, sigma, noise)
+                loss = loss.mean() / t.batch_size
                 loss.backward()
                 total += loss.detach()
             norm = torch.nn.utils.clip_grad_norm_(self.params, t.max_grad_norm)

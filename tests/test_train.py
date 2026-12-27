@@ -13,7 +13,7 @@ from ebruli.config import Config  # noqa: E402
 from ebruli.data.dataset import BucketSampler, LatentDataset, collate, head, pick_caption, pick_pair, reference, text_mask, text_weight  # noqa: E402
 from ebruli.data.latents import latent_path  # noqa: E402
 from ebruli.data.manifest import Record, append  # noqa: E402
-from ebruli.flow import anchored_loss, distill_loss, flow_loss, sample_u, shift_sigma, to_sigma  # noqa: E402
+from ebruli.flow import anchored_loss, distill_loss, flow_loss, match_loss, rollout, sample_u, shift_sigma, to_sigma  # noqa: E402
 
 
 def test_perfect_model_has_zero_loss():
@@ -83,6 +83,38 @@ def test_anchored_loss_learns_only_the_letters_from_the_picture():
         out.copy_(best + 1)
     share = m.mean().item()
     assert loss(x0).item() == pytest.approx(4 / (1 + 3 * share) * share + 8 * (1 - share), rel=1e-4)
+
+
+def test_rollout_follows_the_base_model_like_the_pipeline():
+    """Euler adımları ve CFG diffusers'taki ZImagePipeline ile aynı: pos + s·(pos-neg). LoRA yolu etkilemez."""
+    d = pytest.importorskip("diffusers")
+    base_only, seen = [], []
+
+    def model(x, t, text, return_dict):
+        seen.append(bool(base_only))
+        x = torch.stack(x).squeeze(2)
+        return ([v.unsqueeze(1) for v in (0.3 * x + text[0] + t.view(-1, 1, 1, 1) + (0 if base_only else 9))],)
+
+    @contextmanager
+    def teacher():
+        base_only.append(1)
+        yield
+        base_only.clear()
+
+    noise, pos, neg = torch.randn(1, 4, 8, 8), torch.tensor(0.7), torch.tensor(0.2)
+    s = d.FlowMatchEulerDiscreteScheduler(num_train_timesteps=1000, shift=6.0)
+    s.set_timesteps(sigmas=[1.0, 0.875, 0.75, 0.625], device="cpu")  # u=0,5'e dört adım
+    s.sigmas[-1] = shift_sigma(torch.tensor(0.5), 6.0)
+    x = noise.clone()
+    for i, t in enumerate(s.timesteps):
+        out = [0.3 * x + c + (1 - s.sigmas[i]) for c in (pos, neg)]
+        x = s.step(-(out[0] + 4.0 * (out[0] - out[1])), t, x, return_dict=False)[0]
+    got, sigma = rollout(model, teacher, noise, [pos], [neg], 0.5, 6.0, torch.float32)
+    assert torch.allclose(got, x, atol=1e-5) and sigma.item() == pytest.approx(6 * 0.5 / 3.5)
+    assert len(seen) == 8 and all(seen)
+    same, one = rollout(model, teacher, noise, [pos], [neg], 1.0, 6.0, torch.float32)
+    assert torch.equal(same, noise) and one.item() == 1
+    assert match_loss(model, teacher, got, sigma, [pos], [pos], torch.float32).item() == pytest.approx(81, rel=1e-4)
 
 
 def test_reference_says_the_same_thing():
