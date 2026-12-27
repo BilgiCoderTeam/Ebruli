@@ -24,7 +24,7 @@ from .config import Config
 from .data.dataset import BucketSampler, LatentDataset, collate, text_weight
 from .data.sources import SYNTHETIC
 from .flow import anchored_loss, distill_loss, flow_loss, match_loss, rollout, sample_u, shift_sigma, to_sigma
-from .model import DTYPE, encode_text, load_text, load_transformer, scheduler_shift
+from .model import DTYPE, encode_text, fuse, load_text, load_transformer, scheduler_shift
 
 ONLY_TEXT = 1e6
 
@@ -86,6 +86,8 @@ class Trainer:
         self.shift = t.shift or scheduler_shift(cfg.model)
         self.tok, self.enc = load_text(cfg.model)
         self.net = load_transformer(cfg.model)
+        if t.fuse:
+            fuse(self.net, t.fuse)
         lo = cfg.lora
         self.net.add_adapter(LoraConfig(r=lo.rank, lora_alpha=lo.alpha, lora_dropout=lo.dropout, target_modules=lo.targets, init_lora_weights="gaussian"))
         self.params = [p for p in self.net.parameters() if p.requires_grad]

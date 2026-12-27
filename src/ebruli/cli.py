@@ -18,6 +18,9 @@ def main(argv: list[str] | None = None) -> None:
     s.add_parser("report", help="toplanan verinin özeti")
     s.add_parser("latents", help="görselleri VAE'den geçirip önbelleğe al")
     s.add_parser("train", help="LoRA eğit; varsa son kayıttan sürer")
+    j = s.add_parser("join", help="üst üste eğitilmiş LoRA'ları tek LoRA yap")
+    j.add_argument("parts", nargs="+")
+    j.add_argument("--out", required=True)
     g = s.add_parser("sample", help="görsel üret")
     g.add_argument("prompts", nargs="*")
     g.add_argument("--lora")
@@ -50,6 +53,10 @@ def main(argv: list[str] | None = None) -> None:
         from .data.latents import build
 
         print(f"{build(cfg)} yeni latent")
+    elif a.cmd == "join":
+        from .model import join
+
+        join(a.parts, a.out)
     elif a.cmd == "train":
         from .train import train
 

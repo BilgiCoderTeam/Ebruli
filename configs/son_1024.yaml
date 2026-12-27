@@ -7,6 +7,7 @@ data:
   limits: {pd12m_tr: 9000, text_tr: 1500}
 train:
   output: outputs/son-1024
+  fuse: outputs/foto-768/last        # doğal görünüm taban modele eritilir; bu eğitim yalnız harfi ve kültürü ekler
   init_from: outputs/son-768b/last
   distill: [pd12m_tr]
   distill_weight: 8     # fark küçüldükçe itişi de zayıflıyor (0,0068 → 0,0035); öneri: Antigravity

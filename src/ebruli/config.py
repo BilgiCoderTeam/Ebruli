@@ -31,6 +31,8 @@ class DataCfg:
     weights: dict[str, float] = field(default_factory=dict)  # kaynak → örnekleme ağırlığı
     limits: dict[str, int] = field(default_factory=dict)  # kaynak → en çok kaç görsel (kimlik özetine göre hep aynıları)
     commercial_only: bool = False
+    photos_only: bool = False  # PD12M'den yalnız renkli gerçek fotoğraflar (manifest.NOT_PHOTO)
+    short_side: int = 0  # kısa kenarı bundan küçük görsel eğitime girmez: büyütülünce bulanıklık öğretir
     num_workers: int = 3
 
 
@@ -51,6 +53,7 @@ class TrainCfg:
     steps: int = 20_000
     batch_size: int = 8  # adım başına görsel; GPU'dan tek tek geçer (train.py), belleği artırmaz
     init_from: str = ""  # önceki aşamanın LoRA klasörü (ör. 768 px'ten 1024 px'e geçiş)
+    fuse: str = ""  # taban modele eritilecek LoRA: "taban model" artık budur, distill ve anchor onun görünümünü korur
     lr: float = 1e-4
     warmup: int = 500
     weight_decay: float = 0.01
@@ -101,7 +104,7 @@ class Config:
             raise ValueError("text_boost en az 1, detail_shift ve distill_shift 0'dan büyük olmalı")
         if not 0 <= t.detail_share <= 1 or not 0 <= t.rollout <= 1:
             raise ValueError("detail_share ve rollout 0-1 arasında olmalı")
-        if t.anchor and not t.distill:
+        if t.anchor and not t.distill:  # CFG farkı ~5 kat büyütür: yalnız koşullu dal kayarsa görünüm abartılır
             raise ValueError("anchor için distill kaynağı gerekli: boş istem de taban modele bağlı kalmalı")
         if not 0 <= t.memory_budget <= 1:
             raise ValueError("memory_budget 0-1 arasında olmalı")
