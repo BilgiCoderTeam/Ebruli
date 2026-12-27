@@ -93,6 +93,7 @@ Z-Image T4'te çalışmadığı için kart kapandıktan sonra ne eğitim ne de �
 | 28-29 Aralık | harf sınavı (aynı istemler Türkçe ve İngilizce), konu sınavı, Türkçe anlama açığı; gerekirse kısa bir ek eğitim |
 | 30 Aralık | son ölçüm, model kartının örnek görselleri, ağırlıkların yedeği |
 | 31 Aralık - 1 Ocak | Halil'in onayıyla yayın |
+| Kart kapandıktan sonra | istem genişletici ve deneme sayfası; ikisi de L40S istemez (T4 ve Hugging Face ZeroGPU) |
 
 ## Aşamalar
 

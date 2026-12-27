@@ -6,8 +6,19 @@ Türkçe istemlerden görsel üreten bir model. [Z-Image](https://huggingface.co
 
 Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilmek, görselin içine `ı ğ ş İ` harflerini doğru yazmak.
 
-> **Durum (27 Aralık 2026):** Geliştirme sürüyor, model henüz yayınlanmadı. İki eğitim aşaması da bitti, harf sınavı sürüyor.
-> Kültür konularında ilerleme var. **Türkçe harfler henüz çözülmedi**; aşağıda örnekleriyle yazıyor.
+**Anlık durum (27 Aralık 2026, 12:00).** Model henüz yayınlanmadı. İki deneme aşaması bitti, son eğitim bugün başlıyor.
+Eğitimde hiç görmediği Türkçe yazıları harfi harfine doğru yazma oranı %4'ten **%39**'a çıktı; harfler henüz çözülmüş sayılmaz.
+
+| İş | Durum | Biter (TR) |
+|---|---|---|
+| 2. aşama modelinin harf sınavı (L40S) | 900 görselin 833'ü çizildi | 27 Aralık ~13:00 |
+| 10.000 yeni yazı sahnesi (2 × T4) | 4.433'ü hazır | 27 Aralık ~14:30 |
+| Tariflerin İngilizcesi (T4) | yazılı görseller bitti, kültür görselleri sürüyor | 27 Aralık ~14:30 |
+| **Son eğitim, 1. kısım** (768 px, 48 bin görsel) | verisi hazırlanıyor, ~13:00'te kendiliğinden başlar | 27 Aralık ~21:30 |
+| **Son eğitim, 2. kısım** (1024 px, 36 bin görsel) | sırada | 28 Aralık ~11:00 |
+| Yeni modelin sınavı; gerekirse kısa ek eğitim | sırada | 28-29 Aralık |
+| Model kartı, örnek görseller, yedek | sırada | 30 Aralık |
+| Hugging Face'te yayın | Halil'in onayıyla | 31 Aralık - 1 Ocak |
 
 ![Solda eğitilmemiş Z-Image, sağda Ebruli](docs/img/karsilastirma.webp)
 
@@ -23,8 +34,9 @@ Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilm
 | Taban model | Z-Image, 6,15 milyar parametreli tek akışlı difüzyon transformer'ı |
 | Yöntem | LoRA: r=64, 158,8 M eğitilen parametre (modelin %2,6'sı) |
 | 1. aşama | 768 px, 4.500 adım, 36 bin görsel, L40S'te ~6 saat. **Bitti** |
-| 2. aşama | 1024 px, 4.000 adım, 23 bin görsel. **Bitti** |
-| Kendi ürettiğimiz veri | 3.998 Blender sahnesi, sınırsız düz yazı görseli, 5.822 kültür görseline Türkçe açıklama |
+| 2. aşama | 1024 px, 4.000 adım, 32 bin görsel. **Bitti** |
+| Son eğitim | sıfırdan, yalnız açık lisanslı ve kendi görsellerimiz: 768 px 6.000 adım, ardından 1024 px 4.500 adım, ~20 saat. **27 Aralık'ta başlıyor** |
+| Kendi ürettiğimiz veri | 3.998 Blender sahnesi (son eğitimde ~14 bin), sınırsız düz yazı görseli, 5.822 kültür görseline Türkçe açıklama |
 | Yardımcı modeller | istem genişletici (Bilge-9B üzerine), Türkçe harf okuyucu (PaddleOCR-VL üzerine, insanla %91,7 uyum) |
 | Donanım | 1 × L40S 48 GB, 3 × T4 16 GB |
 
@@ -215,11 +227,22 @@ Doğrulama kaybı, düşük olan iyi. İki aşama birbiriyle karşılaştırıla
 
 - **Düzelen:** İznik tabağı artık mavi-kırmızı, cezve gerçekten cezve, tabelalardaki uydurma alt yazılar kayboldu.
 - **Düzelmeyen:** `ı / i` ayrımı, uzun ve az görülen kelimeler, ebru, semazen.
-- **Henüz belirsiz:** ikinci aşama, 1.000. adımda harfleri gözle görülür biçimde düzeltmedi. Beş örnek karar için az; asıl ölçüm aşağıda.
+- Beş örnek karar için az; asıl ölçüm aşağıdaki sınav.
 
-**Harf sınavı** ([`eval_text.py`](src/ebruli/eval_text.py)): taban, 1. aşama ve 2. aşama için 300'er görsel üretilecek. 210 istem
+**Harf sınavı** ([`eval_text.py`](src/ebruli/eval_text.py)): taban, 1. aşama ve 2. aşama için 300'er görsel üretiliyor. 210 istem
 [Dotting Test](https://huggingface.co/datasets/fge-auto/dotting-test)'ten, 90'ı eğitimde hiç geçmeyen kendi yazılarımızdan. Dotting'deki birkaç kelime eğitim verimizde geçtiği için asıl gösterge kendi listemiz. Tam doğruluk, harf doğruluğu ve `ı i ğ ş ç ö ü` ayrı sayılacak.
-2. aşama bitince kendiliğinden başlıyor; sonuç buraya yazılacak.
+
+| 5 bölümün 4'ü, model başına 240 görsel | Taban | 1. aşama | 2. aşama |
+|---|---|---|---|
+| Harfi harfine doğru | 26 (%11) | 62 (%26) | **79 (%33)** |
+| Kendi listemiz, eğitimde hiç geçmeyen yazılar (72) | 3 (%4) | 19 (%26) | **28 (%39)** |
+| Dotting Test (168) | 23 (%14) | 43 (%26) | **51 (%30)** |
+| Doğru harf | %83,7 | %88,1 | **%90,4** |
+| `ı` doğru | %45 | %63 | **%73** |
+
+Tabana göre açık ilerleme var, ama üç yazıdan ikisinde hâlâ en az bir harf yanlış; en sık hata `ı` yerine `i`.
+Bu modelin eğitim verisinde sonradan bulduğumuz bir hata vardı: yazılı görsellerin yarıya yakınında tariflerden birinin tırnağı silinmişti.
+Son eğitim onarılmış veriyle yapılıyor ([DEVLOG](DEVLOG.md)).
 
 ## Öğrendiklerimiz
 
@@ -290,10 +313,12 @@ ebruli sample --lora outputs/lora-768/best --compare   # solda taban model, sağ
 - [x] Kültür görsellerine Türkçe açıklama, yazı sahneleri, istem genişletici
 - [x] 2. aşama: 1024 px
 - [x] Harf okuyucu
-- [ ] Harf sınavı
-- [ ] Harfler yeterli değilse sırayla: çok daha fazla yazı verisi, daha büyük LoRA (r=128), tam ince ayar
-- [ ] İstem genişleticiyi görsel üretimine bağlama
-- [ ] Yayın sürümü ve model kartı
+- [x] Harf sınavı (5 bölümün 4'ü okundu)
+- [ ] Son eğitim: temiz lisans, 3 kat yazılı görsel, Türkçe tarifi taban modelin İngilizce cevabına yaklaştırma (27-28 Aralık)
+- [ ] Yeni modelin sınavı, Türkçe ve İngilizce tarifle (28-29 Aralık)
+- [ ] İstem genişletici İngilizce tarif yazsın ve görsel üretimine bağlansın
+- [ ] Model kartı ve yayın (31 Aralık - 1 Ocak, onayla)
+- [ ] Tarayıcıdan deneme sayfası
 
 ## Lisans ve atıf
 

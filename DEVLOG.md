@@ -2,6 +2,34 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 27 Aralık 2026, 12:00 · Anlık durum
+
+| İş | Durum | Biter (TR) |
+|---|---|---|
+| 2. aşama modelinin harf sınavı (L40S) | 900 görselin 833'ü çizildi | 27 Aralık ~13:00 |
+| 10.000 yeni yazı sahnesi (2 × T4) | 4.433'ü hazır | 27 Aralık ~14:30 |
+| Tariflerin İngilizcesi (T4) | yazılı görseller bitti, kültür görselleri sürüyor | 27 Aralık ~14:30 |
+| **Son eğitim, 1. kısım** (768 px, 48 bin görsel) | verisi hazırlanıyor, ~13:00'te kendiliğinden başlar | 27 Aralık ~21:30 |
+| **Son eğitim, 2. kısım** (1024 px, 36 bin görsel) | sırada | 28 Aralık ~11:00 |
+| Yeni modelin sınavı; gerekirse kısa ek eğitim | sırada | 28-29 Aralık |
+| Model kartı, örnek görseller, yedek | sırada | 30 Aralık |
+| Hugging Face'te yayın | Halil'in onayıyla | 31 Aralık - 1 Ocak |
+
+**Harf sınavı, ara sonuç** (2. aşama modeli; bozuk tırnaklı veriyle eğitilmişti, bir alttaki kayıt):
+
+| 5 bölümün 4'ü, model başına 240 görsel | Taban | 1. aşama | 2. aşama |
+|---|---|---|---|
+| Harfi harfine doğru | 26 (%11) | 62 (%26) | **79 (%33)** |
+| Kendi listemiz, eğitimde hiç geçmeyen yazılar (72) | 3 (%4) | 19 (%26) | **28 (%39)** |
+| Dotting Test (168) | 23 (%14) | 43 (%26) | **51 (%30)** |
+| Doğru harf | %83,7 | %88,1 | **%90,4** |
+| `ı` doğru | %45 | %63 | **%73** |
+
+- İlk iki bölümde 2. aşamanın katkısı sınırlı görünüyordu; 240 görselde fark netleşti: tam doğru yazı 62 → 79.
+- Son eğitim başlayınca kendi kendine yürür: 768 px bitince 12 istemlik ara görseller (taban, 2. aşama, yeni) üretilir, sonra 1024 px'e geçer.
+- Büyük kart kapanınca kendi makinelerimizde görsel üretemeyiz. Deneme sayfası için Hugging Face ZeroGPU uygun:
+  30 günden eski ücretsiz hesap 2 sayfa açabiliyor, sayfa başına 48 GB'lık kart payı var ([belge](https://huggingface.co/docs/hub/spaces-zerogpu)). Yayınla birlikte, onayla.
+
 ## 27 Aralık 2026 · Son eğitimden önce: bir veri hatası, iki ölçüm
 
 **Veri hatası (bizim).** Halil eğitim kodunu Antigravity'ye denetletti; iddialar gerçek veride sayıldı.
