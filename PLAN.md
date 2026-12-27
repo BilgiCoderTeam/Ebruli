@@ -82,6 +82,18 @@ Lisans sütunu veri kartından alındı. **Kart lisansı görselin haklarını h
 | Melez, 1. aşama eğitimden **sonra** kurulacak | Eğitim GPU'nun ~41 GB'ını kullanıyor; ikisi birlikte ne belleğe ne diske sığıyor |
 | `itu_short` kullanılmıyor | Görseldeki yazıyı çevirmiş ("FAITH" → "İNANÇ"), telifli film kareleri var |
 
+## Takvim: büyük kart en geç 2 Ocak'ta kapanıyor
+
+Z-Image T4'te çalışmadığı için kart kapandıktan sonra ne eğitim ne de örnek görsel üretilebilir. Kart isteyen her iş önce biter.
+
+| Gün | İş |
+|---|---|
+| 27 Aralık | harf sınavının tamamı; Türkçe / İngilizce tarif karşılaştırması; T4'lerde ek yazı sahneleri; asıl eğitimin verisi |
+| 27-28 Aralık | **asıl eğitim**, yalnız serbest lisanslı görsellerle (`commercial_only: true`, `itu_long` yok), yazı payı yüksek: 768 px, ardından 1024 px |
+| 29 Aralık | harf sınavı ve konu sınavı; gerekirse kısa bir ek eğitim |
+| 30 Aralık | son ölçüm, model kartının örnek görselleri, ağırlıkların yedeği |
+| 31 Aralık - 1 Ocak | Halil'in onayıyla yayın |
+
 ## Aşamalar
 
 - [x] Altyapı, testler, L40S'te uçtan uca deneme
