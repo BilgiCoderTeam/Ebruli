@@ -25,7 +25,12 @@ def main(argv: list[str] | None = None) -> None:
     g.add_argument("--steps", type=int, default=30)
     g.add_argument("--size", type=int, default=1024)
     g.add_argument("--compare", action="store_true", help="solda taban model, sağda LoRA")
+    g.add_argument("--zengin", metavar="LORA", help="istem yardımcısı: kısa Türkçe istemi ayrıntılı İngilizce tarife çevirir")
+    g.add_argument("--dene", type=int, default=1, help="yazılı istemde en çok kaç kez çizilsin; yazısı doğru çıkan ilk görsel seçilir")
+    g.add_argument("--okuyucu", nargs="+", metavar="LORA", help="--dene için harf okuyucusu")
     a = p.parse_args(argv)
+    if a.cmd == "sample" and a.dene > 1 and not a.okuyucu:
+        p.error("--dene için --okuyucu gerekli: yazının doğru olduğu ancak okunarak anlaşılır")
 
     os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")  # değişen boylarda bellek parçalanmasın
     from .config import load
@@ -57,7 +62,8 @@ def main(argv: list[str] | None = None) -> None:
     else:
         from .sample import PROMPTS, generate
 
-        for path in generate(cfg, a.lora, a.prompts or PROMPTS, a.out, steps=a.steps, size=a.size, compare=a.compare):
+        for path in generate(cfg, a.lora, a.prompts or PROMPTS, a.out, steps=a.steps, size=a.size, compare=a.compare,
+                             tries=a.dene, readers=a.okuyucu, helper=a.zengin):
             print(path)
 
 
