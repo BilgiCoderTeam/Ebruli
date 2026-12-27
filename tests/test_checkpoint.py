@@ -1,0 +1,110 @@
+"""Eğitim kaydı: yarım kayıt yok, dolu disk ve bozuk kayıt eğitimi düşürmez, işaret gelince kaydedip çıkar."""
+
+import json
+import math
+import os
+import signal
+import subprocess
+import sys
+from collections import namedtuple
+
+import pytest
+
+torch = pytest.importorskip("torch")
+pytest.importorskip("diffusers")
+pytest.importorskip("peft")
+
+from ebruli import train  # noqa: E402
+from ebruli.config import Config  # noqa: E402
+from test_model import tiny, with_lora  # noqa: E402
+
+
+@pytest.fixture
+def tr(tmp_path):
+    t = train.Trainer.__new__(train.Trainer)
+    t.cfg, t.out, t.net = Config(), tmp_path, with_lora(tiny(), 1)
+    t.cfg.train.keep_checkpoints = 2
+    t.params = [p for p in t.net.parameters() if p.requires_grad]
+    t.opt, t.ema = torch.optim.AdamW(t.params, lr=1e-2), train.Ema(t.params, 0.9)
+    t.step, t.best, t.bad, t.stop = 0, math.inf, 0, ""
+    return t
+
+
+def go(t, step: int) -> list:
+    for p in t.params:
+        p.grad = torch.ones_like(p)
+    t.opt.step()
+    t.ema.update()
+    t.step = step
+    assert t._save(f"step-{step}")
+    return [p.detach().clone() for p in t.params]
+
+
+def warnings(t) -> str:
+    return " ".join(json.loads(x).get("uyari", "") for x in (t.out / "log.jsonl").read_text(encoding="utf-8").splitlines())
+
+
+def test_resume_skips_a_broken_checkpoint(tr):
+    go(tr, 10)
+    good, last = go(tr, 20), go(tr, 30)
+    assert [d.name for d in tr._steps()] == ["step-20", "step-30"]
+    tr.step = 0
+    tr.resume()
+    assert tr.step == 30 and all(torch.equal(a, b) for a, b in zip(tr.params, last, strict=True))
+    f = tr.out / "step-30" / "state.pt"
+    f.write_bytes(f.read_bytes()[:5000])  # yarım kalmış dosya
+    tr.resume()
+    assert tr.step == 20 and all(torch.equal(a, b) for a, b in zip(tr.params, good, strict=True)) and "step-30 açılamadı" in warnings(tr)
+
+
+def test_full_disk_and_nan_do_not_kill_training_or_the_last_good_save(tr, monkeypatch):
+    go(tr, 10)
+    usage = namedtuple("usage", "total used free")
+    with monkeypatch.context() as m:
+        m.setattr(train.shutil, "disk_usage", lambda _: usage(1, 1, 1000))
+        assert tr._save("step-20") is None and tr._save("best") is None
+        with pytest.raises(OSError):
+            tr._save("last")  # son model kaydedilemiyorsa sessiz kalma
+    assert "boş yer" in warnings(tr) and not list(tr.out.glob(".*.tmp"))
+    go(tr, 30)
+    with torch.no_grad():
+        tr.params[0][0, 0] = math.nan
+    assert tr._save("step-40") is None
+    with pytest.raises(RuntimeError, match="bozuk sayı"):
+        tr._save("last")
+    assert [d.name for d in tr._steps()] == ["step-30"] and "bozuk sayı" in warnings(tr)
+
+
+def test_full_disk_drops_old_steps_for_the_final_model(tr, monkeypatch):
+    go(tr, 10)
+    usage = namedtuple("usage", "total used free")
+    monkeypatch.setattr(train.shutil, "disk_usage", lambda _: usage(1, 1, 1000 if tr._steps() else 10**12))
+    assert tr._save("last").name == "last" and not tr._steps()
+
+
+def test_data_workers_survive_a_shutdown_signal():
+    """Makine kapanırken işaret bütün süreçlere gider; yardımcılar ölürse DataLoader ana süreci hatayla düşürür."""
+    code = """
+import os, signal
+from torch.utils.data import DataLoader
+from ebruli.train import deaf, reap
+it = iter(DataLoader(range(64), batch_size=1, num_workers=2, worker_init_fn=deaf, persistent_workers=True))
+got = [next(it).item() for _ in range(4)]
+for w in it._workers:
+    os.kill(w.pid, signal.SIGTERM)
+got += [next(it).item() for _ in range(20)]
+print(got == list(range(24)) and all(w.is_alive() for w in it._workers), flush=True)
+reap()  # olmazsa çıkışta takılır
+"""
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
+    assert r.stdout.strip() == "True", r.stderr[-800:]
+
+
+def test_signal_asks_for_a_save(tr):
+    old = signal.getsignal(signal.SIGTERM)
+    try:
+        signal.signal(signal.SIGTERM, tr._on_signal)
+        os.kill(os.getpid(), signal.SIGTERM)
+        assert tr.stop == "SIGTERM" and signal.getsignal(signal.SIGTERM) == signal.SIG_DFL
+    finally:
+        signal.signal(signal.SIGTERM, old)

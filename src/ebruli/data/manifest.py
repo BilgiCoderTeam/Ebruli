@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from collections.abc import Iterable, Iterator
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -45,12 +46,22 @@ def read(path: str | Path) -> Iterator[Record]:
                 yield Record(**json.loads(line))
 
 
+# PD12M'nin yarısından çoğu fotoğraf değil: 10.000 görselin 2.722'si siyah-beyaz, 2.302'sinde yazı var, 1.600'ü çizim ya da tablo
+NOT_PHOTO = re.compile(
+    r"\b(black[- ]and[- ]white|monochrome|gr[ae]yscale|sepia|vintage|old photo\w*|drawings?|paintings?|painted|sketch\w*|engravings?|etchings?|illustrat\w+|"
+    r"lithographs?|woodcuts?|cartoons?|collages?|maps?|manuscripts?|documents?|books?|pages?|postcards?|stamps?|posters?|logos?|diagrams?|texts?|written|"
+    r"prints?|graphics?|artworks?|render\w*|newspapers?|magazines?|certificates?|advert\w*|coins?|watermarks?|screenshots?)\b", re.I)
+
+
 def select(data) -> list[Record]:
     """Eğitime girecek kayıtlar: ağırlığı 0 olan, lisansı uymayan ve sınırı aşanlar dışarıda. `data`: Config.data.
 
     Latent hazırlığı da bunu kullanır: 1024 px'te kullanılmayacak görsele GPU saati ve disk harcanmasın.
     """
     rows = [r for r in read(data.manifest) if data.weights.get(r.source, 1.0) > 0 and (r.commercial or not data.commercial_only)]
+    if data.photos_only:
+        rows = [r for r in rows if r.source != "pd12m_tr" or not any(NOT_PHOTO.search(t) for t in r.en)]
+    rows = [r for r in rows if min(r.width, r.height) >= data.short_side]
     if not data.limits:
         return rows
     by: dict[str, list[Record]] = {}

@@ -1,0 +1,34 @@
+[
+ {
+  "ad": "cay1-42",
+  "istem": "İnce belli bardakta demli bir çay, arkada Boğaz manzarası, gün batımı",
+  "lora": "outputs/foto-768/last",
+  "tohum": 42
+ },
+ {
+  "ad": "cay2-42",
+  "istem": "İnce belli bardakta çay, arkada İstanbul manzarası, vapur ve cami, gün batımı",
+  "lora": "outputs/foto-768/last",
+  "tohum": 42
+ },
+ {
+  "ad": "kapadokya",
+  "istem": "Kapadokya'da peribacalarının üzerinde uçan rengârenk sıcak hava balonları, sabah ışığı",
+  "lora": "outputs/foto-768/last"
+ },
+ {
+  "ad": "tabela-harf",
+  "lora": "outputs/foto-768/last+outputs/son-768b/last",
+  "istem": "A weathered wooden shop sign hanging on a stone wall in an old Turkish street, with the words \"Işıklı Köşk\" painted in cream letters, warm evening light, realistic photograph."
+ },
+ {
+  "ad": "pasta-harf",
+  "istem": "A round birthday cake on a wooden table in a cozy home, with \"İyi ki doğdun Çağla\" written in white icing on top, candles, warm evening light, realistic photograph, front view.",
+  "lora": "outputs/foto-768/last+outputs/son-768b/last"
+ },
+ {
+  "ad": "neon-harf",
+  "istem": "Vitrin camında \"Açığız\" yazan kırmızı neon tabela, gece, yağmurdan ıslanmış sokak.",
+  "lora": "outputs/foto-768/last+outputs/son-768b/last"
+ }
+]

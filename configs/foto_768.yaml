@@ -1,0 +1,19 @@
+# Doğal görünüm: yalnız gerçek, renkli, serbest lisanslı fotoğraflar. 1. aşamanın tarifi, yazı görselleri ve SA-1B olmadan.
+# Halil 27 Aralık'ta karşılaştırdı: Z-Image'ın uzun tarifle çizdiği "yapay zekâ işi" duruyor, 1. aşamanın görünümü (tanıtım filmi) isteniyor.
+data:
+  resolution: 768
+  commercial_only: true
+  photos_only: true
+  short_side: 768
+  english_prob: 0.4     # İngilizce tarif de aynı doğallıkta çizilsin
+  weights: {pd12m_tr: 0.66, commons: 0.15, commons_ara: 0.15, ebru: 0.04, text_tr: 0.0, yazi_sahne: 0.0, itu_long: 0.0, itu_short: 0.0}
+train:
+  output: outputs/foto-768
+  steps: 2000           # 1. aşamada 2.000. adımda doğal görünüm oturmuştu
+  batch_size: 8
+  lr: 1.0e-4
+  warmup: 300
+  memory_budget: 1.0
+  save_every: 250       # ~20 dakika
+  keep_checkpoints: 1
+  patience: 1000

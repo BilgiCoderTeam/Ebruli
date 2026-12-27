@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import torch
 
 from .config import ModelCfg
@@ -32,6 +34,27 @@ def load_transformer(m: ModelCfg, device: str = "cuda"):
 
     t = ZImageTransformer2DModel.from_pretrained(m.id, revision=m.revision, subfolder="transformer", torch_dtype=DTYPE)
     return t.to(device).requires_grad_(False)
+
+
+LORA = "pytorch_lora_weights.safetensors"
+
+
+def fuse(net, path: str) -> None:
+    """LoRA'yı ağırlıklara eritir. Sonradan eklenen LoRA kapatılınca geriye bu model kalır."""
+    net.load_lora_adapter(path, weight_name=LORA)
+    net.fuse_lora(safe_fusing=True)
+    net.unload_lora()
+
+
+def join(parts: list[str], out: str) -> None:
+    """Üst üste eğitilmiş LoRA'ları tek dosyada toplar: rank'lar eklenir, sonuç matematikçe aynıdır (hepsinde alpha = rank)."""
+    from safetensors.torch import load_file, save_file
+
+    sds = [load_file(Path(p) / LORA) for p in parts]
+    if any(k.endswith("alpha") for sd in sds for k in sd) or len({frozenset(sd) for sd in sds}) != 1:
+        raise ValueError("LoRA'lar aynı katmanlarda ve alpha = rank olmalı")
+    Path(out).mkdir(parents=True, exist_ok=True)
+    save_file({k: torch.cat([sd[k] for sd in sds], dim=0 if ".lora_A." in k else 1).contiguous() for k in sds[0]}, Path(out) / LORA)
 
 
 def scheduler_shift(m: ModelCfg) -> float:
