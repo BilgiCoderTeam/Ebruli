@@ -11,7 +11,7 @@ Bir önceki kayıttaki "model tek harfi görmüyor" sonucu **abartılıydı**: f
 | ipuçlu, toplam **%81** | %86 | %71 | %86 | %75 | %75 | %92 | **%100** | %58 |
 
 - Yazının yeri belli olduktan sonra (σ 0,85-0,92) model doğru harfi zaten biliyor. Yanlış, daha önce, kelimeyi yerleştirirken oluyor: harf sayısı tutmuyor, kelime iki kez geliyor ("Keskin Börekçisi" altında bir daha).
-- Harf çiftleri iki turda (toplam ~260 adım) oranı yükseltmedi (%75 → %75; hata farkı 0,342 → 0,358). Zaten bilinen şeyi pekiştiriyordu; 874. adımda durduruldu, ağırlık yedekte.
+- Harf çiftleri iki turda (toplam ~260 adım) oranı yükseltmedi (%75 → %75; hata farkı 0,342 → 0,358). Zaten bilinen şeyi pekiştiriyordu; 861. adımda durduruldu, ağırlık yedekte.
 
 **Yeni yol: tercih eğitimi** (Diffusion-DPO; `data/tercih.py`, `train._prefer_step`). Model aynı istemle birkaç kez çizer, iki okuyucu okur; doğru yazılı görsel yanlış yazılıya tercih ettirilir. Böylece hata, modelin kendi çizim yolunda düzeltilir.
 İstemler 16 ayrı kalıpta (tabela, neon, kitap, tişört, pasta, taş...), sınavdaki yazılar yok. Veri toplama 09.43'te başladı.
