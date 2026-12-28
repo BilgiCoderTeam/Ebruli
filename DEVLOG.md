@@ -2,6 +2,21 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 28 Aralık 2026, 10:20 · Bu sabahki eğitim çizime yaradı: %55 → %69
+
+Dün geceki model (son_1024) ile bu sabahki (son_1024b, 861. adım) aynı 64 istem ve tohumla çizdi: 16 kalıp, ipuçlu, 1024 px, 20 adım; yazılar eğitimdekilerin benzeri ama aynısı değil.
+
+| | Harfi harfine doğru | İngilizce istem (41) | Türkçe istem (23) |
+|---|---|---|---|
+| Dün geceki | 35/64 (%55) | %54 | %57 |
+| **Bu sabahki** | **44/64 (%69)** | **%78** | %52 |
+
+- 15 yazı düzeldi, 6 yazı bozuldu (işaret sınaması p = 0,08): güçlü bir işaret, kesin değil. Asıl karar, görülmemiş yazılarda T4'lerdeki 45'lik sınavda.
+- Bir önceki kayıtta harf çiftleri için "oranı yükseltmedi" yazmıştım. Ayırt etme oranı gerçekten kıpırdamadı ama çizim iyileşti; kazancın harflerin tek tek söylenmesinden mi, gürültünün ilk adımlara toplanmasından mı, çiftlerden mi geldiği **bilinmiyor**.
+- Kalan 20 yanlışın 6'sı tekrar ya da uydurma ek yazı, 14'ü harf hatası.
+
+Tercih verisi bu sabahki modelle toplanıyor.
+
 ## 28 Aralık 2026, 09:55 · Düzeltme: model harfi görüyor, hata yerleşimde. Sıra modelin kendi çizimlerinden öğrenmesinde
 
 Bir önceki kayıttaki "model tek harfi görmüyor" sonucu **abartılıydı**: fark bütün yazının ortalamasında ölçülüyordu, oysa "ı" ile "i"nin ayrıldığı yer yazının %1-5'i. Yalnız ayrılan yerde ve temiz görsellerde yeniden ölçüldü (48 çift, harf çiftleriyle eğitilmemiş son model):
