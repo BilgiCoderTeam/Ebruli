@@ -79,9 +79,24 @@ def anchored_loss(transformer, teacher, x0: torch.Tensor, noise: torch.Tensor, s
     """
     with torch.no_grad(), teacher():
         base = velocity(transformer, x0, noise, sigma, ref, dtype)
-    v, m = velocity(transformer, x0, noise, sigma, text, dtype), mask.to(x0).float().unsqueeze(1)
+    return anchored(velocity(transformer, x0, noise, sigma, text, dtype), (noise - x0).float(), base, mask, boost, keep)
+
+
+def anchored(v: torch.Tensor, goal: torch.Tensor, base: torch.Tensor, mask: torch.Tensor, boost: float, keep: float) -> torch.Tensor:
+    m = mask.to(v).unsqueeze(1)
     w = boost / (1 + (boost - 1) * m.mean(dim=(1, 2, 3), keepdim=True))
-    return (w * m * (v - (noise - x0).float()).square() + keep * (m == 0) * (v - base).square()).mean(dim=(1, 2, 3))
+    return (w * m * (v - goal).square() + keep * (m == 0) * (v - base).square()).mean(dim=(1, 2, 3))
+
+
+def text_error(v: torch.Tensor, goal: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+    """Yalnız yazının olduğu yerdeki ortalama kare hata, örnek başına."""
+    m = (mask.to(v) == 1).float().unsqueeze(1)
+    return ((v - goal).square() * m).sum(dim=(1, 2, 3)) / (m.sum(dim=(1, 2, 3)) * v.shape[1]).clamp(min=1)
+
+
+def pull(gap: torch.Tensor, tau: float) -> torch.Tensor:
+    """softplus(−fark/τ)·τ'nun türevi: model iki tarifi ne kadar karıştırıyorsa o kadar büyük (0-1)."""
+    return torch.sigmoid(-gap / tau)
 
 
 def distill_loss(transformer, teacher, x0: torch.Tensor, noise: torch.Tensor, sigma: torch.Tensor,

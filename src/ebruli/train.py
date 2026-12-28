@@ -27,8 +27,8 @@ from torch.utils.data import DataLoader
 from .config import Config
 from .data.dataset import BucketSampler, LatentDataset, collate, text_weight
 from .data.sources import SYNTHETIC
-from .flow import anchored_loss, distill_loss, flow_loss, match_loss, rollout, sample_u, shift_sigma, to_sigma
-from .model import DTYPE, encode_text, fuse, load_text, load_transformer, scheduler_shift
+from .flow import anchored, anchored_loss, distill_loss, flow_loss, match_loss, pull, rollout, sample_u, shift_sigma, text_error, to_sigma, velocity
+from .model import DTYPE, encode_image, encode_text, fuse, load_text, load_transformer, load_vae, scheduler_shift
 from .ortak import Peer
 
 ONLY_TEXT = 1e6
@@ -105,6 +105,7 @@ class Trainer:
         self.train_ds, self.val_ds = LatentDataset(cfg, "train"), LatentDataset(cfg, "val")
         self.shift = t.shift or scheduler_shift(cfg.model)
         self.tok, self.enc = load_text(cfg.model)
+        self.vae = load_vae(cfg.model) if cfg.data.harf else None
         self.net = load_transformer(cfg.model)
         if t.fuse:
             fuse(self.net, t.fuse)
@@ -249,6 +250,39 @@ class Trainer:
             loss = distill_loss(self.net, self._base, z, noise.to(z), sigma.cuda(), text[:1], text[1:], DTYPE)
             return loss if check else loss * t.distill_weight
 
+    def _latent(self, b: dict) -> dict:
+        """Harf çifti piksel olarak gelir."""
+        return {**b, "z": encode_image(self.vae, b["z"]).float()} if b["z"].shape[1] == 3 else b
+
+    def _gap(self, b: dict, sigma: torch.Tensor, noise: torch.Tensor) -> tuple:
+        """Doğru ve tek harfi yanlış tarifin yazı bölgesindeki hatası; eğimsiz. Dönen: metinler, x0, gürültü, σ, maske, hedef, yanlışın hatası."""
+        n, m, z, eps = self.cfg.data.max_tokens, b["mask"][0], b["z"].cuda(), noise.cuda()
+        if sigma.item() < self.cfg.train.text_ring:
+            m = (m == 1).float()
+        text = encode_text(self.tok, self.enc, [b["caption"][0], b["neg"][0], b["ref"][0]], n)
+        m, goal, s = m[None].cuda(), (eps - z).float(), sigma.cuda()
+        with torch.no_grad(), torch.autocast("cuda", DTYPE):
+            wrong = text_error(velocity(self.net, z, eps, s, text[1:2], DTYPE), goal, m)
+        return text, z, eps, s, m, goal, wrong
+
+    def _pair_step(self, b: dict, sigma: torch.Tensor, noise: torch.Tensor, n: int) -> torch.Tensor:
+        """Harf çifti: görseldekini söyleyen tarif yaklaşır, tek harfi farklı olan uzaklaşır. Geri yayılım iki parçada: bellekte hep tek geçiş durur."""
+        t = self.cfg.train
+        text, z, eps, s, m, goal, wrong = self._gap(b, sigma, noise)
+        with torch.autocast("cuda", DTYPE):
+            with torch.no_grad(), self._base():
+                base = velocity(self.net, z, eps, s, text[2:], DTYPE)
+            v = velocity(self.net, z, eps, s, text[:1], DTYPE)
+        right = text_error(v, goal, m)
+        c = t.push * pull((wrong - right).detach(), t.push_tau)
+        loss = anchored(v, goal, base, m, t.text_boost, t.distill_weight) + c * right
+        (loss.mean() / n).backward()
+        if c.item() > 0.03 * t.push:  # zaten ayırt ediyorsa ikinci geçişe gerek yok
+            with torch.autocast("cuda", DTYPE):
+                w = velocity(self.net, z, eps, s, text[1:2], DTYPE)
+            (-(c * text_error(w, goal, m)).mean() / n).backward()
+        return loss.detach().mean() / n
+
     def _path_loss(self, b: dict, noise: torch.Tensor, end: float, blank: bool = False) -> torch.Tensor:
         """Taban modelin kendi yolunda fark. `blank`: koşulsuz dal; o da tabandaki gibi kalmalı."""
         n = self.cfg.data.max_tokens
@@ -306,12 +340,15 @@ class Trainer:
                 g["lr"] = t.lr * lr_at(at, t.steps, t.warmup) * (min(1.0, (self.step - fresh + 1) / 30) if self.peer else 1.0)
             total = 0.0
             for u in sample_u(t.batch_size).split(1):
-                b = next(loader)
+                b = self._latent(next(loader))
                 src = b["source"][0]
                 shift = t.distill_shift if t.distill_shift and src in t.distill else self.shift
-                detail = src in t.detail and torch.rand(()) < t.detail_share
+                detail = (src in t.detail or src == "harf") and torch.rand(()) < t.detail_share
                 sigma = to_sigma(u, t.detail_shift, "logit_normal") if detail else to_sigma(u, shift, t.timestep_sampling)
                 noise = torch.randn_like(b["z"])
+                if b["neg"][0]:
+                    total += self._pair_step(b, sigma, noise, t.batch_size)
+                    continue
                 if t.rollout and b["ref"][0] and src not in SYNTHETIC and torch.rand(()) < t.rollout:
                     loss = t.distill_weight * self._path_loss(b, noise, 0.35 + 0.65 * torch.rand(()).item(), blank=torch.rand(()) < 0.15)
                 else:

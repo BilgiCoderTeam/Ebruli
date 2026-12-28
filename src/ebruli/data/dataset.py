@@ -6,6 +6,7 @@ import json
 import random
 from collections import defaultdict
 from collections.abc import Iterator
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -101,6 +102,9 @@ class LatentDataset(Dataset):
         self.boxes = {}
         if cfg.train.text_boost > 1 or cfg.train.anchor:
             self.boxes = {b["id"]: b["kutu"] for b in map(json.loads, open(cfg.data.boxes, encoding="utf-8")) if b.get("kutu")}
+        self.textures = sorted(map(str, Path(cfg.data.textures).glob("*_diff.jpg"))) if cfg.data.harf else []
+        if cfg.data.harf and not self.textures:
+            raise RuntimeError(f"harf çiftleri için doku yok: {cfg.data.textures}")
         opts = buckets(cfg.data.resolution)
         self.bucket = [nearest(r.width, r.height, opts) for r in self.rows]
 
@@ -110,6 +114,8 @@ class LatentDataset(Dataset):
     def __getitem__(self, key: tuple[int, int]) -> dict:
         i, seed = key
         r, d = self.rows[i], self.cfg.data
+        if d.harf and self.split == "train" and random.Random(f"harf-{seed}").random() < d.harf:
+            return self.letter_pair(random.Random(seed))
         z = load_file(latent_path(self.cfg, r.id))["z"].float()
         val, rng, t = self.split == "val", random.Random(seed), self.cfg.train
         if r.source in t.distill and r.en:
@@ -123,6 +129,20 @@ class LatentDataset(Dataset):
         if r.source in SYNTHETIC and (val or rng.random() < d.spell) and d.spell:
             cap = spell(cap)  # öğretmenin tarifi eksiz kalır: görselin gerisi değişmesin
         return {"z": z, "caption": cap, "ref": ref, "source": r.source, "mask": m}
+
+
+    def letter_pair(self, rng: random.Random) -> dict:
+        """Latent yerine piksel verir ("z" 3 kanallı): VAE'den eğitim sırasında, GPU'da geçer."""
+        from .harf import pair
+
+        d, t = self.cfg.data, self.cfg.train
+        e = pair(rng, self.textures, d.english_prob)
+        if t.text_ring:  # yazının çevresi: kutuların biraz dışı
+            m = torch.nn.functional.max_pool2d(e["mask"][None, None], 13, 1, 6)[0, 0]
+            e["mask"] = torch.maximum(e["mask"], m / t.text_boost)
+        if rng.random() < d.spell:
+            e["caption"], e["neg"] = spell(e["caption"]), spell(e["neg"])
+        return e
 
 
 class BucketSampler(Sampler):
@@ -159,4 +179,4 @@ class BucketSampler(Sampler):
 
 
 def collate(items: list[dict]) -> dict:
-    return {"z": torch.stack([x["z"] for x in items]), **{k: [x[k] for x in items] for k in ("caption", "ref", "source", "mask")}}
+    return {"z": torch.stack([x["z"] for x in items]), **{k: [x.get(k) for x in items] for k in ("caption", "neg", "ref", "source", "mask")}}
