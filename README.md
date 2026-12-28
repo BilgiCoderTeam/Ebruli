@@ -6,22 +6,27 @@ Türkçe istemlerden görsel üreten bir model. [Z-Image](https://huggingface.co
 
 Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilmek, görselin içine `ı ğ ş İ` harflerini doğru yazmak.
 
-**Anlık durum (28 Aralık 2026, 07:50).** Model henüz yayınlanmadı. Son eğitim ve sınavı bitti: görseller gerçek fotoğraf gibi doğal, harfler ise hâlâ zayıf.
-Eğitimde hiç görmediği 90 Türkçe yazının **%46**'sını harfi harfine doğru yazıyor (eğitilmemiş model %3); harflere odaklı devam eğitimi sürüyor.
+![Vitrinde "Sıcacık Çörek" yazan bir dükkân: Z-Image ve Ebruli](docs/img/tweet/1-corek.png)
+
+![Kapağında "Ağaç yaşken eğilir" yazan bir kitap: Z-Image ve Ebruli](docs/img/tweet/2-kitap.png)
+
+!["Bir çift spor ayakkabı": Z-Image ve Ebruli](docs/img/tweet/3-ayakkabi.png)
+
+*Aynı istek, aynı tohum. Farkın en belirgin olduğu üç örnek seçildi; seçme yapılmamış bütün çizimler [Sonuçlar](#sonuçlar)'da.*
+
+**Anlık durum (28 Aralık 2026, 14:40).** Model henüz yayınlanmadı, eğitim sürüyor. Eğitimde hiç görmediği 45 Türkçe yazının **%62-64**'ünü harfi harfine doğru yazıyor
+(İngilizce tarif ve [harf ipucuyla](#sonuçlar)). Kısa Türkçe istekleri Z-Image'dan daha sık doğru anlıyor. Harfler henüz çözülmüş sayılmaz.
 
 | İş | Durum | Biter (TR) |
 |---|---|---|
-| Harfler (768 px) → doğal görünüm (768 px, yalnız gerçek fotoğraf) → ikisi birlikte (1024 px, L40S + A100) | **bitti** ([sonuçlar](DEVLOG.md)) | 28 Aralık 05:21 |
-| Harf sınavı ve harf ipucu | **bitti**: %37, ipucuyla %46 | 28 Aralık 07:36 |
-| **Tercih eğitimi**: model kendi çizdiği doğru ve yanlış yazılardan öğreniyor (L40S). Şimdi veri toplanıyor | **sürüyor** | 28 Aralık akşamı |
-| İngilizce tarifle harf sınavı (2 × T4), harf okuyucunun ek eğitimi (T4) | **sürüyor** | 28 Aralık öğlen |
-| Son sınavlar: harf ve konu | sırada | 28-29 Aralık |
+| Son eğitim: harfler, doğal görünüm, ikisi birlikte | **bitti** | 28 Aralık 05:21 |
+| Harf sınavları, Z-Image ile 40 konu ve 12 yazı | **bitti** ([sonuçlar](#sonuçlar)) | 28 Aralık 14:27 |
+| **Tercih eğitimi**: model kendi çizdiği doğru ve yanlış yazılardan öğreniyor (L40S) | **sürüyor** | 28 Aralık ~16:45 |
+| Tercih eğitiminin sınavı | sırada | 28 Aralık ~17:30 |
+| Portre, günlük eşya, Türk kültürü ve renkler için eğitim | sırada | 28-29 Aralık gecesi |
+| Son sınavlar | sırada | 29 Aralık |
 | Model kartı, örnek görseller, yedek | sırada | 30 Aralık |
 | Hugging Face'te yayın | Halil'in onayıyla | 31 Aralık - 1 Ocak |
-
-![Solda eğitilmemiş Z-Image, sağda Ebruli](docs/img/karsilastirma.webp)
-
-*Aynı istem, aynı tohum, 1024 px, 30 adım. Solda eğitilmemiş Z-Image, sağda Ebruli'nin 1. aşaması (4.500. adım).*
 
 **İçindekiler:** [Kısaca](#kısaca) · [Mimari](#mimari) · [Eğitim](#eğitim) · [Veri](#veri) · [Yardımcı modeller](#yardımcı-modeller) · [Sonuçlar](#sonuçlar) ·
 [Öğrendiklerimiz](#öğrendiklerimiz) · [Altyapı](#altyapı) · [Kurulum ve kullanım](#kurulum-ve-kullanım) · [Yol haritası](#yol-haritası) · [Lisans ve atıf](#lisans-ve-atıf)
@@ -34,10 +39,11 @@ Eğitimde hiç görmediği 90 Türkçe yazının **%46**'sını harfi harfine do
 | Yöntem | LoRA: r=64, 158,8 M eğitilen parametre (modelin %2,6'sı) |
 | 1. aşama | 768 px, 4.500 adım, 36 bin görsel, L40S'te ~6 saat. **Bitti** |
 | 2. aşama | 1024 px, 4.000 adım, 32 bin görsel. **Bitti** |
-| Son eğitim | sıfırdan, yalnız açık lisanslı ve kendi görsellerimiz: 768 px'te harfler (4.900 adım) ve doğal görünüm (2.000 adım), ardından 1024 px'te ikisi birlikte (3.200 adım, iki kartla). **Bitti**, harflere odaklı devam eğitimi sürüyor |
+| Son eğitim | sıfırdan, yalnız açık lisanslı ve kendi görsellerimiz: 768 px'te harfler (4.900 adım) ve doğal görünüm (2.000 adım), ardından 1024 px'te ikisi birlikte (3.200 adım, iki kartla). **Bitti** |
+| Tercih eğitimi | 1024 px, 162 istemden 241 doğru-yanlış çifti (Diffusion-DPO). **Sürüyor** |
 | Kendi ürettiğimiz veri | 3.998 Blender sahnesi (son eğitimde ~14 bin), sınırsız düz yazı görseli, 5.822 kültür görseline Türkçe açıklama |
 | Yardımcı modeller | istem genişletici (Bilge-9B üzerine), Türkçe harf okuyucu (PaddleOCR-VL üzerine, insanla %91,7 uyum) |
-| Donanım | 1 × L40S 48 GB, 3 × T4 16 GB, kısa süre Colab'dan A100 |
+| Donanım | 1 × L40S 48 GB, Colab'dan A100, kısa süreliğine T4'ler |
 
 Taban modelin metin kodlayıcısı çok dilli olduğu için basit Türkçe istemleri anlıyor. Üç eksiği var: görseldeki Türkçe yazı, Türk kültürü ve çekimli ya da yerel
 sözcükler. Bu yüzden modeli baştan eğitmek yerine LoRA ile yalnız bu eksiklere çalışıyoruz.
@@ -200,6 +206,41 @@ Yanıldığında çoğunlukla doğru yazıyı kaçırıyor (77), yanlış yazıy
 
 ## Sonuçlar
 
+### Son testler (28 Aralık 2026)
+
+**1. Görülmemiş yazılar.** Eğitimde hiç geçmeyen yazılar; tahta tabela, beyaz zemin ve neon. 45 görsel, 1024 px, 30 adım, kendi okuyucumuzla. Model: son eğitim (28 Aralık 05:21).
+
+| İstek | Harfi harfine doğru |
+|---|---|
+| Türkçe | 16/45 (%36) |
+| Türkçe + harf ipucu | 19/45 (%42) |
+| İngilizce tarif | 21/45 (%47) |
+| **İngilizce tarif + harf ipucu** | **28/45 (%62)**, ikinci kartta 29/45 (%64) |
+
+*Harf ipucu:* isteğin sonuna yazının harfleri tek tek eklenir (`Letters of the text: Ç ö r e k.`). İngilizce tarifi de ipucunu da sistem ekleyecek; kullanıcı kısa Türkçe isteğini yazar.
+Sonradan yapılan harf eğitimi kolay yazılarda ilerletti (35/64 → 44/64) ama görülmemiş yazılarda ilerletmedi (28/45).
+
+**2. On iki yazı, Z-Image ile.** İkisine de aynı İngilizce tarif ve aynı harf ipucu. Gözle sayım: **Ebruli 8/12, Z-Image 4/12.** Seçme yok; her çiftin solu Z-Image, sağı Ebruli.
+
+![On iki Türkçe yazı](docs/img/harf-12.webp)
+
+**3. Kırk genel konu, Z-Image ile.** Aynı kısa Türkçe istek ve tohum, seçme yok; solda Z-Image, sağda Ebruli.
+
+![İlk 20 konu](docs/img/kalite-1.webp)
+
+![Son 20 konu](docs/img/kalite-2.webp)
+
+- **Ebruli'nin önde olduğu yer** Türkçe isteği anlamak: ayakkabı, atlar, su bardağı, motosiklet, samanyolu, taş köprü.
+- **Geride olduğu yer:** yaşlı adam portresi eski fotoğrafa dönüyor, deniz feneri neredeyse yok, bazı renkler soluk.
+- **İkisinin de yapamadığı:** kol saati, çilek, lavanta tarlası, tekir kedi.
+- Tek tohum ve tek kişinin değerlendirmesi. Z-Image'a İngilizce yazılınca farkın bir kısmı kapanabilir; ölçülmedi.
+
+**4. Görünümün gücü.** Doğal görünüm LoRA'sı tam güçte manzarayı karartıyordu; %35'e indirildi, harfler değişmedi ([karşılaştırma](docs/img/gorunum-gucu.webp)).
+
+### Önceki aşamalar
+
+![Solda eğitilmemiş Z-Image, sağda Ebruli'nin 1. aşaması](docs/img/karsilastirma.webp)
+
 Doğrulama kaybı, düşük olan iyi. İki aşama birbiriyle karşılaştırılamaz: çözünürlük, açıklamalar ve doğrulama kümesi farklı.
 
 | 1. aşama, adım | Toplam | `pd12m_tr` | `itu_long` | `commons` | `text_tr` |
@@ -257,7 +298,10 @@ Son eğitim onarılmış veriyle yapılıyor ([DEVLOG](DEVLOG.md)).
 - **Doğru adla ara.** Wikimedia'da Türkçe adıyla 21 ebru vardı. Aynı sanat "marbled paper" altında türlerine ayrılmış duruyordu: 471 görsel.
 - **Yazı tipi de yanlış yazabilir.** Küçük harfi büyük biçimde çizen yazı tiplerinde "i" noktasız görünüyordu. Artık her yazı tipi eğitimden önce denetleniyor.
 - **JSON zorlamak metni bozabiliyor.** Açıklama yazan model, şema zorlanınca tırnaklı yazıda takıldı ve 60 görselin 18'i yarım kaldı. Düz iki satır istemek sorunu çözdü.
-- **Z-Image T4'te çalışmıyor.** fp16 taşıyor (görsel simsiyah), bf16 da 16 GB'a sığmıyor.
+- **Z-Image T4'te simsiyah çıkıyordu.** Katmanların içindeki sayılar fp16'yı taşırıyor. Hemen ardından gelen normalleştirme ölçekten etkilenmediği için girişi küçültmek yetti: artık 1024 px görsel T4'te 3 dakika 14 saniyede çıkıyor.
+- **Yazının doğru olup olmayacağı çizimin yarısında belli.** 30 adımın 15.sindeki ön izleme, 45 görselin 45'inde sonuçla aynı kararı verdi.
+- **Dikkat maskesi pahalı.** Koşullu ve koşulsuz geçişi ayırınca maske kalktı, L40S'te adım başına süre 1,17 saniyeden 0,64'e indi.
+- **Fazla "doğallık" zarar veriyor.** Gerçek fotoğraf görünümünü tam güçte öğretmek manzarayı soldurdu.
 - **Canlı sunucuda toplu iş çalıştırma.** Veri üretimi, başka bir projemizin canlı model sunucusunu yavaşlattı (0,2 saniyeden 20 saniyeye). Birkaç dakikada fark edip ayrı, düşük öncelikli kopyaya taşıdık.
 
 Tarih sırasıyla her deneme ve ölçüm [DEVLOG.md](DEVLOG.md)'de.
@@ -318,8 +362,11 @@ ebruli sample --lora outputs/lora-768/best --compare   # solda taban model, sağ
 - [x] 2. aşama: 1024 px
 - [x] Harf okuyucu
 - [x] Harf sınavı
-- [ ] Son eğitim: temiz lisans, 3 kat yazılı görsel, Türkçe tarifi taban modelin İngilizce cevabına yaklaştırma (27-28 Aralık)
-- [ ] Yeni modelin sınavı, Türkçe ve İngilizce tarifle (28-29 Aralık)
+- [x] Son eğitim: temiz lisans, 3 kat yazılı görsel, Türkçe tarifi taban modelin İngilizce cevabına yaklaştırma
+- [x] Yeni modelin sınavı, Türkçe ve İngilizce tarifle
+- [ ] Tercih eğitimi ve sınavı (28 Aralık)
+- [ ] Portre, günlük eşya, Türk kültürü (28-29 Aralık)
+- [ ] Yanlış yazıyı yarıda fark edip yeniden çizme
 - [ ] İstem genişletici İngilizce tarif yazsın ve görsel üretimine bağlansın
 - [ ] Model kartı ve yayın (31 Aralık - 1 Ocak, onayla)
 - [ ] Tarayıcıdan deneme sayfası
@@ -327,7 +374,7 @@ ebruli sample --lora outputs/lora-768/best --compare   # solda taban model, sağ
 ## Lisans ve atıf
 
 - **Kod:** henüz lisans seçilmedi.
-- **Ağırlıklar:** henüz yayınlanmadı. Şu anki eğitimde `itu_long` görselleri (SA-1B) araştırma amaçlı olduğu için, serbest kullanıma açık bir sürüm bunlar olmadan yeniden eğitilmeli.
+- **Ağırlıklar:** henüz yayınlanmadı. İlk iki aşamada araştırma amaçlı `itu_long` görselleri (SA-1B) vardı; son eğitim bunlar olmadan, sıfırdan yapıldı.
 - **Bilge:** istem genişletici **Bilge ile geliştirilmiştir** ([lisans](https://bilge.gov.tr/license)).
 
 Ebruli bağımsız bir çalışmadır; aşağıdaki projelerin hiçbirinin resmî ürünü değildir. Emekleri için teşekkürler:
