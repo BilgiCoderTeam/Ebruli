@@ -6,6 +6,22 @@ En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
 Magibu ile iş ortaklığı için anlaşıldı. Logosu README'ye ve [ebruli.art](https://ebruli.art)'ın son sayfasına kondu. Logo [magibu.ai](https://magibu.ai/)'den alındı, değiştirilmedi.
 
+## 28 Aralık 2026, 21:30 · 90 istem: 2.4.0 61, ikinci tercih turu 63. Yeni sürüm yok
+
+İkinci tur: 2.4.0'ın üstüne 193 istemden 278 çift, 240 adım. L40S, aynı tohum, İngilizce tarif + ipucu:
+
+| | İlk 45 (2.4.0 buna bakılarak seçildi) | Öteki 45 | Toplam |
+|---|---|---|---|
+| Z-Image (A100) | 10 | 9 | 19 (%21) |
+| 2.4.0 | 33 | 28 | **61 (%68)** |
+| 2. tur | 35 | 28 | 63 (%70) |
+
+- Fark iki yazı, öteki yarıda sıfır: kazanç kanıtlanmadı, 2.5.0 denmedi. Zarar da görünmediği için gece eğitiminin tabanına katıldı.
+- **2.4.0 için bundan sonra %76 değil %68 yazılacak:** 34/45, seçimin yapıldığı yarıdan geliyordu.
+- **Yarıda okuyup yeniden çizme** (en çok 3 çizimlik iş, 2.4.0, A100): 90 istemin 79'unda okuyucular doğru dedi (%88). Seçen ile ölçen aynı okuyucu, gözle denetlenmedi.
+- **Görünüm gücü** 0 / %20 / %35: yaşlı adam portresi üçünde de sepya, renkler neredeyse aynı. Sepyanın sebebi görünüm LoRA'sı değil.
+- 21.03'te gece eğitimi başladı (`configs/genel_1024.yaml`).
+
 ## 28 Aralık 2026, 19:30 · Adil kıyas: Z-Image'a da aynı ipucu verildi
 
 Aynı İngilizce tarif, aynı harf ipucu, aynı tohum, 30 adım, aynı iki okuyucu (A100):

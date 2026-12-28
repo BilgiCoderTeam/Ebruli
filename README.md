@@ -2,9 +2,11 @@
 
 [![Denetim](https://github.com/zynordev/Ebruli/actions/workflows/ci.yml/badge.svg)](https://github.com/zynordev/Ebruli/actions/workflows/ci.yml)
 
-Türkçe istemlerden görsel üreten bir model. [Z-Image](https://huggingface.co/Tongyi-MAI/Z-Image)'ın (6,15 milyar parametre, Apache 2.0) Türkçe için ince ayarı.
+**Ebruli, Türkiye'de [BilgiCoderTeam](https://bilgicoderteam.tr/)'in geliştirdiği, Türkçe yazıdan görsel üreten bir yapay zekâ modelidir.** [Z-Image](https://huggingface.co/Tongyi-MAI/Z-Image)'ın (6,15 milyar parametre, Apache 2.0) Türkçe için ince ayarı.
 
 Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilmek, görselin içine `ı ğ ş İ` harflerini doğru yazmak.
+
+*Ebruli is a Turkish text-to-image model developed in Türkiye: Turkish prompts, correct Turkish letters inside images, Turkish culture. [English summary](https://ebruli.art/en/)*
 
 <p align="center">
   <b>İş ortağımız</b><br><br>
@@ -25,8 +27,16 @@ Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilm
 
 *Aynı istek, aynı tohum. Farkın en belirgin olduğu üç örnek seçildi; seçme yapılmamış bütün çizimler [Sonuçlar](#sonuçlar)'da.*
 
-**En yeni sürüm: Ebruli 2.4.0** (28 Aralık 2026, [bütün sürümler](SURUMLER.md)). Henüz yayınlanmadı, eğitim sürüyor. Eğitimde hiç görmediği 45 Türkçe yazının **34'ünü (%76)** harfi harfine doğru yazıyor
-(İngilizce tarif ve [harf ipucuyla](#sonuçlar)). Kısa Türkçe istekleri Z-Image'dan daha sık doğru anlıyor. Harfler henüz çözülmüş sayılmaz.
+**En yeni sürüm: Ebruli 2.4.0** (28 Aralık 2026, [bütün sürümler](SURUMLER.md)). Henüz yayınlanmadı, eğitim sürüyor.
+
+| Aynı 90 istek, eğitimde hiç geçmeyen yazılar | Z-Image | Ebruli 2.4.0 |
+|---|---|---|
+| Harfi harfine doğru | 19 (%21) | **61 (%68)** |
+| Doğru harf | %87,2 | **%98,3** |
+| Doğru `ı` | %39 | **%92** |
+
+İkisine de aynı İngilizce tarif ve [harf ipucu](#sonuçlar) verildi. 2.4.0 bu isteklerin yarısına bakılarak seçildi (o yarıda 33/45, öteki yarıda 28/45). [Yöntem ve bütün sonuçlar](https://ebruli.art/turkce-karakter-testi/).
+Kısa Türkçe istekleri Z-Image'dan daha sık doğru anlıyor. Harfler henüz çözülmüş sayılmaz.
 
 ![Ebruli 2.4.0: dokuz zor sahne, seçme yok](docs/img/zor-9.webp)
 
@@ -37,14 +47,14 @@ Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilm
 | Son eğitim: harfler, doğal görünüm, ikisi birlikte | **bitti** | 28 Aralık 05:21 |
 | Harf sınavları, Z-Image ile 40 konu ve 12 yazı | **bitti** ([sonuçlar](#sonuçlar)) | 28 Aralık 14:27 |
 | **2.4.0**, tercih eğitimi: model kendi çizdiği doğru ve yanlış yazılardan öğrendi | **bitti**: 28/45 → 34/45 | 28 Aralık 15:03 |
-| Tercih eğitiminin ikinci turu | **örnek toplanıyor** | 28 Aralık gecesi |
-| Portre, günlük eşya, Türk kültürü ve renkler için eğitim | sırada | 28-29 Aralık gecesi |
+| Tercih eğitiminin ikinci turu | **bitti**: 61/90 → 63/90, fark şans olabilir, yeni sürüm sayılmadı | 28 Aralık 21:03 |
+| Portre, günlük eşya, Türk kültürü ve renkler için eğitim | **sürüyor** | 28-29 Aralık gecesi |
 | Son sınavlar | sırada | 29 Aralık |
 | Model kartı, örnek görseller, yedek | sırada | 30 Aralık |
 | Hugging Face'te yayın | Halil'in onayıyla | 31 Aralık - 1 Ocak |
 
 **İçindekiler:** [Kısaca](#kısaca) · [Mimari](#mimari) · [Eğitim](#eğitim) · [Veri](#veri) · [Yardımcı modeller](#yardımcı-modeller) · [Sonuçlar](#sonuçlar) ·
-[Öğrendiklerimiz](#öğrendiklerimiz) · [Altyapı](#altyapı) · [Kurulum ve kullanım](#kurulum-ve-kullanım) · [Yol haritası](#yol-haritası) · [Lisans ve atıf](#lisans-ve-atıf)
+[Öğrendiklerimiz](#öğrendiklerimiz) · [Altyapı](#altyapı) · [Kurulum ve kullanım](#kurulum-ve-kullanım) · [Yol haritası](#yol-haritası) · [Sık sorulanlar](#sık-sorulanlar) · [Lisans ve atıf](#lisans-ve-atıf)
 
 ## Kısaca
 
@@ -55,7 +65,7 @@ Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilm
 | 1. aşama | 768 px, 4.500 adım, 36 bin görsel, L40S'te ~6 saat. **Bitti** |
 | 2. aşama | 1024 px, 4.000 adım, 32 bin görsel. **Bitti** |
 | Son eğitim | sıfırdan, yalnız açık lisanslı ve kendi görsellerimiz: 768 px'te harfler (4.900 adım) ve doğal görünüm (2.000 adım), ardından 1024 px'te ikisi birlikte (3.200 adım, iki kartla). **Bitti** |
-| Tercih eğitimi | 1024 px, 162 istemden 241 doğru-yanlış çifti (Diffusion-DPO). **Sürüyor** |
+| Tercih eğitimi | 1024 px, 162 istemden 241 doğru-yanlış çifti (Diffusion-DPO). **Bitti** |
 | Kendi ürettiğimiz veri | 3.998 Blender sahnesi (son eğitimde ~14 bin), sınırsız düz yazı görseli, 5.822 kültür görseline Türkçe açıklama |
 | Yardımcı modeller | istem genişletici (Bilge-9B üzerine), Türkçe harf okuyucu (PaddleOCR-VL üzerine, insanla %91,7 uyum) |
 | Donanım | 1 × L40S 48 GB, Colab'dan A100, kısa süreliğine T4'ler |
@@ -394,6 +404,16 @@ ebruli sample --lora outputs/lora-768/best --compare   # solda taban model, sağ
 - [ ] İstem genişletici İngilizce tarif yazsın ve görsel üretimine bağlansın
 - [ ] Model kartı ve yayın (31 Aralık - 1 Ocak, onayla)
 - [ ] Tarayıcıdan deneme sayfası
+
+## Sık sorulanlar
+
+**Türkçe görsel üreten bir yapay zekâ var mı?** Ebruli bunun için geliştiriliyor. Bildiğimiz kadarıyla Türkiye'de Türkçe için yapılmış ilk büyük (6,15 milyar parametre) görsel üretme modeli. [Baktığımız yerler ve bulduğumuz öteki modeller](https://ebruli.art/turkce-gorsel-ureten-yapay-zeka/).
+
+**Sıfırdan mı eğitildi?** Hayır, açık bir model olan Z-Image'ın üzerine eğitildi.
+
+**Şimdi kullanabilir miyim?** Henüz değil. Yayınlandığında burada ve [ebruli.art](https://ebruli.art/)'ta yazacak.
+
+**Ticari servislerden daha mı iyi?** Ölçmedik. Genel görsel kalitesinde önde olabilirler; karşılaştırmamız yalnız Z-Image ile.
 
 ## Lisans ve atıf
 
