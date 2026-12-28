@@ -33,7 +33,7 @@ SURFACE = {  # doku dosyasının başı → Türkçe, İngilizce
 }
 ENGLISH = {"beyaz": "white", "siyah": "black", "kırmızı": "red", "lacivert": "navy", "sarı": "yellow", "yeşil": "green", "turkuaz": "turquoise",
            "turuncu": "orange", "mor": "purple"}
-SIZES = [(1024, 1024), (1024, 1024), (1120, 928), (928, 1120), (1248, 832), (864, 1216)]  # buckets(1024)'ün içinden: derleme yeni boy görmesin
+SIZES = [(1024, 1024)]
 
 
 def edit(t: str, rng: random.Random) -> str:
@@ -84,9 +84,9 @@ def _small(m: Image.Image, size: tuple[int, int]) -> torch.Tensor:
     return torch.from_numpy((np.asarray(m, dtype=np.float32) > 8).astype(np.float32))
 
 
-def picture(t: str, other: str, rng: random.Random, textures: list[str]) -> dict:
+def picture(t: str, other: str, rng: random.Random, textures: list[str], sizes: list[tuple[int, int]] = SIZES) -> dict:
     """Temiz 2B görsel (gürültü, bulanıklık yok) ve tarifleri. `mask`: yazının yeri, `diff`: iki yazının ayrıldığı yer; latent boyunda."""
-    size, font = rng.choice(SIZES), pick_font(rng)
+    size, font = rng.choice(sizes), pick_font(rng)
     w, h = size
     fg, bg = rng.sample(sorted(COLORS), 2)
     named = [(p, k) for p in textures for k in SURFACE if Path(p).stem.startswith(k)]
@@ -134,24 +134,24 @@ def picture(t: str, other: str, rng: random.Random, textures: list[str]) -> dict
     return {"image": im, "mask": mask, "diff": gap if gap.sum() >= 4 else mask, "tr": capital(tr), "en": en}
 
 
-def pair(rng: random.Random, textures: list[str], english: float = 0.4) -> dict:
+def pair(rng: random.Random, textures: list[str], english: float = 0.4, sizes: list[tuple[int, int]] = SIZES) -> dict:
     """Görseldeki yazı doğru ya da bozuk olabilir; `caption` hep görseldekini, `neg` öbürünü söyler."""
     font_safe = words(rng)
     other = edit(font_safe, rng)
     t, neg = (font_safe, other) if rng.random() < 0.5 else (other, font_safe)
     state = rng.getstate()
-    if small_caps(pick_font_like(rng)):  # bu yazı tipinde küçük harf büyük harf gibi çizilir: iki yazı da baştan büyük harf olsun
+    if small_caps(pick_font_like(rng, sizes)):  # bu yazı tipinde küçük harf büyük harf gibi çizilir: iki yazı da baştan büyük harf olsun
         t, neg = upper(t), upper(neg)
     rng.setstate(state)
-    p = picture(t, neg, rng, textures)
+    p = picture(t, neg, rng, textures, sizes)
     cap = p["en"] if rng.random() < english else p["tr"]
     px = torch.from_numpy(np.asarray(p["image"], dtype=np.float32)).permute(2, 0, 1) / 127.5 - 1
     return {"z": px, "caption": cap, "neg": cap.replace(f'"{t}"', f'"{neg}"'), "ref": p["en"], "source": "harf", "mask": p["mask"], "diff": p["diff"]}
 
 
-def pick_font_like(rng: random.Random) -> str:
+def pick_font_like(rng: random.Random, sizes: list[tuple[int, int]]) -> str:
     """`picture`in seçeceği yazı tipi (aynı rastgele akıştan)."""
-    rng.choice(SIZES)
+    rng.choice(sizes)
     return pick_font(rng)
 
 

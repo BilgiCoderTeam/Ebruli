@@ -140,6 +140,33 @@ def test_pair_step_learns_to_tell_two_texts_apart(tr, monkeypatch):
     assert gap() > before + 0.05
 
 
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA gerekli")
+def test_prefer_step_moves_toward_the_better_picture(tr, monkeypatch):
+    g = torch.Generator().manual_seed(2)
+    text = torch.randn(5, 32, generator=g)
+    monkeypatch.setattr(train, "encode_text", lambda tok, enc, caps, n: [text.cuda() for _ in caps])
+    tr.net = tr.net.cuda()
+    tr.params = [p for p in tr.net.parameters() if p.requires_grad]
+    for p in tr.params:
+        p.data = p.data.float()
+    tr.lora = [m for m in tr.net.modules() if hasattr(m, "_disable_adapters")]
+    tr.tok, tr.enc, t = None, None, tr.cfg.train
+    t.push, t.prefer_tau = 1.0, 0.05
+    good, bad = (torch.randn(1, 16, 8, 8, generator=g) for _ in range(2))
+    b, sigma, opt = {"z": good, "worse": [bad[0]], "caption": ["a"]}, torch.tensor([0.9]), torch.optim.AdamW(tr.params, lr=3e-3)
+
+    def gap() -> float:
+        eps, s = torch.randn(1, 16, 8, 8, generator=torch.Generator().manual_seed(5)).cuda(), sigma.cuda()
+        return (tr._gain(bad.cuda(), eps, s, [text.cuda()]) - tr._gain(good.cuda(), eps, s, [text.cuda()])).item()
+
+    before = gap()
+    for _ in range(40):
+        opt.zero_grad()
+        assert torch.isfinite(tr._prefer_step(b, sigma, torch.randn(1, 16, 8, 8, generator=g), 1))
+        opt.step()
+    assert gap() > before + 0.02
+
+
 def test_data_workers_survive_a_shutdown_signal():
     """Makine kapanırken işaret bütün süreçlere gider; yardımcılar ölürse DataLoader ana süreci hatayla düşürür."""
     code = """

@@ -1,0 +1,53 @@
+"""Hızlı çizim. diffusers koşullu ve koşulsuz geçişi tek yığında yapar; metin boyları farklı olduğundan dikkat maskesi gerekir, maske de
+flash attention'ı kapatır. Burada iki geçiş ayrıdır, LoRA ağırlığa eritilir ve bloklar derlenir.
+
+    p = Painter(Config().model, ["outputs/foto-768/last", "outputs/son-1024/last"])
+    p.image(p.latents('Üzerinde "Açık" yazan tabela', seed=1))
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+import torch
+from PIL import Image
+
+from .config import ModelCfg
+from .flow import predict, shift_sigma
+from .model import DTYPE, encode_text, load_text, load_transformer, load_vae, scheduler_shift
+from .t4 import fuse
+
+
+class Painter:
+    def __init__(self, m: ModelCfg, loras: list[str], compiled: bool = True):
+        self.tok, self.enc = load_text(m)
+        self.vae, self.net, self.shift = load_vae(m), load_transformer(m), scheduler_shift(m)
+        for x in loras:
+            fuse(self.net, x)
+        if compiled:
+            import torch._dynamo as dynamo
+
+            dynamo.config.recompile_limit, dynamo.config.accumulated_recompile_limit = 128, 4096
+            self.net.compile_repeated_blocks(dynamic=True)
+        self.empty = encode_text(self.tok, self.enc, [""], 512)
+
+    @torch.no_grad()
+    def latents(self, prompt: str, seed: int, w: int = 1024, h: int = 1024, steps: int = 30, guidance: float = 4.0,
+                peek: Callable[[int, torch.Tensor], bool] | None = None) -> torch.Tensor | None:
+        """x₀ latenti. `peek(adım, x₀ tahmini)` True dönerse çizim yarıda bırakılır ve None döner."""
+        text = encode_text(self.tok, self.enc, [prompt], 512)
+        x = torch.randn(1, 16, h // 8, w // 8, generator=torch.Generator("cuda").manual_seed(seed), device="cuda")
+        s = torch.cat([shift_sigma(torch.linspace(1, 1 / steps, steps), self.shift), torch.zeros(1)]).to(x)
+        for i, (a, b) in enumerate(zip(s[:-1], s[1:], strict=True)):
+            v = predict(self.net, x, a[None], text, DTYPE)
+            v = v + guidance * (v - predict(self.net, x, a[None], self.empty, DTYPE))
+            if peek and peek(i, x - a * v):
+                return None
+            x = x + (b - a) * v
+        return x
+
+    @torch.no_grad()
+    def image(self, z: torch.Tensor) -> Image.Image:
+        c = self.vae.config
+        x = self.vae.decode(z.float() / c.scaling_factor + c.shift_factor, return_dict=False)[0][0]
+        return Image.fromarray(((x.clamp(-1, 1) + 1) * 127.5).round().byte().permute(1, 2, 0).cpu().numpy())

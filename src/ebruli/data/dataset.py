@@ -21,6 +21,7 @@ from .caption import load as load_captions
 from .latents import latent_path
 from .manifest import Record, select
 from .sources import SYNTHETIC
+from .tercih import Preferred
 
 
 def head(c: str, n: int) -> str:
@@ -105,6 +106,8 @@ class LatentDataset(Dataset):
         self.textures = sorted(map(str, Path(cfg.data.textures).glob("*_diff.jpg"))) if cfg.data.harf else []
         if cfg.data.harf and not self.textures:
             raise RuntimeError(f"harf çiftleri için doku yok: {cfg.data.textures}")
+        self.preferred = Preferred(cfg.data.tercih_dir, split) if cfg.data.tercih else None
+        self.sizes = [b for b in buckets(cfg.data.harf_size) if max(b) < 1.5 * min(b)]
         opts = buckets(cfg.data.resolution)
         self.bucket = [nearest(r.width, r.height, opts) for r in self.rows]
 
@@ -114,8 +117,12 @@ class LatentDataset(Dataset):
     def __getitem__(self, key: tuple[int, int]) -> dict:
         i, seed = key
         r, d = self.rows[i], self.cfg.data
-        if d.harf and self.split == "train" and random.Random(f"harf-{seed}").random() < d.harf:
-            return self.letter_pair(random.Random(seed))
+        if self.split == "train" and (d.harf or d.tercih):
+            u = random.Random(f"harf-{seed}").random()
+            if u < d.harf:
+                return self.letter_pair(random.Random(seed))
+            if u < d.harf + d.tercih:
+                return self.preferred(random.Random(seed))
         z = load_file(latent_path(self.cfg, r.id))["z"].float()
         val, rng, t = self.split == "val", random.Random(seed), self.cfg.train
         if r.source in t.distill and r.en:
@@ -136,7 +143,7 @@ class LatentDataset(Dataset):
         from .harf import pair
 
         d, t = self.cfg.data, self.cfg.train
-        e = pair(rng, self.textures, d.english_prob)
+        e = pair(rng, self.textures, d.english_prob, self.sizes)
         if t.text_ring:  # yazının çevresi: kutuların biraz dışı
             m = torch.nn.functional.max_pool2d(e["mask"][None, None], 13, 1, 6)[0, 0]
             e["mask"] = torch.maximum(e["mask"], m / t.text_boost)
@@ -179,4 +186,4 @@ class BucketSampler(Sampler):
 
 
 def collate(items: list[dict]) -> dict:
-    return {"z": torch.stack([x["z"] for x in items]), **{k: [x.get(k) for x in items] for k in ("caption", "neg", "ref", "source", "mask", "diff")}}
+    return {"z": torch.stack([x["z"] for x in items]), **{k: [x.get(k) for x in items] for k in ("caption", "neg", "ref", "source", "mask", "diff", "worse")}}

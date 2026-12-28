@@ -28,6 +28,7 @@ from torch.utils.data import DataLoader
 from .config import Config
 from .data.dataset import BucketSampler, LatentDataset, collate, text_weight
 from .data.sources import SYNTHETIC
+from .data.tercih import worse_of
 from .flow import anchored, anchored_loss, distill_loss, flow_loss, match_loss, pull, rollout, sample_u, shift_sigma, text_error, to_sigma, velocity
 from .model import DTYPE, encode_image, encode_text, fuse, load_text, load_transformer, load_vae, scheduler_shift
 from .ortak import Peer
@@ -109,8 +110,8 @@ class Trainer:
         self.tok, self.enc = load_text(cfg.model)
         self.vae = load_vae(cfg.model) if cfg.data.harf else None
         self.net = load_transformer(cfg.model)
-        if t.fuse:
-            fuse(self.net, t.fuse)
+        for x in filter(None, t.fuse.split("+")):
+            fuse(self.net, x)
         lo = cfg.lora
         self.net.add_adapter(LoraConfig(r=lo.rank, lora_alpha=lo.alpha, lora_dropout=lo.dropout, target_modules=lo.targets, init_lora_weights="gaussian"))
         self.params = [p for p in self.net.parameters() if p.requires_grad]
@@ -285,6 +286,39 @@ class Trainer:
             (-(c * text_error(w, goal, d)).mean() / n).backward()
         return loss.detach().mean() / n
 
+    def _gain(self, z: torch.Tensor, eps: torch.Tensor, s: torch.Tensor, text: list) -> torch.Tensor:
+        """LoRA kapalıyken verdiği cevaba göre hata farkı; eğimsiz."""
+        goal = (eps - z).float()
+        with torch.no_grad(), torch.autocast("cuda", DTYPE):
+            now = (velocity(self.net, z, eps, s, text, DTYPE) - goal).square().mean(dim=(1, 2, 3))
+            with self._base():
+                return now - (velocity(self.net, z, eps, s, text, DTYPE) - goal).square().mean(dim=(1, 2, 3))
+
+    def _prefer_step(self, b: dict, sigma: torch.Tensor, noise: torch.Tensor, n: int) -> torch.Tensor:
+        """Tercih (Diffusion-DPO, akış eşleştirmesiyle): başlangıçtaki hâline göre doğru yazılı görseli daha iyi, yanlış yazılıyı daha kötü açıklasın."""
+        t, eps, s = self.cfg.train, noise.cuda(), sigma.cuda()
+        good, bad = b["z"].cuda(), worse_of(b).cuda()
+        text = encode_text(self.tok, self.enc, b["caption"], self.cfg.data.max_tokens)
+        gap = self._gain(bad, eps, s, text) - self._gain(good, eps, s, text)
+        c = t.push * pull(gap, t.prefer_tau)
+        for z, k in ((good, c), (bad, -c)):
+            with torch.autocast("cuda", DTYPE):
+                v = velocity(self.net, z, eps, s, text, DTYPE)
+            (k * (v - (eps - z).float()).square().mean(dim=(1, 2, 3)) / n).mean().backward()
+        return c.mean() / n
+
+    def _prefers(self, n: int = 24) -> dict[str, list[float]]:
+        """Eğitimde görmediği istemlerde doğru yazılıyı tercih etme oranı ve farkı (başta ikisi de 0)."""
+        out = {"tercih": [], "tercih_fark": []}
+        for k in range(n):
+            b = collate([self.val_ds.preferred(random.Random(k))])
+            eps, s = torch.randn(b["z"].shape, generator=torch.Generator().manual_seed(k)).cuda(), torch.tensor([(0.8, 0.9, 0.95, 0.98)[k % 4]]).cuda()
+            text = encode_text(self.tok, self.enc, b["caption"], self.cfg.data.max_tokens)
+            gap = (self._gain(worse_of(b).cuda(), eps, s, text) - self._gain(b["z"].cuda(), eps, s, text)).item()
+            out["tercih"].append(float(gap > 0))
+            out["tercih_fark"].append(gap)
+        return out
+
     def _tell_apart(self, n: int = 40) -> dict[str, list[float]]:
         """Hep aynı harf çiftlerinde doğru tarifi seçme oranı (yazı tura: 0,5) ve iki tarifin hata farkı."""
         if not self.probe:
@@ -298,12 +332,16 @@ class Trainer:
             out["fark"].append(wrong - right)
         return out
 
+    def _probes(self) -> dict[str, list[float]]:
+        d = self.cfg.data
+        return (self._tell_apart() if d.harf else {}) | (self._prefers() if d.tercih else {})
+
     @torch.no_grad()
     def _letters(self) -> dict[str, float]:
         self.net.eval()
         self.ema.swap()
         try:
-            return {k: sum(v) / len(v) for k, v in self._tell_apart().items()}
+            return {k: sum(v) / len(v) for k, v in self._probes().items()}
         finally:
             self.ema.swap()
             self.net.train()
@@ -336,8 +374,7 @@ class Trainer:
                     text.append(self._loss(b, sigma, eps, check=ONLY_TEXT).item())
                 if b["ref"][0] and len(drift) < max(8, n // 8):  # İngilizce tarifte taban modelin kendi yolundan ne kadar uzaklaştık
                     drift.append(self._path_loss({**b, "caption": b["ref"]}, eps, (1.0, 0.85, 0.7, 0.5)[len(drift) % 4]).item())
-            if self.vae is not None:
-                gaps = self._tell_apart().items()
+            gaps = self._probes().items()
         finally:
             self.ema.swap()
             self.net.train()
@@ -360,7 +397,7 @@ class Trainer:
         self._log(train=len(self.train_ds), val=len(self.val_ds), lora_m=round(n_par, 1), shift=self.shift)
         if self.step == 0:
             self._log(**self.validate())  # başlangıç: LoRA etkisizken taban model
-        elif self.vae is not None:
+        elif self.cfg.data.harf or self.cfg.data.tercih:
             self._log(**self._letters())
         self.net.train()
         run, t0 = 0.0, time.time()
@@ -375,6 +412,9 @@ class Trainer:
                 detail = src in t.detail and torch.rand(()) < t.detail_share
                 sigma = to_sigma(u, t.detail_shift, "logit_normal") if detail else to_sigma(u, shift, t.timestep_sampling)
                 noise = torch.randn_like(b["z"])
+                if b["worse"][0] is not None:
+                    total += self._prefer_step(b, shift_sigma(PAIR_U[0] + (1 - PAIR_U[0]) * u, self.shift), noise, t.batch_size)
+                    continue
                 if b["neg"][0]:
                     sigma = shift_sigma(PAIR_U[0] + (PAIR_U[1] - PAIR_U[0]) * u, self.shift)
                     total += self._pair_step(b, sigma, noise, t.batch_size)
@@ -408,7 +448,7 @@ class Trainer:
                 self._log(loss=run / t.log_every, grad=float(norm), lr=self.opt.param_groups[0]["lr"],
                           img_s=t.log_every * t.batch_size / dt, vram_gb=torch.cuda.max_memory_allocated() / 1e9)
                 run, t0 = 0.0, time.time()
-            if self.vae is not None and self.step % 100 == 0 and self.step % t.val_every:
+            if (self.cfg.data.harf or self.cfg.data.tercih) and self.step % 100 == 0 and self.step % t.val_every:
                 self._log(**self._letters())
             if self.step % t.val_every == 0:
                 v = self.validate()

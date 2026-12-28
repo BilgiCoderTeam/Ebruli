@@ -21,11 +21,11 @@ def test_edit_changes_exactly_a_little():
 
 def test_pair_describes_the_picture_and_its_near_miss():
     rng, seen = random.Random(1), set()
-    for _ in range(6):
-        p = harf.pair(rng, [])
+    for k in range(6):
+        p = harf.pair(rng, [], sizes=buckets(768) if k % 2 else harf.SIZES)
         assert p["caption"] != p["neg"] and p["caption"].count('"') == p["neg"].count('"') == 2
         _, h, w = p["z"].shape
-        assert (w, h) in buckets(1024) and p["mask"].shape == (h // 8, w // 8) and 0.002 < p["mask"].mean() < 0.6
+        assert (w, h) in buckets(768 if k % 2 else 1024) and p["mask"].shape == (h // 8, w // 8) and 0.002 < p["mask"].mean() < 0.6
         assert -1 <= p["z"].min() and p["z"].max() <= 1 and 0 < p["diff"].sum() and p["diff"].shape == p["mask"].shape
         seen.add(p["caption"])
     assert len(seen) == 6
