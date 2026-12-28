@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 from collections import defaultdict
 from collections.abc import Iterator
 
@@ -19,6 +20,9 @@ from .caption import load as load_captions
 from .latents import latent_path
 from .manifest import Record, select
 from .sources import SYNTHETIC
+
+QUOTED = re.compile(r'"([^"]+)"')
+TURKISH = re.compile(r"[ğüşıöçİĞÜŞÖÇ]|(?i:\b(bir|ve|yazan|beyaz|siyah|tabela|duvar)\b)")  # harf kümesine I bayrağı verme: ı ile i eşleşir
 
 
 def head(c: str, n: int) -> str:
@@ -51,17 +55,32 @@ def pick_pair(r: Record, rng: random.Random, dropout: float, english: float) -> 
     return (en if rng.random() < english else tr), en
 
 
-def text_mask(boxes: list, width: int, height: int, size: tuple[int, int]) -> torch.Tensor:
-    """Yazının olduğu yer 1, gerisi 0; latent boyunda (H, W). `buckets.fit` ile aynı kırpma."""
+def spell(cap: str) -> str:
+    """Tırnaktaki yazının harflerini tek tek ekler. Metin kodlayıcı heceleri görür, harfleri değil: "Büyükşehir" hiç eğitilmeden bile
+    bu ekle doğru çıktı (DEVLOG, 28 Aralık 2026). Çizimde de istemin sonuna aynı ek konur."""
+    words = [w for t in QUOTED.findall(cap) for w in t.split()]
+    if not words:
+        return cap
+    label = "Yazının harfleri" if TURKISH.search(QUOTED.sub("", cap)) else "Letters of the text"
+    return f"{cap.rstrip(' .')}. {label}: {', '.join(' '.join(w) for w in words)}."
+
+
+def text_mask(boxes: list, width: int, height: int, size: tuple[int, int], ring: float = 0.0) -> torch.Tensor:
+    """Yazının olduğu yer 1, gerisi 0; latent boyunda (H, W). `buckets.fit` ile aynı kırpma.
+
+    `ring`: yazının hemen çevresinin değeri. Orada da hedef görseldir: tabelaya fazladan yazı eklenmesin.
+    """
     w, h = size
     s = max(w / width, h / height)
     dx, dy = (max(w, round(width * s)) - w) // 2, (max(h, round(height * s)) - h) // 2
-    m = Image.new("L", (w // 8, h // 8))
+    m = Image.new("F", (w // 8, h // 8))
     d = ImageDraw.Draw(m)
-    for q in boxes:
-        p = [((x * width * s - dx) / 8, (y * height * s - dy) / 8) for x, y in q]
-        cx, cy = sum(a for a, _ in p) / 4, sum(b for _, b in p) / 4
-        d.polygon([(cx + 1.12 * (a - cx), cy + 1.25 * (b - cy)) for a, b in p], fill=1)  # İ'nin noktası, ş'nin çengeli dışarıda kalmasın
+    grow = [(1.4, 3.0, ring)] * (ring > 0) + [(1.12, 1.25, 1.0)]  # yazı: İ'nin noktası, ş'nin çengeli dışarıda kalmasın
+    for gx, gy, v in grow:
+        for q in boxes:
+            p = [((x * width * s - dx) / 8, (y * height * s - dy) / 8) for x, y in q]
+            cx, cy = sum(a for a, _ in p) / 4, sum(b for _, b in p) / 4
+            d.polygon([(cx + gx * (a - cx), cy + gy * (b - cy)) for a, b in p], fill=v)
     return torch.from_numpy(np.array(m, dtype=np.float32))
 
 
@@ -113,7 +132,9 @@ class LatentDataset(Dataset):
             # Boş istemde model tabandaki gibi kalsın: yoksa her görsel yazılı tabelaya ve stok fotoğrafa kayar
             ref = "" if t.distill and not cap else reference(r, cap) if t.anchor and not val else None
         box = self.boxes.get(r.id) if cap else None
-        m = text_mask(box, r.width, r.height, self.bucket[i]) if box else None
+        m = text_mask(box, r.width, r.height, self.bucket[i], 1 / t.text_boost if t.text_ring and not val else 0.0) if box else None
+        if r.source in SYNTHETIC and (val or rng.random() < d.spell) and d.spell:
+            cap = spell(cap)  # öğretmenin tarifi eksiz kalır: görselin gerisi değişmesin
         return {"z": z, "caption": cap, "ref": ref, "source": r.source, "mask": m}
 
 

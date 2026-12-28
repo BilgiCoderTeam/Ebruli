@@ -10,7 +10,7 @@ pytest.importorskip("safetensors")
 from safetensors.torch import save_file  # noqa: E402
 
 from ebruli.config import Config  # noqa: E402
-from ebruli.data.dataset import BucketSampler, LatentDataset, collate, head, pick_caption, pick_pair, reference, text_mask, text_weight  # noqa: E402
+from ebruli.data.dataset import BucketSampler, LatentDataset, collate, head, pick_caption, pick_pair, reference, spell, text_mask, text_weight  # noqa: E402
 from ebruli.data.latents import latent_path  # noqa: E402
 from ebruli.data.manifest import Record, append  # noqa: E402
 from ebruli.flow import anchored_loss, distill_loss, flow_loss, match_loss, rollout, sample_u, shift_sigma, to_sigma  # noqa: E402
@@ -138,6 +138,37 @@ def test_anchor_gives_every_picture_a_reference(ds, tmp_path):
             for e in (d[(i, k)] for k in range(20)):
                 assert e["ref"] == ("" if not e["caption"] else "A house" if split == "train" or r.source == "bol" else None)
                 assert (e["mask"] is not None) == (r.id == first and e["caption"] != "")
+
+
+def test_spelling_hint_lists_the_letters():
+    assert spell('Üzerinde "Kılçıksız Balık" yazan tabela') == 'Üzerinde "Kılçıksız Balık" yazan tabela. Yazının harfleri: K ı l ç ı k s ı z, B a l ı k.'
+    assert spell('A sign with "İyi Yol" on it.') == 'A sign with "İyi Yol" on it. Letters of the text: İ y i, Y o l.'
+    assert spell("Bir kedi") == "Bir kedi"
+
+
+def test_ring_keeps_other_text_away_from_the_words():
+    box = [[[0.4, 0.45], [0.6, 0.45], [0.6, 0.55], [0.4, 0.55]]]
+    m = text_mask(box, 512, 512, (512, 512), 0.25)
+    assert set(m.unique().tolist()) == {0.0, 0.25, 1.0} and m[32, 32] == 1 and m[32 - 7, 32] == 0.25 and m[2, 2] == 0
+    assert torch.equal(m == 1, text_mask(box, 512, 512, (512, 512)) == 1)  # yazının kendisi değişmez
+    x0, eps, sigma, base = torch.randn(1, 16, 64, 64), torch.randn(1, 16, 64, 64), torch.tensor([0.5]), torch.zeros(1, 16, 64, 64)
+    out, base_only = torch.nn.Parameter(torch.ones(1, 16, 64, 64)), []
+
+    def model(x, t, text, return_dict):
+        return ([-v.unsqueeze(1) for v in (base if base_only else out)],)
+
+    @contextmanager
+    def teacher():
+        base_only.append(1)
+        yield
+        base_only.clear()
+
+    grads = []
+    for x in (x0, x0 + 5):
+        out.grad = None
+        anchored_loss(model, teacher, x, eps, sigma, [None], [None], torch.float32, m[None], 4.0, 8.0).sum().backward()
+        grads.append(out.grad.clone())
+    assert torch.equal((grads[0] != grads[1]).any(dim=1)[0], m > 0)  # çevre de görselden öğrenilir, gerisi yalnız taban modelden
 
 
 def test_shift_matches_scheduler():
