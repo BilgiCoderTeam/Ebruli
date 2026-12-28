@@ -6,7 +6,7 @@ data:
   english_prob: 0.4
   spell: 0.8
   tercih: 0.6           # örneklerin bu kadarı tercih çifti; kalanı aşağıdaki paylarla, görünüm ve kültür kaymasın diye
-  tercih_dir: outputs/tercih
+  tercih_dir: outputs/tercih-egitim
   weights: {yazi_sahne: 0.40, text_tr: 0.04, commons: 0.12, commons_ara: 0.10, ebru: 0.04, pd12m_tr: 0.30, itu_long: 0.0, itu_short: 0.0}
   limits: {pd12m_tr: 9000, text_tr: 1500}
 lora:
@@ -14,7 +14,7 @@ lora:
   alpha: 32
 train:
   output: outputs/tercih-1024
-  fuse: outputs/foto-768/last+outputs/son-1024b/secilen
+  fuse: outputs/foto-768/g035+outputs/son-1024b/secilen
   distill: [pd12m_tr]
   distill_weight: 8
   anchor: true
@@ -32,7 +32,7 @@ train:
   warmup: 30
   memory_budget: 0.4
   val_samples: 80
-  val_every: 300
-  save_every: 150
+  val_every: 200
+  save_every: 200
   keep_checkpoints: 1
   patience: 1000
