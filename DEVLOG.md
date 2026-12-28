@@ -2,6 +2,24 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 28 Aralık 2026, 08:35 · Model tek harfi görmüyor: eğitim harf çiftleriyle sürüyor
+
+**Ölçüm.** Görülmemiş yazı sahnelerinde aynı görsel ve aynı gürültü iki tarifle sınandı: biri doğru, öbüründe yazının tek harfi değişmiş ("Kuru fasulye" / "Kuru fasulyye").
+Model doğru tarifte daha az hata yapmalı. 24 görselde doğruyu seçme oranı (yazı tura %50): ipucusuz Türkçe **%38**, ipuçlu Türkçe **%71**, ipuçlu İngilizce %50. Örnek az, ama sonuç açık: tek harflik fark modelin hatasına neredeyse hiç yansımıyor.
+Olağan kayıpta harfin payı, yazının nereye ve hangi yazı tipiyle geleceği belirsizliğinin içinde kayboluyor. Yazı hatasının 500. adımdan sonra düzleşmesini de bu açıklıyor.
+
+**Harf çiftleri** (`data/harf.py`, `train._pair_step`). Her örnekte bir görsel ve iki tarif var; görseldekini söyleyen tarif yaklaştırılır, tek harfi farklı olan uzaklaştırılır.
+Görsel, gürültü ve σ aynı olduğu için belirsizlik iki tarafta birbirini götürür, geriye yalnız harf kalır.
+
+- Yazıların yarısı bilerek bozuktur ve **görselde de bozuk durur**; %40'ı anlamsız hecedir. Yoksa model harfe değil "böyle kelime yok"a bakmayı öğrenirdi.
+- İtiş yalnız σ 0,72-0,975 arasında: altında harf zaten görünüyor, üstünde yazının yeri bile belli değil. Model iki tarifi ayırt ettikçe itiş kendiliğinden zayıflar.
+- Görseller eğitim sırasında üretilir, diskte yer tutmaz. 2B'dirler; yazının dışında hedef yine taban modelin cevabıdır, görünüm değişmesin.
+
+![Üstte çalışırken üretilen görseller, altta öğretilen bölge](docs/img/harf-ciftleri.webp)
+
+L40S'teki devam eğitimi 602. adımdan (08.22) beri böyle: örneklerin %40'ı harf çifti. Adım başına süre 1,4 kat uzadı (0,70 → 0,51 görsel/sn), bitiş ~16.45. Her 100 adımda aynı 40 çiftte ayırt etme oranı ölçülüyor; başlangıç **%62,5**.
+Bu bir deneme: oran yükselip de sınavdaki yazılar düzelmezse 581. adımdaki ağırlığa dönülür (yedekte).
+
 ## 28 Aralık 2026, 07:45 · Son eğitim ve sınavı bitti; harf ipucu; Ebruli artık 16 GB'lık T4'te de çiziyor
 
 **1. Son eğitim** (`son_1024`, 1024 px) iki kartla birlikte yürüdü: hocanın L40S'i ve Colab'dan kiralanan A100. 00.07 → 05.21, toplam 3.200 adım (A100 1.750, L40S 1.450); tek kartla ~13 saat sürecekti.
