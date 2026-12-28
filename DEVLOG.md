@@ -6,6 +6,18 @@ En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
 Magibu ile iş ortaklığı için anlaşıldı. Logosu README'ye ve [ebruli.art](https://ebruli.art)'ın son sayfasına kondu. Logo [magibu.ai](https://magibu.ai/)'den alındı, değiştirilmedi.
 
+## 28 Aralık 2026, 22:45 · Genel konulardaki hatanın sebebi çizim değil, Türkçeyi anlamak
+
+![Aynı sekiz konu: Türkçe istek, İngilizce istek, Z-Image](docs/img/turkce-ingilizce-8.webp)
+
+*Aynı 40 konu, tohum 42, 30 adım ([hepsi](docs/img/turkce-ingilizce-40.webp)). Yukarıdaki sekizi farkın büyük olduklarından seçildi.*
+
+- 2.4.0 İngilizce istekle 40 konunun 40'ında istenen şeyi çizdi (tek kişinin gözüyle; deniz feneri küçük kaldı). Türkçede yapamadığı çilek, lavanta, kol saati, tekir kedi, samanyolu, kale surları düzeldi, sepya portre renklendi.
+- İngilizce istekte Ebruli ile Z-Image birbirine çok yakın. Yani ince ayar genel çizimi bozmamış; kötü görünen örneklerin çoğu yanlış anlaşılan Türkçe istekti.
+- 21:30 kaydındaki "sepyanın sebebi görünüm LoRA'sı değil" sonucunu tamamlıyor: sebep Türkçe istek.
+- **Sonuç:** kısa Türkçe isteği çizimden önce İngilizceye çeviren yardımcı isteğe bağlı değil, varsayılan olmalı.
+- **Yayın öncesi sınav hazır:** eğitimde ve önceki sınavlarda geçmeyen 100 yazı, 16 sahne kalıbı, ipuçlu. Z-Image 23/100. Ebruli son modelle bir kez sınanacak.
+
 ## 28 Aralık 2026, 21:30 · 90 istem: 2.4.0 61, ikinci tercih turu 63. Yeni sürüm yok
 
 İkinci tur: 2.4.0'ın üstüne 193 istemden 278 çift, 240 adım. L40S, aynı tohum, İngilizce tarif + ipucu:
