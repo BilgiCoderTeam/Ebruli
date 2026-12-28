@@ -14,15 +14,19 @@ Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilm
 
 *Aynı istek, aynı tohum. Farkın en belirgin olduğu üç örnek seçildi; seçme yapılmamış bütün çizimler [Sonuçlar](#sonuçlar)'da.*
 
-**Anlık durum (28 Aralık 2026, 14:40).** Model henüz yayınlanmadı, eğitim sürüyor. Eğitimde hiç görmediği 45 Türkçe yazının **%62-64**'ünü harfi harfine doğru yazıyor
+**En yeni sürüm: Ebruli 2.4.0** (28 Aralık 2026, [bütün sürümler](SURUMLER.md)). Henüz yayınlanmadı, eğitim sürüyor. Eğitimde hiç görmediği 45 Türkçe yazının **34'ünü (%76)** harfi harfine doğru yazıyor
 (İngilizce tarif ve [harf ipucuyla](#sonuçlar)). Kısa Türkçe istekleri Z-Image'dan daha sık doğru anlıyor. Harfler henüz çözülmüş sayılmaz.
+
+![Ebruli 2.4.0: dokuz zor sahne, seçme yok](docs/img/zor-9.webp)
+
+*Ebruli 2.4.0, dokuz zor sahne, her istekten tek çizim, seçme yok. Ayrıntılı İngilizce tarifle. Küçük tabela yazıları ve satranç dizilişi gibi hatalar duruyor.*
 
 | İş | Durum | Biter (TR) |
 |---|---|---|
 | Son eğitim: harfler, doğal görünüm, ikisi birlikte | **bitti** | 28 Aralık 05:21 |
 | Harf sınavları, Z-Image ile 40 konu ve 12 yazı | **bitti** ([sonuçlar](#sonuçlar)) | 28 Aralık 14:27 |
-| **Tercih eğitimi**: model kendi çizdiği doğru ve yanlış yazılardan öğreniyor (L40S) | **sürüyor** | 28 Aralık ~16:45 |
-| Tercih eğitiminin sınavı | sırada | 28 Aralık ~17:30 |
+| **2.4.0**, tercih eğitimi: model kendi çizdiği doğru ve yanlış yazılardan öğrendi | **bitti**: 28/45 → 34/45 | 28 Aralık 15:03 |
+| Tercih eğitiminin ikinci turu | **örnek toplanıyor** | 28 Aralık gecesi |
 | Portre, günlük eşya, Türk kültürü ve renkler için eğitim | sırada | 28-29 Aralık gecesi |
 | Son sınavlar | sırada | 29 Aralık |
 | Model kartı, örnek görseller, yedek | sırada | 30 Aralık |
@@ -208,7 +212,7 @@ Yanıldığında çoğunlukla doğru yazıyı kaçırıyor (77), yanlış yazıy
 
 ### Son testler (28 Aralık 2026)
 
-**1. Görülmemiş yazılar.** Eğitimde hiç geçmeyen yazılar; tahta tabela, beyaz zemin ve neon. 45 görsel, 1024 px, 30 adım, kendi okuyucumuzla. Model: son eğitim (28 Aralık 05:21).
+**1. Görülmemiş yazılar.** Eğitimde hiç geçmeyen yazılar; tahta tabela, beyaz zemin ve neon. 45 görsel, 1024 px, 30 adım, kendi okuyucumuzla. Tablodaki model: 2.2.0.
 
 | İstek | Harfi harfine doğru |
 |---|---|
@@ -218,13 +222,13 @@ Yanıldığında çoğunlukla doğru yazıyı kaçırıyor (77), yanlış yazıy
 | **İngilizce tarif + harf ipucu** | **28/45 (%62)**, ikinci kartta 29/45 (%64) |
 
 *Harf ipucu:* isteğin sonuna yazının harfleri tek tek eklenir (`Letters of the text: Ç ö r e k.`). İngilizce tarifi de ipucunu da sistem ekleyecek; kullanıcı kısa Türkçe isteğini yazar.
-Sonradan yapılan harf eğitimi kolay yazılarda ilerletti (35/64 → 44/64) ama görülmemiş yazılarda ilerletmedi (28/45).
+Sonraki sürümler aynı 45 yazıda, aynı kartta: 2.2.0 29/45, 2.3.1 28/45, **2.4.0 34/45 (%76)**. 2.4.0'da 2.3.1'e göre 6 yazı düzeldi, hiçbiri bozulmadı.
 
-**2. On iki yazı, Z-Image ile.** İkisine de aynı İngilizce tarif ve aynı harf ipucu. Gözle sayım: **Ebruli 8/12, Z-Image 4/12.** Seçme yok; her çiftin solu Z-Image, sağı Ebruli.
+**2. On iki yazı, Z-Image ile.** İkisine de aynı İngilizce tarif ve aynı harf ipucu. Gözle sayım: **Ebruli 2.3.1 8/12, Z-Image 4/12** (2.4.0 da 8/12). Seçme yok; her çiftin solu Z-Image, sağı Ebruli.
 
 ![On iki Türkçe yazı](docs/img/harf-12.webp)
 
-**3. Kırk genel konu, Z-Image ile.** Aynı kısa Türkçe istek ve tohum, seçme yok; solda Z-Image, sağda Ebruli.
+**3. Kırk genel konu, Z-Image ile.** Aynı kısa Türkçe istek ve tohum, seçme yok; solda Z-Image, sağda Ebruli 2.3.1.
 
 ![İlk 20 konu](docs/img/kalite-1.webp)
 

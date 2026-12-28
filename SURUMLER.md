@@ -1,0 +1,42 @@
+# Ebruli sürümleri
+
+**Numara nasıl okunur:** `BÜYÜK.ORTA.KÜÇÜK`
+
+- **BÜYÜK:** model sıfırdan yeniden eğitildi.
+- **ORTA:** aynı modelin üstüne yeni bir eğitim eklendi.
+- **KÜÇÜK:** eğitim yok, yalnız ayar değişti.
+
+Bir sürüm numarası bir daha başka ağırlığa verilmez. Yayınlanan sürüm ayrıca belirtilir; **henüz yayınlanan sürüm yok.**
+
+| Sürüm | Tarih (TR) | Ne değişti | Görülmemiş 90 yazı¹ | Görülmemiş 45 yazı² |
+|---|---|---|---|---|
+| 0 | – | eğitilmemiş Z-Image, başlangıç noktamız | %3 | – |
+| **1.0.0** | 26 Aralık 2026, 15:30 | ilk Ebruli: 768 px, 4.500 adım | %27 | – |
+| **1.1.0** | 27 Aralık, 03:43 | 1024 px, yazı sahneleri | %39 | – |
+| **2.0.0** | 27 Aralık, 21:00 | sıfırdan, yalnız serbest lisanslı veri; önce harfler | – | – |
+| **2.1.0** | 28 Aralık, 00:06 | gerçek fotoğraflarla doğal görünüm | – | – |
+| **2.2.0** | 28 Aralık, 05:21 | harfler ve görünüm birlikte, 1024 px, iki kartla | %37 | 29/45 (%64) |
+| **2.3.0** | 28 Aralık, 09:41 | harflere odaklı ek eğitim; kolay yazılarda 35/64 → 44/64 | – | – |
+| **2.3.1** | 28 Aralık, 10:55 | görünüm gücü %100 → %35: manzara ve renkler canlandı | – | 28/45 (%62) |
+| **2.4.0** ← en yeni | 28 Aralık, 14:14 | tercih eğitimi: model kendi doğru ve yanlış yazılarından öğrendi | – | **34/45 (%76)** |
+
+¹ Türkçe istek, harf ipucu yok. ² İngilizce tarif ve harf ipucu, 1024 px, 30 adım, aynı kart ve tohum. İki sütun birbiriyle karşılaştırılamaz. "–": ölçülmedi.
+
+1.x sürümlerinin verisinde araştırma amaçlı görseller (SA-1B) vardı, bu yüzden yayınlanmazlar. 2.x baştan, bunlar olmadan eğitildi.
+
+## Hangi sürüm hangi ağırlıklardan oluşur
+
+Z-Image'ın (`04cc4abb`) üstüne eklenen LoRA'lar:
+
+| Sürüm | LoRA'lar |
+|---|---|
+| 1.0.0 | `lora-768/best` |
+| 1.1.0 | `lora-1024/last` |
+| 2.0.0 | `son-768b/last` |
+| 2.1.0 | `foto-768/last` + `son-768b/last` |
+| 2.2.0 | `foto-768/last` + `son-1024/secilen` |
+| 2.3.0 | `foto-768/last` + `son-1024b/secilen` |
+| 2.3.1 | `foto-768/last` × 0,35 + `son-1024b/secilen` |
+| 2.4.0 | `foto-768/last` × 0,35 + `son-1024b/secilen` + `tercih-1024/step-200` |
+
+Ayrıntılı günlük: [DEVLOG.md](DEVLOG.md)
