@@ -39,4 +39,15 @@ Z-Image'ın (`04cc4abb`) üstüne eklenen LoRA'lar:
 | 2.3.1 | `foto-768/last` × 0,35 + `son-1024b/secilen` |
 | 2.4.0 | `foto-768/last` × 0,35 + `son-1024b/secilen` + `tercih-1024/step-200` |
 
+## Repodaki görseller hangi sürümle çizildi
+
+| Sürüm | Görseller (`docs/img/`) |
+|---|---|
+| 1.0.0 | `karsilastirma` |
+| 1.1.0 | `van-kedisi`, `son-sinav` |
+| 2.2.0 | `son-model`, `t4-ilk` |
+| 2.3.0 | `hizli-cizim`, `sabah-64`, `gorunum-gucu` (%35 sütunu 2.3.1) |
+| 2.3.1 | `tweet/`, `harf-12`, `kalite-1`, `kalite-2` |
+| 2.4.0 | `zor-9`, `zor/` |
+
 Ayrıntılı günlük: [DEVLOG.md](DEVLOG.md)

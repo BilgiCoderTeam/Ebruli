@@ -8,9 +8,15 @@ Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilm
 
 ![Vitrinde "Sıcacık Çörek" yazan bir dükkân: Z-Image ve Ebruli](docs/img/tweet/1-corek.png)
 
+*Solda Z-Image, sağda **Ebruli 2.3.1***
+
 ![Kapağında "Ağaç yaşken eğilir" yazan bir kitap: Z-Image ve Ebruli](docs/img/tweet/2-kitap.png)
 
+*Solda Z-Image, sağda **Ebruli 2.3.1***
+
 !["Bir çift spor ayakkabı": Z-Image ve Ebruli](docs/img/tweet/3-ayakkabi.png)
+
+*Solda Z-Image, sağda **Ebruli 2.3.1***
 
 *Aynı istek, aynı tohum. Farkın en belirgin olduğu üç örnek seçildi; seçme yapılmamış bütün çizimler [Sonuçlar](#sonuçlar)'da.*
 
@@ -54,7 +60,7 @@ sözcükler. Bu yüzden modeli baştan eğitmek yerine LoRA ile yalnız bu eksik
 
 ![Dört istem: van kedisi, Van kedisi uzun tarif, kedi, İngilizce](docs/img/van-kedisi.webp)
 
-*Ebruli'nin 2. aşaması, aynı tohum. "van kedisi" yazınca minibüs çiziyor, "Van kedisi"ni tarif edince de kedi çizmiyor; "bir kedi" ya da İngilizce yazınca çiziyor.
+***Ebruli 1.1.0**, aynı tohum. "van kedisi" yazınca minibüs çiziyor, "Van kedisi"ni tarif edince de kedi çizmiyor; "bir kedi" ya da İngilizce yazınca çiziyor.
 Türkçe istemi görsel modeline ulaşmadan açıp netleştiren bir katman bu yüzden şart (bkz. [istem genişletici](#istem-genişletici)).*
 
 ## Mimari
@@ -228,11 +234,17 @@ Sonraki sürümler aynı 45 yazıda, aynı kartta: 2.2.0 29/45, 2.3.1 28/45, **2
 
 ![On iki Türkçe yazı](docs/img/harf-12.webp)
 
+*Solda Z-Image, sağda **Ebruli 2.3.1***
+
 **3. Kırk genel konu, Z-Image ile.** Aynı kısa Türkçe istek ve tohum, seçme yok; solda Z-Image, sağda Ebruli 2.3.1.
 
 ![İlk 20 konu](docs/img/kalite-1.webp)
 
+*Solda Z-Image, sağda **Ebruli 2.3.1***
+
 ![Son 20 konu](docs/img/kalite-2.webp)
+
+*Solda Z-Image, sağda **Ebruli 2.3.1***
 
 - **Ebruli'nin önde olduğu yer** Türkçe isteği anlamak: ayakkabı, atlar, su bardağı, motosiklet, samanyolu, taş köprü.
 - **Geride olduğu yer:** yaşlı adam portresi eski fotoğrafa dönüyor, deniz feneri neredeyse yok, bazı renkler soluk.
@@ -243,7 +255,9 @@ Sonraki sürümler aynı 45 yazıda, aynı kartta: 2.2.0 29/45, 2.3.1 28/45, **2
 
 ### Önceki aşamalar
 
-![Solda eğitilmemiş Z-Image, sağda Ebruli'nin 1. aşaması](docs/img/karsilastirma.webp)
+![Solda eğitilmemiş Z-Image, sağda Ebruli 1.0.0](docs/img/karsilastirma.webp)
+
+*Solda Z-Image, sağda **Ebruli 1.0.0***
 
 Doğrulama kaybı, düşük olan iyi. İki aşama birbiriyle karşılaştırılamaz: çözünürlük, açıklamalar ve doğrulama kümesi farklı.
 
@@ -287,7 +301,7 @@ Doğrulama kaybı, düşük olan iyi. İki aşama birbiriyle karşılaştırıla
 
 ![Sınavdan sekiz doğru, dört hatalı örnek: solda Z-Image, sağda Ebruli](docs/img/son-sinav.webp)
 
-*Aynı istek, aynı tohum; solda eğitilmemiş Z-Image, sağda Ebruli'nin 2. aşaması. Yazı düzelirken sahne sadeleşmiş: son eğitim bunu önlemek için taban modelin çizimine bağlandı.*
+*Aynı istek, aynı tohum; solda eğitilmemiş Z-Image, sağda **Ebruli 1.1.0**. Yazı düzelirken sahne sadeleşmiş: son eğitim bunu önlemek için taban modelin çizimine bağlandı.*
 
 Tabana göre açık ilerleme var, ama üç yazıdan ikisinde hâlâ en az bir harf yanlış. Yanlışların beşte ikisinde (79/203) yalnız tek harf bozuk; en sık hata `ı` yerine `i`.
 Bu modelin eğitim verisinde sonradan bulduğumuz bir hata vardı: yazılı görsellerin yarıya yakınında tariflerden birinin tırnağı silinmişti.
