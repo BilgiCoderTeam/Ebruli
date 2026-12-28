@@ -12,6 +12,7 @@ import json
 import math
 import multiprocessing
 import os
+import random
 import shutil
 import signal
 import time
@@ -32,6 +33,7 @@ from .model import DTYPE, encode_image, encode_text, fuse, load_text, load_trans
 from .ortak import Peer
 
 ONLY_TEXT = 1e6
+PAIR_U = (0.30, 0.87)  # σ 0,72-0,975 (shift 6): altında harf zaten görünür, üstünde yazının yeri bile belli değildir; oralarda iki tarif ayırt edilemez
 
 
 def lr_at(step: int, total: int, warmup: int) -> float:
@@ -126,7 +128,7 @@ class Trainer:
             self.opt = torch.optim.AdamW(self.params, lr=t.lr, weight_decay=t.weight_decay, fused=True)
         self.ema = Ema(self.params, t.ema_decay)
         self.peer = Peer(self.out / "ortak", t.share, self.params, self.ema.shadow) if t.share else None
-        self.step, self.best, self.bad, self.stop = 0, math.inf, 0, ""
+        self.step, self.best, self.bad, self.stop, self.probe = 0, math.inf, 0, "", []
         (self.out / "config.json").write_text(json.dumps(asdict(cfg), indent=2, ensure_ascii=False), encoding="utf-8")
 
     # --- kayıt ---
@@ -283,6 +285,29 @@ class Trainer:
             (-(c * text_error(w, goal, m)).mean() / n).backward()
         return loss.detach().mean() / n
 
+    def _tell_apart(self, n: int = 40) -> dict[str, list[float]]:
+        """Hep aynı harf çiftlerinde doğru tarifi seçme oranı (yazı tura: 0,5) ve iki tarifin hata farkı."""
+        if not self.probe:
+            rng = random.Random(0)
+            self.probe = [self._latent(collate([self.val_ds.letter_pair(rng)])) for _ in range(n)]
+        out = {"ayirt": [], "fark": []}
+        for k, b in enumerate(self.probe):
+            eps = torch.randn(b["z"].shape, generator=torch.Generator().manual_seed(k))
+            wrong, right = (self._gap(x, torch.tensor([(0.8, 0.88, 0.94, 0.97)[k % 4]]), eps)[-1].item() for x in (b, {**b, "neg": b["caption"]}))
+            out["ayirt"].append(float(wrong > right))
+            out["fark"].append(wrong - right)
+        return out
+
+    @torch.no_grad()
+    def _letters(self) -> dict[str, float]:
+        self.net.eval()
+        self.ema.swap()
+        try:
+            return {k: sum(v) / len(v) for k, v in self._tell_apart().items()}
+        finally:
+            self.ema.swap()
+            self.net.train()
+
     def _path_loss(self, b: dict, noise: torch.Tensor, end: float, blank: bool = False) -> torch.Tensor:
         """Taban modelin kendi yolunda fark. `blank`: koşulsuz dal; o da tabandaki gibi kalmalı."""
         n = self.cfg.data.max_tokens
@@ -297,7 +322,7 @@ class Trainer:
         self.net.eval()
         self.ema.swap()
         per: dict[str, list[float]] = defaultdict(list)
-        text, drift = [], []
+        text, drift, gaps = [], [], []
         n = min(self.cfg.train.val_samples, len(self.val_ds))
         order = torch.randperm(len(self.val_ds), generator=torch.Generator().manual_seed(0))[:n].tolist()
         try:
@@ -311,12 +336,14 @@ class Trainer:
                     text.append(self._loss(b, sigma, eps, check=ONLY_TEXT).item())
                 if b["ref"][0] and len(drift) < max(8, n // 8):  # İngilizce tarifte taban modelin kendi yolundan ne kadar uzaklaştık
                     drift.append(self._path_loss({**b, "caption": b["ref"]}, eps, (1.0, 0.85, 0.7, 0.5)[len(drift) % 4]).item())
+            if self.vae is not None:
+                gaps = self._tell_apart().items()
         finally:
             self.ema.swap()
             self.net.train()
         every = [x for v in per.values() for x in v]
         out = {"val": sum(every) / len(every), **{f"val_{s}": sum(v) / len(v) for s, v in sorted(per.items())}}
-        return out | {k: sum(v) / len(v) for k, v in (("harf", text), ("kayma", drift)) if v}
+        return out | {k: sum(v) / len(v) for k, v in (("harf", text), ("kayma", drift), *gaps) if v}
 
     def run(self) -> None:
         t = self.cfg.train
@@ -333,6 +360,8 @@ class Trainer:
         self._log(train=len(self.train_ds), val=len(self.val_ds), lora_m=round(n_par, 1), shift=self.shift)
         if self.step == 0:
             self._log(**self.validate())  # başlangıç: LoRA etkisizken taban model
+        elif self.vae is not None:
+            self._log(**self._letters())
         self.net.train()
         run, t0 = 0.0, time.time()
         while (at := self.peer.position if self.peer else self.step) < t.steps:
@@ -343,10 +372,11 @@ class Trainer:
                 b = self._latent(next(loader))
                 src = b["source"][0]
                 shift = t.distill_shift if t.distill_shift and src in t.distill else self.shift
-                detail = (src in t.detail or src == "harf") and torch.rand(()) < t.detail_share
+                detail = src in t.detail and torch.rand(()) < t.detail_share
                 sigma = to_sigma(u, t.detail_shift, "logit_normal") if detail else to_sigma(u, shift, t.timestep_sampling)
                 noise = torch.randn_like(b["z"])
                 if b["neg"][0]:
+                    sigma = shift_sigma(PAIR_U[0] + (PAIR_U[1] - PAIR_U[0]) * u, self.shift)
                     total += self._pair_step(b, sigma, noise, t.batch_size)
                     continue
                 if t.rollout and b["ref"][0] and src not in SYNTHETIC and torch.rand(()) < t.rollout:
@@ -378,6 +408,8 @@ class Trainer:
                 self._log(loss=run / t.log_every, grad=float(norm), lr=self.opt.param_groups[0]["lr"],
                           img_s=t.log_every * t.batch_size / dt, vram_gb=torch.cuda.max_memory_allocated() / 1e9)
                 run, t0 = 0.0, time.time()
+            if self.vae is not None and self.step % 100 == 0 and self.step % t.val_every:
+                self._log(**self._letters())
             if self.step % t.val_every == 0:
                 v = self.validate()
                 self._log(**v)

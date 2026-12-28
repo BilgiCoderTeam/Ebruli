@@ -1,11 +1,12 @@
-# Devam eğitimi (1024 px): son_1024'ün bittiği yerden. Görünüm oturdu, ağırlık harflerde: yazılı görsel payı 0,44 → 0,66, harfler tarifte tek tek de söylenir.
+# Devam eğitimi (1024 px): son_1024'ün bittiği yerden. Görünüm oturdu, ağırlık harflerde: harfler tarifte tek tek de söylenir, örneklerin %40'ı harf çifti.
 # Kartlar ortak eğitir (ortak.py): `steps` hepsinin toplam adımıdır. Bu dosya G4 için; son_1024.yaml'dan yalnız ad ve bellek ayarı farklı.
 data:
   resolution: 1024
   commercial_only: true
   english_prob: 0.4
   spell: 0.8            # yazının harfleri tek tek de söylenir; metin kodlayıcı heceleri görüyor, harfleri değil
-  weights: {yazi_sahne: 0.56, text_tr: 0.10, commons: 0.06, commons_ara: 0.05, ebru: 0.03, pd12m_tr: 0.20, itu_long: 0.0, itu_short: 0.0}
+  harf: 0.4             # örneklerin bu kadarı harf çifti: aynı görsele bir doğru, bir tek harfi yanlış tarif (data/harf.py). Kalanı aşağıdaki paylarla
+  weights: {yazi_sahne: 0.50, text_tr: 0.04, commons: 0.08, commons_ara: 0.07, ebru: 0.04, pd12m_tr: 0.27, itu_long: 0.0, itu_short: 0.0}
   limits: {pd12m_tr: 9000, text_tr: 1500}
 train:
   output: outputs/son-1024b
@@ -17,6 +18,8 @@ train:
   anchor: true          # sahnelerden yalnız yazı, fotoğraflardan yalnız konu ve biçim öğrenilir; gerisi taban modelden
   rollout: 0.15         # görünüm çizimin ilk adımlarında belirlenir: orada da taban modelin yolundan ayrılmasın
   text_boost: 4
+  push: 1.0             # model, tek harfi değişmiş tarifi doğrusundan ayırt edemiyordu (ipucusuz %38, ipucuyla %71; yazı tura %50)
+  push_tau: 0.01
   text_ring: 0.6        # sınavda tabelalara fazladan yazı ekliyor, bazen aynı kelimeyi iki kez yazıyordu
   detail: [yazi_sahne, text_tr]
   detail_share: 0.5
