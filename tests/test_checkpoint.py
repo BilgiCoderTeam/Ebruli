@@ -26,7 +26,7 @@ def tr(tmp_path):
     t.cfg.train.keep_checkpoints = 2
     t.params = [p for p in t.net.parameters() if p.requires_grad]
     t.opt, t.ema = torch.optim.AdamW(t.params, lr=1e-2), train.Ema(t.params, 0.9)
-    t.step, t.best, t.bad, t.stop = 0, math.inf, 0, ""
+    t.step, t.best, t.bad, t.stop, t.peer = 0, math.inf, 0, "", None
     return t
 
 
@@ -80,6 +80,14 @@ def test_full_disk_drops_old_steps_for_the_final_model(tr, monkeypatch):
     usage = namedtuple("usage", "total used free")
     monkeypatch.setattr(train.shutil, "disk_usage", lambda _: usage(1, 1, 1000 if tr._steps() else 10**12))
     assert tr._save("last").name == "last" and not tr._steps()
+
+
+def test_full_disk_drops_old_steps_in_shared_training(tr, monkeypatch):
+    go(tr, 10)
+    tr.peer, usage = object(), namedtuple("usage", "total used free")  # ağırlığın son hâli merkezde de duruyor
+    monkeypatch.setattr(train.shutil, "disk_usage", lambda _: usage(1, 1, 1000 if tr._steps() else 10**12))
+    go(tr, 20)
+    assert [d.name for d in tr._steps()] == ["step-20"]
 
 
 def test_data_workers_survive_a_shutdown_signal():

@@ -150,8 +150,8 @@ class Trainer:
             return None
         size = sum(p.numel() for p in self.params) * 4  # fp32 LoRA; adım kaydı: LoRA + ağırlık + EMA + iyileştirici ≈ 4 katı
         need = int(size * (4 if name.startswith("step-") else 1.1))
-        if name == "last" and shutil.disk_usage(self.out).free < need:
-            for old in self._steps():  # bitmiş model devam kaydından değerli
+        if (name == "last" or self.peer) and shutil.disk_usage(self.out).free < need:
+            for old in self._steps():  # bitmiş model devam kaydından değerli; ortak eğitimde ağırlığın son hâli merkezde de durur
                 shutil.rmtree(old)
         try:
             if (free := shutil.disk_usage(self.out).free) < need:
