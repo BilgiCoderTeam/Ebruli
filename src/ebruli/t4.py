@@ -96,9 +96,10 @@ def peek(steps: set[int], keep: Callable[[int, torch.Tensor], None]) -> Callable
     return after
 
 
-def draw(jobs: list[dict], out: Path, loras: list[str], hint: bool = False, on: tuple[int, ...] = ()) -> None:
+def draw(jobs: list[dict], out: Path, loras: list[str], hint: bool = False, on: tuple[int, ...] = (), latent: bool = False) -> None:
     from diffusers import AutoencoderKL, FlowMatchEulerDiscreteScheduler, ZImagePipeline
     from diffusers.image_processor import VaeImageProcessor
+    from safetensors.torch import save_file
 
     out.mkdir(parents=True, exist_ok=True)
     jobs = [j for j in jobs if not (out / f"{j['ad']}.webp").exists()]
@@ -131,6 +132,8 @@ def draw(jobs: list[dict], out: Path, loras: list[str], hint: bool = False, on: 
             if not torch.isfinite(z).all():
                 raise RuntimeError(f"{j['ad']}: fp16 taştı")
             todo += [pool.submit(save, x, f"{j['ad']}@{i}") for i, x in peeks.items()]
+            if latent:  # tercih eğitimi için
+                save_file({"z": z[0].half().cpu().contiguous()}, out / f"{j['ad']}.safetensors")
             todo.append(pool.submit(save, z.cpu(), j["ad"]))
             print(f"{j['ad']} {time.time() - t:.0f} sn", flush=True)
         for x in todo:
@@ -152,9 +155,10 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--part", default="0/1")
     p.add_argument("--ipucu", action="store_true", help="yazının harfleri istemin sonuna tek tek eklenir")
     p.add_argument("--on", default="", help="bu adımlarda ön izleme de kaydet, ör. 10,15,20")
+    p.add_argument("--latent", action="store_true", help="x₀ latentini de kaydet")
     a = p.parse_args(argv)
     i, n = map(int, a.part.split("/"))
-    draw(read_jobs(a.isler)[i::n], a.out, [x for x in a.lora.split("+") if x], a.ipucu, tuple(map(int, filter(None, a.on.split(",")))))
+    draw(read_jobs(a.isler)[i::n], a.out, [x for x in a.lora.split("+") if x], a.ipucu, tuple(map(int, filter(None, a.on.split(",")))), a.latent)
     print("T4 BITTI", flush=True)
 
 
