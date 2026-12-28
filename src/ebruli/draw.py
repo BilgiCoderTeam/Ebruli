@@ -7,6 +7,7 @@ flash attention'ı kapatır. Burada iki geçiş ayrıdır, LoRA ağırlığa eri
 
 from __future__ import annotations
 
+import gc
 from collections.abc import Callable
 
 import torch
@@ -19,8 +20,15 @@ from .t4 import fuse
 
 
 class Painter:
-    def __init__(self, m: ModelCfg, loras: list[str], compiled: bool = True):
+    def __init__(self, m: ModelCfg, loras: list[str], compiled: bool = True, prompts: list[str] | None = None):
+        """`prompts` verilirse hepsi baştan kodlanır ve kodlayıcı silinir: 24 GB'lık karta model ve okuyucular birlikte sığar."""
         self.tok, self.enc = load_text(m)
+        self.known = {p: [encode_text(self.tok, self.enc, [p], 512)[0].cpu()] for p in ["", *(prompts or [])]}
+        self.fixed = prompts is not None
+        if self.fixed:
+            self.enc = None
+            gc.collect()
+            torch.cuda.empty_cache()
         self.vae, self.net, self.shift = load_vae(m), load_transformer(m), scheduler_shift(m)
         for x in loras:
             fuse(self.net, x)
@@ -29,16 +37,12 @@ class Painter:
 
             dynamo.config.recompile_limit, dynamo.config.accumulated_recompile_limit = 128, 4096
             self.net.compile_repeated_blocks(dynamic=True)
-        self.tight = torch.cuda.get_device_properties(0).total_memory < 30e9  # 24 GB'lık kart: kodlayıcı yalnız kullanılırken GPU'da
         self.empty = self.encode("")
 
     def encode(self, prompt: str) -> list[torch.Tensor]:
-        self.enc.to("cuda")
-        out = encode_text(self.tok, self.enc, [prompt], 512)
-        if self.tight:
-            self.enc.to("cpu")
-            torch.cuda.empty_cache()
-        return out
+        if self.enc is None:
+            return [x.cuda() for x in self.known[prompt]]
+        return encode_text(self.tok, self.enc, [prompt], 512)
 
     @torch.no_grad()
     def latents(self, prompt: str, seed: int, w: int = 1024, h: int = 1024, steps: int = 30, guidance: float = 4.0,
@@ -58,7 +62,7 @@ class Painter:
     @torch.no_grad()
     def image(self, z: torch.Tensor) -> Image.Image:
         c = self.vae.config
-        if self.tight:
+        if self.fixed:
             torch.cuda.empty_cache()
         x = self.vae.decode(z.float() / c.scaling_factor + c.shift_factor, return_dict=False)[0][0]
         return Image.fromarray(((x.clamp(-1, 1) + 1) * 127.5).round().byte().permute(1, 2, 0).cpu().numpy())

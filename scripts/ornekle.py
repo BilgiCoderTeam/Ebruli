@@ -72,9 +72,11 @@ def topla(out: Path, lora: str, readers: list[str], steps: int, size: int, part:
     near: dict[str, list[list[float]]] = {}
     for r in map(json.loads, f.read_text(encoding="utf-8").splitlines()) if f.exists() else []:
         near.setdefault(r["id"], []).append(r["yakin"])
-    p, enc, models = Painter(Config().model, lora.split("+")), Encoder(), [load(lora=x) for x in readers]
+    rows = read(out)[i::n]
+    p = Painter(Config().model, lora.split("+"), prompts=[r["istem"] for r in rows])
+    enc, models = Encoder(), [load(lora=x) for x in readers]
     pairs = sum(any(min(x) == 1 for x in v) and any(max(x) < 1 for x in v) for v in near.values())
-    for r in read(out)[i::n]:
+    for r in rows:
         have = near.setdefault(r["id"], [])
         while not enough(have):
             t, ad = time.time(), f"{r['id']}_{len(have)}"
