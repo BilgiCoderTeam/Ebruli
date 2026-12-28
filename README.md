@@ -413,3 +413,13 @@ Ebruli bağımsız bir çalışmadır; aşağıdaki projelerin hiçbirinin resm�
 [PaddleOCR-VL](https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8) (PaddlePaddle) ·
 [Dotting Test](https://huggingface.co/datasets/fge-auto/dotting-test) (Fırat Gelbal, CC BY 4.0) ·
 [Poly Haven](https://polyhaven.com) · [Google Fonts](https://fonts.google.com) · [Blender](https://www.blender.org)
+
+---
+
+<p align="center">
+  <a href="https://bilgicoderteam.tr/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/bilgicoderteam-koyu.svg"><img src="docs/img/bilgicoderteam.svg" alt="BilgiCoderTeam" width="280"></picture></a>
+  &emsp;&emsp;&emsp;
+  <a href="https://magibu.ai/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/magibu-koyu.webp"><img src="docs/img/magibu.webp" alt="Magibu" width="320"></picture></a>
+</p>
+
+<p align="center"><a href="https://ebruli.art">ebruli.art</a> · <a href="mailto:iletisim@bilgicoderteam.tr">iletisim@bilgicoderteam.tr</a></p>
