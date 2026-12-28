@@ -38,6 +38,9 @@ class DataCfg:
     harf_size: int = 1024  # harf çiftlerinin boyu: küçüğü hızlıdır, harfin öğrenilmesi için 1024 gerekmez
     textures: str = "data/sahne"  # harf çiftlerinin zemini: *_diff.jpg
     photos_only: bool = False  # PD12M'den yalnız renkli gerçek fotoğraflar (manifest.NOT_PHOTO)
+    scores: str = "data/puan.jsonl"  # fotoğrafların beğeni puanı (id, begeni); min_score verilirse gerekli
+    min_score: dict[str, float] = field(default_factory=dict)  # kaynak → bu puanın altındaki fotoğraf eğitime girmez
+    balance: list[str] = field(default_factory=list)  # bu kaynaklarda konular (ilk tarif) dengelenir: payı sayısının karekökü kadar
     short_side: int = 0  # kısa kenarı bundan küçük görsel eğitime girmez: büyütülünce bulanıklık öğretir
     num_workers: int = 3
 

@@ -1,6 +1,8 @@
 import json
 import random
 from contextlib import contextmanager
+from dataclasses import asdict
+from pathlib import Path
 
 import pytest
 
@@ -223,6 +225,28 @@ def test_sampler_weights_buckets_and_resume(ds):
     assert all(len({ds.bucket[i] for i, _ in b}) == 1 for b in full)
     assert list(BucketSampler(ds, 4, 400, seed=1, start=150)) == full[150:]
     assert collate([ds[k] for k in full[0]])["z"].shape[0] == 4
+
+
+def test_score_filter_and_topic_balance(ds, tmp_path):
+    rows, d = ds.rows, ds.cfg.data
+    low, rare = {r.id for r in rows[::3]}, {r.id for r in rows if r.source == "bol" and int(r.id.split(":")[1]) % 9 == 1}
+    everything = [{**asdict(r), "tr": ["Nadir konu"] if r.id in rare else r.tr} for r in rows]
+    Path(d.manifest).write_text("".join(json.dumps(r) + "\n" for r in everything))
+    d.scores = str(tmp_path / "puan.jsonl")
+    Path(d.scores).write_text("".join(json.dumps({"id": r.id, "begeni": 4.0 if r.id in low else 6.0}) + "\n" for r in rows))
+
+    def share():
+        x = LatentDataset(ds.cfg, "train")
+        n = [x.rows[i].id in rare for b in BucketSampler(x, 4, 1500, seed=1) for i, _ in b if x.rows[i].source == "bol"]
+        return sum(n) / len(n)
+
+    before = share()
+    d.balance = ["bol"]
+    assert 0 < before and 1.5 * before < share() < 0.5
+    d.balance = []
+    d.min_score = {"bol": 5.0}
+    kept = {r.id for r in LatentDataset(ds.cfg, "train").rows}
+    assert kept == {r.id for r in rows if r.source != "bol" or r.id not in low}
 
 
 def test_train_and_val_do_not_overlap(ds):

@@ -91,6 +91,10 @@ class LatentDataset(Dataset):
     def __init__(self, cfg: Config, split: str):
         self.cfg, self.split = cfg, split
         self.rows = [r for r in select(cfg.data) if r.split == split and latent_path(cfg, r.id).exists()]
+        if cfg.data.min_score and split == "train":
+            score = {x["id"]: x["begeni"] for x in map(json.loads, open(cfg.data.scores, encoding="utf-8"))}
+            self.rows = [r for r in self.rows if r.source not in cfg.data.min_score or score.get(r.id, 0) >= cfg.data.min_score[r.source]]
+        self.topic = [r.tr[0] if r.source in cfg.data.balance else "" for r in self.rows]
         if not self.rows:
             raise RuntimeError(f"{split} için hazır latent yok: önce `ebruli latents` çalıştırın")
         better, english = load_captions(cfg.data.captions), load_captions(cfg.data.english, "en")
@@ -160,15 +164,20 @@ class BucketSampler(Sampler):
 
     def __init__(self, ds: LatentDataset, batch: int, batches: int, seed: int, start: int = 0):
         self.ds, self.batch, self.batches, self.seed, self.start = ds, batch, batches, seed, start
-        count: dict[str, int] = defaultdict(int)
-        for r in ds.rows:
-            count[r.source] += 1
+        size: dict[tuple[str, str], int] = defaultdict(int)
+        for r, k in zip(ds.rows, ds.topic, strict=True):
+            size[r.source, k] += 1
+        count: dict[str, float] = defaultdict(float)
+        for (src, _), n in size.items():
+            count[src] += n**0.5 if src in ds.cfg.data.balance else n
         w = ds.cfg.data.weights
         self.members: dict[tuple[int, int], list[int]] = defaultdict(list)
         self.cum: dict[tuple[int, int], list[float]] = defaultdict(list)
         for i, (r, b) in enumerate(zip(ds.rows, ds.bucket, strict=True)):
             # weights verildiyse kaynağın toplam payıdır; verilmediyse örnekler eşittir
             p = w.get(r.source, 1.0) / count[r.source] if w else 1.0
+            if w and r.source in ds.cfg.data.balance:
+                p *= size[r.source, ds.topic[i]] ** -0.5
             self.members[b].append(i)
             self.cum[b].append((self.cum[b][-1] if self.cum[b] else 0.0) + p)
         self.keys = sorted(self.members)
