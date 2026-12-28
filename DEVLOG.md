@@ -2,6 +2,25 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 28 Aralık 2026, 14:00 · 40 genel konu, görülmemiş yazılar, yarıda okuma
+
+**Genel konular.** Aynı kısa Türkçe istek ve tohum (42), 30 adım, seçme yok. Her çiftin solu Z-Image, sağı Ebruli (son_1024b, görünüm %35).
+
+![İlk 20 konu](docs/img/kalite-1.webp)
+![Son 20 konu](docs/img/kalite-2.webp)
+
+- Ebruli kısa Türkçe isteği daha sık anlıyor: su bardağı, avuçta fidan, pasta dilimi, atlar, motosiklet, spor ayakkabı, kulaklık, samanyolu, taş köprü. Z-Image bunlarda başka bir şey çiziyor ya da görsele anlamsız yazı basıyor.
+- Ebruli'nin kötü olduğu yer: yaşlı adam portresi eski sepya fotoğrafa dönüyor, deniz feneri neredeyse yok, bazı sahneler daha soluk.
+- İkisinin de yapamadığı: kol saati, taze çilek, lavanta tarlası, tekir kedi, kumsaldaki köpek, kale surları.
+- Değerlendirme tek kişinin gözüyle, tek tohumla. İngilizce istekle fark kapanabilir; ölçülmedi.
+
+**Görülmemiş 45 yazı** (İngilizce tarif + harf ipucu, aynı kart ve tohum): dün geceki model 29/45 (%64), bu sabahki model %35 görünümle 28/45 (%62). **Sabahki eğitimin kolay yazılardaki kazancı görülmemiş yazılara geçmedi.**
+Aynı 45 yazıda dün geceki model: Türkçe 16, Türkçe + ipucu 19, İngilizce 21, İngilizce + ipucu 28 (T4'te).
+
+**Yarıda okuma.** 30 adımlık çizimin 15. adımındaki ön izlemede "yazı doğru mu" kararı 45 görselin 45'inde sonuçla aynı; 10. adımda 42'sinde. Yanlış çizim yarıda bırakılabilir.
+
+**Tercih eğitimi** 12.57'de başladı: 162 istemden 241 çift, görünüm %35. Devin'in T4'leri kota bitince 12.28'de durdu.
+
 ## 28 Aralık 2026, 10:55 · Görünüm LoRA'sı manzarayı bozuyor (Halil fark etti)
 
 ![Z-Image ve görünüm gücünün dört değeri](docs/img/gorunum-gucu.webp)
