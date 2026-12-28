@@ -31,6 +31,7 @@ class DataCfg:
     weights: dict[str, float] = field(default_factory=dict)  # kaynak → örnekleme ağırlığı
     limits: dict[str, int] = field(default_factory=dict)  # kaynak → en çok kaç görsel (kimlik özetine göre hep aynıları)
     commercial_only: bool = False
+    spell: float = 0.0  # yazılı görsellerin bu kadarında tarifin sonuna yazının harfleri tek tek eklenir (dataset.spell)
     photos_only: bool = False  # PD12M'den yalnız renkli gerçek fotoğraflar (manifest.NOT_PHOTO)
     short_side: int = 0  # kısa kenarı bundan küçük görsel eğitime girmez: büyütülünce bulanıklık öğretir
     num_workers: int = 3
@@ -65,6 +66,7 @@ class TrainCfg:
     anchor_text: float = 0.2  # bu σ'nın altında yazılı görselde her yer taban modelden
     anchor_photo: float = 0.5  # fotoğraflarda: konu ve biçim veriden, bu σ'nın altındaki doku taban modelden
     rollout: float = 0.0  # yazısız görsellerin bu kadarında x_σ görselden değil, taban modelin kendi çiziminin ilk adımlarından (flow.rollout)
+    text_ring: bool = False  # yazının hemen çevresi de görselden öğrenilir: tabelaya fazladan küçük yazı eklenmesin
     text_boost: float = 1.0  # yazının olduğu yerin kayıptaki ağırlığı; ı'nın noktası görselin binde biridir, kayıpta görünmüyor
     detail: list[str] = field(default_factory=list)  # bu kaynaklarda σ, harfin belli olduğu orta-düşük gürültüye toplanır
     detail_shift: float = 3.0
@@ -96,8 +98,8 @@ class Config:
         d, t = self.data, self.train
         if d.resolution % 64 or not 256 <= d.resolution <= 2048:
             raise ValueError("data.resolution 256-2048 arasında ve 64'ün katı olmalı")
-        if not 0 <= d.caption_dropout < 1 or not 0 <= d.english_prob <= 1:
-            raise ValueError("caption_dropout ve english_prob 0-1 arasında olmalı")
+        if not 0 <= d.caption_dropout < 1 or not 0 <= d.english_prob <= 1 or not 0 <= d.spell <= 1:
+            raise ValueError("caption_dropout, english_prob ve spell 0-1 arasında olmalı")
         if t.timestep_sampling not in ("uniform", "logit_normal"):
             raise ValueError("timestep_sampling: uniform | logit_normal")
         if t.optimizer not in ("adamw8bit", "adamw"):
