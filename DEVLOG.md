@@ -2,6 +2,20 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 28 Aralık 2026, 16:00 · Tercih eğitimi: 200. adım kaldı (2.4.0), 400. adım daha iyi değil
+
+Görülmemiş aynı 45 yazı, aynı kart (L40S) ve tohum, İngilizce tarif + harf ipucu:
+
+| | Harfi harfine doğru | Harf doğruluğu |
+|---|---|---|
+| **2.4.0** (200. adım) | **33/45 (%73)** | %98,5 |
+| 400. adım | 30/45 (%67) | %98,3 |
+
+- Aynı 45 yazıda 2.3.1, A100'de 28/45'ti; 2.4.0 orada 34/45 (6 yazı düzeldi, bozulan yok). İki kart arasında bir yazılık fark var.
+- 33 ile 30 arasındaki fark bu kadar az yazıda şans da olabilir. Kesin olan: 200 adım fazladan eğitim bir kazanç göstermedi, bu yüzden durduruldu.
+- 2.4.0 bu 45 yazıya bakılarak seçildi; yayından önceki son sınav **başka** yazılarla yapılacak.
+- 2. tur için L40S ve A100, 2.4.0'ın kendi çizimlerinden yeni çift topluyor. Sınavı geçerse 2.5.0 olur.
+
 ## 28 Aralık 2026, 14:00 · 40 genel konu, görülmemiş yazılar, yarıda okuma
 
 **Genel konular.** Aynı kısa Türkçe istek ve tohum (42), 30 adım, seçme yok. Her çiftin solu Z-Image, sağı Ebruli (son_1024b, görünüm %35).
