@@ -19,7 +19,8 @@ train:
   text_boost: 4
   text_ring: 0.6        # sınavda tabelalara fazladan yazı ekliyor, bazen aynı kelimeyi iki kez yazıyordu
   detail: [yazi_sahne, text_tr]
-  detail_share: 0.5     # harfin de sahnenin de kararı σ>0,93'te veriliyor (denendi, DEVLOG)
+  detail_share: 0.5
+  detail_shift: 10      # harfler σ 0,7'nin üstünde belli oluyor: altında ipucunun etkisi sıfır (ölçüldü, DEVLOG 28 Aralık). 3 iken örneklerin %34'ü oraya gidiyordu
   steps: 2400
   batch_size: 8
   lr: 1.0e-4
