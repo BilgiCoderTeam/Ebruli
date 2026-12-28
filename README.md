@@ -398,12 +398,14 @@ ebruli sample --lora outputs/lora-768/best --compare   # solda taban model, sağ
 - [x] Harf sınavı
 - [x] Son eğitim: temiz lisans, 3 kat yazılı görsel, Türkçe tarifi taban modelin İngilizce cevabına yaklaştırma
 - [x] Yeni modelin sınavı, Türkçe ve İngilizce tarifle
-- [ ] Tercih eğitimi ve sınavı (28 Aralık)
-- [ ] Portre, günlük eşya, Türk kültürü (28-29 Aralık)
-- [ ] Yanlış yazıyı yarıda fark edip yeniden çizme
+- [x] Tercih eğitimi ve sınavı (28 Aralık)
+- [ ] Portre, günlük eşya, Türk kültürü (28-29 Aralık, sürüyor)
+- [ ] Kısa Türkçe isteği çevirisiz anlama: 45 bin kısa istek (29 Aralık)
+- [x] Yanlış yazıyı yarıda fark edip yeniden çizme (kod hazır, 90 istemde denendi)
 - [ ] İstem genişletici İngilizce tarif yazsın ve görsel üretimine bağlansın
 - [ ] Model kartı ve yayın (31 Aralık - 1 Ocak, onayla)
 - [ ] Tarayıcıdan deneme sayfası
+- [ ] **Ebruli-Edit**: Türkçe komutla fotoğraf düzenleme ([plan](docs/ebruli-edit.md), yayından sonra)
 
 ## Sık sorulanlar
 
