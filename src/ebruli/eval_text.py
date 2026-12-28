@@ -101,11 +101,12 @@ def prompts() -> list[dict]:
     return [{"id": f"{i:03d}", **r} for i, r in enumerate(rows)]
 
 
-def generate(out: Path, lora: str | None, size: int, steps: int, part: str) -> None:
+def generate(out: Path, lora: str | None, size: int, steps: int, part: str, hint: bool = False) -> None:
     import torch
     from diffusers import ZImagePipeline
 
     from .config import Config
+    from .spell import spell
 
     c = Config()
     pipe = ZImagePipeline.from_pretrained(c.model.id, revision=c.model.revision, torch_dtype=torch.bfloat16).to("cuda")
@@ -119,8 +120,8 @@ def generate(out: Path, lora: str | None, size: int, steps: int, part: str) -> N
     i, n = map(int, part.split("/"))
     for r in [json.loads(x) for x in f.read_text(encoding="utf-8").splitlines()][i::n]:
         if not (p := out / f"{r['id']}.webp").exists():
-            g = torch.Generator("cuda").manual_seed(r["tohum"])
-            pipe(prompt=r["istem"], height=size, width=size, num_inference_steps=steps, guidance_scale=4.0, generator=g).images[0].save(p, quality=92)
+            g, ask = torch.Generator("cuda").manual_seed(r["tohum"]), spell(r["istem"]) if hint else r["istem"]
+            pipe(prompt=ask, height=size, width=size, num_inference_steps=steps, guidance_scale=4.0, generator=g).images[0].save(p, quality=92)
 
 
 def reader(url: str, model: str = "magibu-melez") -> Callable[[Path], str]:
@@ -187,10 +188,11 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--size", type=int, default=768)
     p.add_argument("--steps", type=int, default=30)
     p.add_argument("--part", default="0/1")
+    p.add_argument("--ipucu", action="store_true", help="yazının harfleri istemin sonuna tek tek eklenir")
     p.add_argument("--url", default="http://127.0.0.1:8000")
     a = p.parse_args(argv)
     if a.is_ == "uret":
-        generate(a.dirs[0], a.lora, a.size, a.steps, a.part)
+        generate(a.dirs[0], a.lora, a.size, a.steps, a.part, a.ipucu)
     elif a.is_ == "oku":
         for d in a.dirs:
             read_all(d, reader(a.url))

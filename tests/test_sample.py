@@ -57,8 +57,9 @@ def test_generate_wires_helper_reader_and_seeds(tmp_path, monkeypatch):
     monkeypatch.setattr(sample.torch, "Generator", lambda _: types.SimpleNamespace(manual_seed=lambda s: s))
     monkeypatch.setattr(sample, "expand_all", lambda ps, lora: [f"EN {p}" for p in ps])
     out = sample.generate(Config(), "l", ['"Aç" yazan tabela', "kedi"], str(tmp_path), tries=5, readers=["o1", "o2"], helper="h")
-    assert calls == ["l", ('EN "Aç" yazan tabela', 42), ('EN "Aç" yazan tabela', 43), ('EN "Aç" yazan tabela', 44), ("EN kedi", 42)]
-    assert out[0].with_suffix(".txt").read_text(encoding="utf-8") == '"Aç" yazan tabela\nEN "Aç" yazan tabela\nyazı: doğru, 3. deneme\n'
+    full = 'EN "Aç" yazan tabela. Yazının harfleri: A ç.'
+    assert calls == ["l", (full, 42), (full, 43), (full, 44), ("EN kedi", 42)]
+    assert out[0].with_suffix(".txt").read_text(encoding="utf-8") == f'"Aç" yazan tabela\n{full}\nyazı: doğru, 3. deneme\n'
     assert out[1].with_suffix(".txt").read_text(encoding="utf-8") == "kedi\nEN kedi\n"
 
 

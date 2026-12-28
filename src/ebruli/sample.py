@@ -15,6 +15,7 @@ from PIL import Image
 from .config import Config
 from .eval_text import align, fold
 from .prompt.pairs import QUOTED
+from .spell import spell
 
 PROMPTS = [
     "İnce belli bardakta demli bir çay, arkada Boğaz manzarası, gün batımı",
@@ -60,11 +61,13 @@ def expand_all(prompts: list[str], lora: str) -> list[str]:
 
 
 def generate(cfg: Config, lora: str | None, prompts: list[str], out: str, steps: int = 30, guidance: float = 4.0, size: int = 1024, seed: int = 42,
-             compare: bool = False, tries: int = 1, readers: list[str] | None = None, helper: str | None = None) -> list[Path]:
-    """`tries` > 1: yazılı istemlerde `readers` (okuyucu LoRA'ları) ile okunur, biri tam okursa doğru sayılır. `helper`: istem yardımcısının LoRA'sı."""
+             compare: bool = False, tries: int = 1, readers: list[str] | None = None, helper: str | None = None, hint: bool = True) -> list[Path]:
+    """`tries` > 1: yazılı istemlerde `readers` (okuyucu LoRA'ları) ile okunur, biri tam okursa doğru sayılır. `helper`: istem yardımcısının LoRA'sı.
+    `hint`: tırnaktaki yazının harfleri istemin sonuna eklenir (spell.py)."""
     from diffusers import ZImagePipeline
 
     full = expand_all(prompts, helper) if helper else prompts
+    full = [spell(p) for p in full] if hint else full
     read = None
     if tries > 1 and readers:
         from .reader import train as reader

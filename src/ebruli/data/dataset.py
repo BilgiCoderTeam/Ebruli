@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import random
-import re
 from collections import defaultdict
 from collections.abc import Iterator
 
@@ -15,14 +14,12 @@ from safetensors.torch import load_file
 from torch.utils.data import Dataset, Sampler
 
 from ..config import Config
+from ..spell import spell
 from .buckets import buckets, nearest
 from .caption import load as load_captions
 from .latents import latent_path
 from .manifest import Record, select
 from .sources import SYNTHETIC
-
-QUOTED = re.compile(r'"([^"]+)"')
-TURKISH = re.compile(r"[ğüşıöçİĞÜŞÖÇ]|(?i:\b(bir|ve|yazan|beyaz|siyah|tabela|duvar)\b)")  # harf kümesine I bayrağı verme: ı ile i eşleşir
 
 
 def head(c: str, n: int) -> str:
@@ -53,16 +50,6 @@ def pick_pair(r: Record, rng: random.Random, dropout: float, english: float) -> 
         k = rng.randint(1, n - 1)
         tr, en = head(tr, k), head(en, k)
     return (en if rng.random() < english else tr), en
-
-
-def spell(cap: str) -> str:
-    """Tırnaktaki yazının harflerini tek tek ekler. Metin kodlayıcı heceleri görür, harfleri değil: "Büyükşehir" hiç eğitilmeden bile
-    bu ekle doğru çıktı (DEVLOG, 28 Aralık 2026). Çizimde de istemin sonuna aynı ek konur."""
-    words = [w for t in QUOTED.findall(cap) for w in t.split()]
-    if not words:
-        return cap
-    label = "Yazının harfleri" if TURKISH.search(QUOTED.sub("", cap)) else "Letters of the text"
-    return f"{cap.rstrip(' .')}. {label}: {', '.join(' '.join(w) for w in words)}."
 
 
 def text_mask(boxes: list, width: int, height: int, size: tuple[int, int], ring: float = 0.0) -> torch.Tensor:

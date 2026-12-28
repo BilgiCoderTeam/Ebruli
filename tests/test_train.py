@@ -10,7 +10,7 @@ pytest.importorskip("safetensors")
 from safetensors.torch import save_file  # noqa: E402
 
 from ebruli.config import Config  # noqa: E402
-from ebruli.data.dataset import BucketSampler, LatentDataset, collate, head, pick_caption, pick_pair, reference, spell, text_mask, text_weight  # noqa: E402
+from ebruli.data.dataset import BucketSampler, LatentDataset, collate, head, pick_caption, pick_pair, reference, text_mask, text_weight  # noqa: E402
 from ebruli.data.latents import latent_path  # noqa: E402
 from ebruli.data.manifest import Record, append  # noqa: E402
 from ebruli.flow import anchored_loss, distill_loss, flow_loss, match_loss, rollout, sample_u, shift_sigma, to_sigma  # noqa: E402
@@ -138,12 +138,6 @@ def test_anchor_gives_every_picture_a_reference(ds, tmp_path):
             for e in (d[(i, k)] for k in range(20)):
                 assert e["ref"] == ("" if not e["caption"] else "A house" if split == "train" or r.source == "bol" else None)
                 assert (e["mask"] is not None) == (r.id == first and e["caption"] != "")
-
-
-def test_spelling_hint_lists_the_letters():
-    assert spell('Üzerinde "Kılçıksız Balık" yazan tabela') == 'Üzerinde "Kılçıksız Balık" yazan tabela. Yazının harfleri: K ı l ç ı k s ı z, B a l ı k.'
-    assert spell('A sign with "İyi Yol" on it.') == 'A sign with "İyi Yol" on it. Letters of the text: İ y i, Y o l.'
-    assert spell("Bir kedi") == "Bir kedi"
 
 
 def test_ring_keeps_other_text_away_from_the_words():
