@@ -2,6 +2,50 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 28 Aralık 2026, 07:45 · Son eğitim ve sınavı bitti; harf ipucu; Ebruli artık 16 GB'lık T4'te de çiziyor
+
+**1. Son eğitim** (`son_1024`, 1024 px) iki kartla birlikte yürüdü: hocanın L40S'i ve Colab'dan kiralanan A100. 00.07 → 05.21, toplam 3.200 adım (A100 1.750, L40S 1.450); tek kartla ~13 saat sürecekti.
+Her kart kendi verisiyle eğitir, 50 adımda bir yalnız öğrendiği farkı merkeze yollar, birleşmiş ağırlığı geri alır (`ortak.py`). Kart düşerse, geç katılırsa ya da bozuk sayı yollarsa öbürü etkilenmez; altı durum da testli.
+
+| Doğrulama | Başta | 500. adım | Sonda |
+|---|---|---|---|
+| Yazı bölgesindeki hata | 0,3655 | 0,3506 | 0,3468 |
+| Taban modelin görünümünden kayma | 0,0033 | 0,0003 | 0,0002 |
+| Türkçe ile İngilizce istemin farkı (`pd12m_tr`) | 0,0032 | 0,0010 | 0,0009 |
+
+![Son modelin ilk on görseli](docs/img/son-model.webp)
+
+**2. Harf sınavı.** Eğitimde geçmeyen 30 yazı × 3 kalıp, 1024 px, 30 adım, kendi okuyucumuz:
+
+| | Harfi harfine doğru | Doğru harf | `ı` | Tahta tabela | Beyaz zemin | Neon |
+|---|---|---|---|---|---|---|
+| 2. aşama | 35/90 (%39) | %90,9 | %75 | 10/30 | 14/30 | 11/30 |
+| **Son model** | 33/90 (%37) | **%92,8** | **%86** | 7/30 | 13/30 | 13/30 |
+
+- Görünüm hedefe ulaştı, harfler yerinde saydı. Yazı hatası 500. adımdan sonra neredeyse düz: aynı eğitimi uzatmak çözüm değil.
+- Tahta tabelalarda 15 yazı doğru, ama 8'inin yanında uydurma ek yazı var ("Kırmızı Şapka 01 to 3b nout").
+- Kalan yanlışlar aynı kelimelerde toplanıyor: "Çırağan" üç kalıpta da "Çıragan", "Ağırbaşlı" iki kalıpta "Ağrızbaşlı". Metin kodlayıcı kelimeyi parça parça görüyor; model o parçanın harflerini bilmiyor.
+
+**3. Harf ipucu.** İstemin sonuna harfler tek tek yazılıyor: `Yazının harfleri: Ç ı r a ğ a n, Y o k u ş u.`
+
+- Model buna hiç eğitilmemişken aynı sınavda **41/90 (%46)** doğru, ipucusuz 33/90; doğru harf %92,8 → **%95,2**, `ş` %83 → %100, `ö` %81 → %95. 12 yazı düzeldi, 4 yazı bozuldu (işaret sınaması p = 0,08).
+- Yan etkisi: bazen kelimeyi iki kez yazıyor ("Günübirlik Tur Tur") ya da harfleri aralıklı diziyor. Devam eğitimi bunu da hedefliyor.
+- Gece yaptığımız küçük deneme etkiyi olduğundan büyük gösterdi ("dört yanlışın üçü düzeldi"): yalnız yanlış çıkan yazılar, başka bir kartta, yani başka gürültüyle yeniden çizilmişti; bir kısmı zaten şansla düzelirdi. Ders: yalnız başarısız örneklerle deneme yapılmaz.
+- Çizmeden ölçüm (129 görsel, aynı gürültü, yazı bölgesindeki hata) etkiyi gösteriyor: ipucu **sonda** −0,0037 ± 0,0008, başta −0,0001 ± 0,0009, yazıyı yalnız tekrarlamak −0,0015 ± 0,0005.
+- Etki yalnız çizimin ilk adımlarında: σ > 0,96'da −0,0108, 0,9-0,96'da −0,0054, 0,7-0,9'da −0,0011, **σ < 0,7'de sıfır**. Hangi harfin geleceği orada çoktan belli. Oysa yazılı örneklerin %34'ü o aralığa gidiyordu.
+
+**4. Devam eğitimi** (`son_1024b`, L40S, 2.400. adıma kadar): model ipucunu kullanmayı eğitimde öğrensin diye harfler tariflerin %80'inde tek tek de söyleniyor; yazılı görsel payı 0,44 → 0,66;
+yazılı örneklerin gürültüsü σ > 0,7'ye toplandı (altında %34 → %18); yazının hemen çevresi, yerleşimin belirlendiği adımlarda (σ > 0,6) görselden öğreniliyor ki model oraya fazladan yazı eklemesin.
+İlk 381 adımı A100 eski ayarla yaptı; Colab'a ayrılan 105 birim bitince o makine kapandı. Halil 50 birim daha onayladı, A100 boşalınca yeniden katılacak.
+
+**5. T4'te çizim** (`urun` dalı, `python -m ebruli.t4`). bf16'sı olmayan 16 GB'lık kartta Z-Image fp16'da simsiyah çıkıyordu. Katmanların içindeki sayılar fp16'nın sınırını (65.504) aşıyor: dikkat katmanının anahtarı ve çıkışı, besleme katmanının kapı çarpımı.
+Taşan her yerin ardında RMSNorm var ve RMSNorm ölçekten etkilenmez. Girişi küçültüp normun `eps`'ini aynı oranda küçültmek sonucu değiştirmeden taşmayı önlüyor. 1024 px, 30 adım: görsel başına 3 dakika 14 saniye, 13,4 GB.
+Artık harf sınavları T4'lerde yapılabiliyor, L40S eğitimde kalıyor. Colab'ın kendisinde henüz denenmedi.
+
+![T4'te çizilen ilk iki görsel](docs/img/t4-ilk.webp)
+
+*T4'te çizilen ilk iki görsel, seçme yok: `Üzerinde "Yığınla Kitap" yazan ahşap bir tabela` (ipuçlu) ve `İnce belli bardakta demli bir çay, arkada Boğaz manzarası, gün batımı`.*
+
 ## 27 Aralık 2026, 21:25 · Son eğitim yeniden kuruldu: 3B görünüm giderildi, hedef gerçek fotoğraf
 
 **1. Kusur.** Yeni eğitimin 4.500. adımı harfleri doğru yazıyordu ama her şeyi Blender sahnesi gibi dümdüz çiziyordu (aynı istem, aynı tohum; ince ayrıntı ölçüsü, büyük = keskin):

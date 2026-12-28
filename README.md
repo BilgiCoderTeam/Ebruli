@@ -6,18 +6,16 @@ Türkçe istemlerden görsel üreten bir model. [Z-Image](https://huggingface.co
 
 Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilmek, görselin içine `ı ğ ş İ` harflerini doğru yazmak.
 
-**Anlık durum (27 Aralık 2026, 21:25).** Model henüz yayınlanmadı. İki deneme aşaması ve harf sınavı bitti, son eğitim sürüyor.
-Eğitimde hiç görmediği Türkçe yazıları harfi harfine doğru yazma oranı %3'ten **%39**'a çıktı; harfler henüz çözülmüş sayılmaz.
+**Anlık durum (28 Aralık 2026, 07:50).** Model henüz yayınlanmadı. Son eğitim ve sınavı bitti: görseller gerçek fotoğraf gibi doğal, harfler ise hâlâ zayıf.
+Eğitimde hiç görmediği 90 Türkçe yazının **%46**'sını harfi harfine doğru yazıyor (eğitilmemiş model %3); harflere odaklı devam eğitimi sürüyor.
 
 | İş | Durum | Biter (TR) |
 |---|---|---|
-| 2. aşama modelinin harf sınavı (L40S) | **bitti** ([sonuç](#sonuçlar)) | 27 Aralık 13:08 |
-| Tariflerin İngilizcesi (T4) | **bitti**: 20.882 görsel | 27 Aralık 13:09 |
-| Yeni yazı sahneleri (2 × T4) | **bitti**: toplam 12.999 | 27 Aralık |
-| **Son eğitim, harfler** (768 px) | **bitti**; dümdüz 3B görünüm giderildi ([DEVLOG](DEVLOG.md)) | 27 Aralık 21:00 |
-| **Son eğitim, doğal görünüm** (768 px, yalnız gerçek fotoğraf) | **sürüyor** | 28 Aralık ~00:10 |
-| **Son eğitim, ikisi birlikte** (1024 px, 28 bin görsel) | sırada | 28 Aralık ~13:00 |
-| Yeni modelin sınavı; gerekirse kısa ek eğitim | sırada | 28-29 Aralık |
+| Harfler (768 px) → doğal görünüm (768 px, yalnız gerçek fotoğraf) → ikisi birlikte (1024 px, L40S + A100) | **bitti** ([sonuçlar](DEVLOG.md)) | 28 Aralık 05:21 |
+| Harf sınavı ve harf ipucu | **bitti**: %37, ipucuyla %46 | 28 Aralık 07:36 |
+| **Devam eğitimi: harfler** (L40S, 1024 px) | **sürüyor** | 28 Aralık ~14:00 |
+| İngilizce tarifle harf sınavı (2 × T4), harf okuyucunun ek eğitimi (T4) | **sürüyor** | 28 Aralık öğlen |
+| Son sınavlar: harf ve konu | sırada | 28-29 Aralık |
 | Model kartı, örnek görseller, yedek | sırada | 30 Aralık |
 | Hugging Face'te yayın | Halil'in onayıyla | 31 Aralık - 1 Ocak |
 
@@ -36,10 +34,10 @@ Eğitimde hiç görmediği Türkçe yazıları harfi harfine doğru yazma oranı
 | Yöntem | LoRA: r=64, 158,8 M eğitilen parametre (modelin %2,6'sı) |
 | 1. aşama | 768 px, 4.500 adım, 36 bin görsel, L40S'te ~6 saat. **Bitti** |
 | 2. aşama | 1024 px, 4.000 adım, 32 bin görsel. **Bitti** |
-| Son eğitim | sıfırdan, yalnız açık lisanslı ve kendi görsellerimiz: 768 px'te harfler (4.900 adım) ve doğal görünüm (2.000 adım), ardından 1024 px'te ikisi birlikte (3.500 adım). **Sürüyor** |
+| Son eğitim | sıfırdan, yalnız açık lisanslı ve kendi görsellerimiz: 768 px'te harfler (4.900 adım) ve doğal görünüm (2.000 adım), ardından 1024 px'te ikisi birlikte (3.200 adım, iki kartla). **Bitti**, harflere odaklı devam eğitimi sürüyor |
 | Kendi ürettiğimiz veri | 3.998 Blender sahnesi (son eğitimde ~14 bin), sınırsız düz yazı görseli, 5.822 kültür görseline Türkçe açıklama |
 | Yardımcı modeller | istem genişletici (Bilge-9B üzerine), Türkçe harf okuyucu (PaddleOCR-VL üzerine, insanla %91,7 uyum) |
-| Donanım | 1 × L40S 48 GB, 3 × T4 16 GB |
+| Donanım | 1 × L40S 48 GB, 3 × T4 16 GB, kısa süre Colab'dan A100 |
 
 Taban modelin metin kodlayıcısı çok dilli olduğu için basit Türkçe istemleri anlıyor. Üç eksiği var: görseldeki Türkçe yazı, Türk kültürü ve çekimli ya da yerel
 sözcükler. Bu yüzden modeli baştan eğitmek yerine LoRA ile yalnız bu eksiklere çalışıyoruz.
