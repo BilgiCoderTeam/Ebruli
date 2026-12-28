@@ -2,6 +2,10 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 28 Aralık 2026, 18:55 · Magibu iş ortağımız
+
+Magibu ile iş ortaklığı için anlaşıldı. Logosu README'ye ve [ebruli.art](https://ebruli.art)'ın son sayfasına kondu. Logo [magibu.ai](https://magibu.ai/)'den alındı, değiştirilmedi.
+
 ## 28 Aralık 2026, 16:00 · Tercih eğitimi: 200. adım kaldı (2.4.0), 400. adım daha iyi değil
 
 Görülmemiş aynı 45 yazı, aynı kart (L40S) ve tohum, İngilizce tarif + harf ipucu:

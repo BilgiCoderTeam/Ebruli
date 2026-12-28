@@ -6,6 +6,11 @@ Türkçe istemlerden görsel üreten bir model. [Z-Image](https://huggingface.co
 
 Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilmek, görselin içine `ı ğ ş İ` harflerini doğru yazmak.
 
+<p align="center">
+  <b>İş ortağımız</b><br><br>
+  <a href="https://magibu.ai/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/img/magibu-koyu.webp"><img src="docs/img/magibu.webp" alt="Magibu" width="320"></picture></a>
+</p>
+
 ![Vitrinde "Sıcacık Çörek" yazan bir dükkân: Z-Image ve Ebruli](docs/img/tweet/1-corek.png)
 
 *Solda Z-Image, sağda **Ebruli 2.3.1***
@@ -54,6 +59,7 @@ Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilm
 | Kendi ürettiğimiz veri | 3.998 Blender sahnesi (son eğitimde ~14 bin), sınırsız düz yazı görseli, 5.822 kültür görseline Türkçe açıklama |
 | Yardımcı modeller | istem genişletici (Bilge-9B üzerine), Türkçe harf okuyucu (PaddleOCR-VL üzerine, insanla %91,7 uyum) |
 | Donanım | 1 × L40S 48 GB, Colab'dan A100, kısa süreliğine T4'ler |
+| İş ortağımız | [Magibu](https://magibu.ai/). Kültür görsellerinin Türkçe açıklamalarını [Magibu Melez yazdı](#görsele-özgü-açıklamalar) |
 
 Taban modelin metin kodlayıcısı çok dilli olduğu için basit Türkçe istemleri anlıyor. Üç eksiği var: görseldeki Türkçe yazı, Türk kültürü ve çekimli ya da yerel
 sözcükler. Bu yüzden modeli baştan eğitmek yerine LoRA ile yalnız bu eksiklere çalışıyoruz.
@@ -394,6 +400,7 @@ ebruli sample --lora outputs/lora-768/best --compare   # solda taban model, sağ
 - **Kod:** henüz lisans seçilmedi.
 - **Ağırlıklar:** henüz yayınlanmadı. İlk iki aşamada araştırma amaçlı `itu_long` görselleri (SA-1B) vardı; son eğitim bunlar olmadan, sıfırdan yapıldı.
 - **Bilge:** istem genişletici **Bilge ile geliştirilmiştir** ([lisans](https://bilge.gov.tr/license)).
+- **İş ortağımız:** Ebruli'yi BilgiCoderTeam geliştiriyor, [Magibu](https://magibu.ai/) iş ortağımız. Magibu adı ve logosu Magibu'ya aittir.
 
 Ebruli bağımsız bir çalışmadır; aşağıdaki projelerin hiçbirinin resmî ürünü değildir. Emekleri için teşekkürler:
 [Z-Image](https://huggingface.co/Tongyi-MAI/Z-Image) (Tongyi-MAI) ·
