@@ -121,7 +121,7 @@ def test_pair_step_learns_to_tell_two_texts_apart(tr, monkeypatch):
     sigma, opt = torch.tensor([0.9]), torch.optim.AdamW(tr.params, lr=3e-3)
 
     def item(k: str, other: str) -> dict:
-        return {"z": x[k], "caption": [k], "neg": [other], "ref": [""], "source": ["harf"], "mask": [m]}
+        return {"z": x[k], "caption": [k], "neg": [other], "ref": [""], "source": ["harf"], "mask": [m], "diff": [m]}
 
     def gap() -> float:
         out = 0.0

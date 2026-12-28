@@ -66,8 +66,26 @@ def words(rng: random.Random) -> str:
             return t
 
 
-def picture(t: str, rng: random.Random, textures: list[str]) -> tuple[Image.Image, torch.Tensor, str, str]:
-    """Temiz 2B görsel (gürültü, bulanıklık yok), yazının latent boyundaki maskesi, Türkçe ve İngilizce tarif."""
+def _lines(t: str, other: str, n: int) -> tuple[list[str], list[str]]:
+    """İki yazıyı aynı kelimelerden böler: yalnız değişen harf ve sonrası yer değiştirsin."""
+    a, w = split_lines(t, n), other.split()
+    if len(w) != len(t.split()):
+        return a, split_lines(other, len(a))
+    b = []
+    for x in a:
+        k = len(x.split())
+        b.append(" ".join(w[:k]))
+        w = w[k:]
+    return a, b
+
+
+def _small(m: Image.Image, size: tuple[int, int]) -> torch.Tensor:
+    m = m.filter(ImageFilter.MaxFilter(9)).resize((size[0] // 8, size[1] // 8), Image.Resampling.BOX)
+    return torch.from_numpy((np.asarray(m, dtype=np.float32) > 8).astype(np.float32))
+
+
+def picture(t: str, other: str, rng: random.Random, textures: list[str]) -> dict:
+    """Temiz 2B görsel (gürültü, bulanıklık yok) ve tarifleri. `mask`: yazının yeri, `diff`: iki yazının ayrıldığı yer; latent boyunda."""
     size, font = rng.choice(SIZES), pick_font(rng)
     w, h = size
     fg, bg = rng.sample(sorted(COLORS), 2)
@@ -84,26 +102,36 @@ def picture(t: str, rng: random.Random, textures: list[str]) -> tuple[Image.Imag
         im, ground, lum = Image.new("RGB", size, COLORS[bg]), (f"{bg} zemin", f"a {ENGLISH[bg]} background"), _lum(COLORS[bg])
     if abs(_lum(COLORS[fg]) - lum) < 90:
         fg = "beyaz" if lum < 128 else "siyah"
-    layer = Image.new("L", size, 0)
-    d = ImageDraw.Draw(layer)
-    lines = split_lines(t, rng.choice([1, 1, 2, 2, 3]))
-    f, b, px = fit(d, lines, font, w * rng.uniform(0.5, 0.88), h * rng.uniform(0.18, 0.6))
-    x = (w - b[2] - b[0]) / 2 + rng.uniform(-0.04, 0.04) * w
-    y = (h - b[3] - b[1]) / 2 + rng.uniform(-0.12, 0.12) * h
-    d.multiline_text((x, y), "\n".join(lines), font=f, fill=255, align="center", spacing=px // 5)
-    ink = Image.merge("RGBA", (*(Image.new("L", size, v) for v in bytes.fromhex(COLORS[fg][1:])), layer))
-    if rng.random() < 0.5:
-        ink = _warp(ink.rotate(rng.gauss(0, 2), Image.Resampling.BICUBIC), rng, rng.uniform(0.01, 0.07))
-    a = ink.getchannel("A")
+    n, bw, bh = rng.choice([1, 1, 2, 2, 3]), w * rng.uniform(0.55, 0.86), h * rng.uniform(0.2, 0.6)
+    while True:  # harf en az 64 piksel: daha küçüğünde nokta latentte kaybolur
+        lines, near = _lines(t, other, n)
+        f, b, px = fit(ImageDraw.Draw(im), lines, font, bw, bh)
+        if px >= 64 or n >= len(t.split()):
+            break
+        n += 1
+    cx, top = w / 2 + rng.uniform(-0.04, 0.04) * w, (h - b[3] - b[1]) / 2 + rng.uniform(-0.12, 0.12) * h
+    tilt, warp, bend = (rng.gauss(0, 2), rng.uniform(0.01, 0.07), rng.getrandbits(32)) if rng.random() < 0.5 else (0, 0, 0)
+
+    def stamp(ls: list[str]) -> Image.Image:
+        """Her satır `lines`taki satırla aynı yerden başlar."""
+        m = Image.new("L", size, 0)
+        d = ImageDraw.Draw(m)
+        for i, (x, ref) in enumerate(zip(ls, lines, strict=True)):
+            d.text((cx - f.getlength(ref) / 2, top + i * px * 1.25), x, font=f, fill=255)
+        if warp:
+            m = _warp(Image.merge("RGBA", (m, m, m, m)).rotate(tilt, Image.Resampling.BICUBIC), random.Random(bend), warp).getchannel("A")
+        return m
+
+    a = stamp(lines)
+    diff = ImageChops.difference(a, stamp(near)).point(lambda v: 255 * (v > 90))
     if rng.random() < 0.35:
         off = max(2, px // 28)
         im.paste((0, 0, 0), mask=ImageChops.offset(a, off, off).filter(ImageFilter.GaussianBlur(off)).point(lambda v: v // 3))
-    im.paste(ink, mask=a)
-    m = a.filter(ImageFilter.MaxFilter(9)).resize((w // 8, h // 8), Image.Resampling.BOX)
-    mask = torch.from_numpy((np.asarray(m, dtype=np.float32) > 8).astype(np.float32))
+    im.paste(Image.new("RGB", size, COLORS[fg]), mask=a)
     tr = rng.choice(['{g} üzerinde {c} harflerle "{t}" yazısı', '{g}, ortasında {c} harflerle "{t}" yazıyor']).format(g=ground[0], c=fg, t=t)
     en = rng.choice(['"{t}" written in {c} letters on {g}', 'The text "{t}" in {c} letters on {g}']).format(g=ground[1], c=ENGLISH[fg], t=t)
-    return im, mask, capital(tr), en
+    mask, gap = _small(a, size), _small(diff, size)
+    return {"image": im, "mask": mask, "diff": gap if gap.sum() >= 4 else mask, "tr": capital(tr), "en": en}
 
 
 def pair(rng: random.Random, textures: list[str], english: float = 0.4) -> dict:
@@ -115,10 +143,10 @@ def pair(rng: random.Random, textures: list[str], english: float = 0.4) -> dict:
     if small_caps(pick_font_like(rng)):  # bu yazı tipinde küçük harf büyük harf gibi çizilir: iki yazı da baştan büyük harf olsun
         t, neg = upper(t), upper(neg)
     rng.setstate(state)
-    im, mask, tr, en = picture(t, rng, textures)
-    cap = en if rng.random() < english else tr
-    px = torch.from_numpy(np.asarray(im, dtype=np.float32)).permute(2, 0, 1) / 127.5 - 1
-    return {"z": px, "caption": cap, "neg": cap.replace(f'"{t}"', f'"{neg}"'), "ref": en, "source": "harf", "mask": mask}
+    p = picture(t, neg, rng, textures)
+    cap = p["en"] if rng.random() < english else p["tr"]
+    px = torch.from_numpy(np.asarray(p["image"], dtype=np.float32)).permute(2, 0, 1) / 127.5 - 1
+    return {"z": px, "caption": cap, "neg": cap.replace(f'"{t}"', f'"{neg}"'), "ref": p["en"], "source": "harf", "mask": p["mask"], "diff": p["diff"]}
 
 
 def pick_font_like(rng: random.Random) -> str:

@@ -179,4 +179,4 @@ class BucketSampler(Sampler):
 
 
 def collate(items: list[dict]) -> dict:
-    return {"z": torch.stack([x["z"] for x in items]), **{k: [x.get(k) for x in items] for k in ("caption", "neg", "ref", "source", "mask")}}
+    return {"z": torch.stack([x["z"] for x in items]), **{k: [x.get(k) for x in items] for k in ("caption", "neg", "ref", "source", "mask", "diff")}}

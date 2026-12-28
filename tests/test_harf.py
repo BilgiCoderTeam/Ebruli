@@ -26,9 +26,18 @@ def test_pair_describes_the_picture_and_its_near_miss():
         assert p["caption"] != p["neg"] and p["caption"].count('"') == p["neg"].count('"') == 2
         _, h, w = p["z"].shape
         assert (w, h) in buckets(1024) and p["mask"].shape == (h // 8, w // 8) and 0.002 < p["mask"].mean() < 0.6
-        assert -1 <= p["z"].min() and p["z"].max() <= 1
+        assert -1 <= p["z"].min() and p["z"].max() <= 1 and 0 < p["diff"].sum() and p["diff"].shape == p["mask"].shape
         seen.add(p["caption"])
     assert len(seen) == 6
+
+
+def test_diff_is_mostly_just_the_dot():
+    """ı → i: ayrılan yer yazının küçük bir parçası. (El yazısı gibi birkaç yazı tipinde i daha geniş, gerisi de kayar.)"""
+    rng, share = random.Random(4), []
+    for _ in range(9):
+        p = harf.picture("Kılıç", "Kiliç", rng, [])
+        share.append((p["diff"].sum() / p["mask"].sum()).item())
+    assert min(share) > 0 and sorted(share)[4] < 0.2
 
 
 def test_pull_is_strong_only_while_the_two_are_confused():

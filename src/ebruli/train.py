@@ -257,32 +257,32 @@ class Trainer:
         return {**b, "z": encode_image(self.vae, b["z"]).float()} if b["z"].shape[1] == 3 else b
 
     def _gap(self, b: dict, sigma: torch.Tensor, noise: torch.Tensor) -> tuple:
-        """Doğru ve tek harfi yanlış tarifin yazı bölgesindeki hatası; eğimsiz. Dönen: metinler, x0, gürültü, σ, maske, hedef, yanlışın hatası."""
+        """Tek harfi yanlış tarifin, iki yazının ayrıldığı yerdeki hatası; eğimsiz. Dönen: metinler, x0, gürültü, σ, maske, ayrılan yer, hedef, hata."""
         n, m, z, eps = self.cfg.data.max_tokens, b["mask"][0], b["z"].cuda(), noise.cuda()
         if sigma.item() < self.cfg.train.text_ring:
             m = (m == 1).float()
         text = encode_text(self.tok, self.enc, [b["caption"][0], b["neg"][0], b["ref"][0]], n)
-        m, goal, s = m[None].cuda(), (eps - z).float(), sigma.cuda()
+        m, d, goal, s = m[None].cuda(), b["diff"][0][None].cuda(), (eps - z).float(), sigma.cuda()
         with torch.no_grad(), torch.autocast("cuda", DTYPE):
-            wrong = text_error(velocity(self.net, z, eps, s, text[1:2], DTYPE), goal, m)
-        return text, z, eps, s, m, goal, wrong
+            wrong = text_error(velocity(self.net, z, eps, s, text[1:2], DTYPE), goal, d)
+        return text, z, eps, s, m, d, goal, wrong
 
     def _pair_step(self, b: dict, sigma: torch.Tensor, noise: torch.Tensor, n: int) -> torch.Tensor:
         """Harf çifti: görseldekini söyleyen tarif yaklaşır, tek harfi farklı olan uzaklaşır. Geri yayılım iki parçada: bellekte hep tek geçiş durur."""
         t = self.cfg.train
-        text, z, eps, s, m, goal, wrong = self._gap(b, sigma, noise)
+        text, z, eps, s, m, d, goal, wrong = self._gap(b, sigma, noise)
         with torch.autocast("cuda", DTYPE):
             with torch.no_grad(), self._base():
                 base = velocity(self.net, z, eps, s, text[2:], DTYPE)
             v = velocity(self.net, z, eps, s, text[:1], DTYPE)
-        right = text_error(v, goal, m)
+        right = text_error(v, goal, d)
         c = t.push * pull((wrong - right).detach(), t.push_tau)
         loss = anchored(v, goal, base, m, t.text_boost, t.distill_weight) + c * right
         (loss.mean() / n).backward()
         if c.item() > 0.03 * t.push:  # zaten ayırt ediyorsa ikinci geçişe gerek yok
             with torch.autocast("cuda", DTYPE):
                 w = velocity(self.net, z, eps, s, text[1:2], DTYPE)
-            (-(c * text_error(w, goal, m)).mean() / n).backward()
+            (-(c * text_error(w, goal, d)).mean() / n).backward()
         return loss.detach().mean() / n
 
     def _tell_apart(self, n: int = 40) -> dict[str, list[float]]:
