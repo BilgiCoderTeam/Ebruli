@@ -1,0 +1,38 @@
+# Tercih eğitiminin 2. turu (1024 px): başlangıç Ebruli 2.4.0; çiftler onun kendi çizimlerinden.
+# Başlangıç modeli LoRA kapalıyken modelin kendisidir: görünüm LoRA'sı ile harf LoRA'sı tabana eritilir. Veri: scripts/ornekle.py topla.
+data:
+  resolution: 1024
+  commercial_only: true
+  english_prob: 0.4
+  spell: 0.8
+  tercih: 0.6           # örneklerin bu kadarı tercih çifti; kalanı aşağıdaki paylarla, görünüm ve kültür kaymasın diye
+  tercih_dir: outputs/tercih-egitim2
+  weights: {yazi_sahne: 0.40, text_tr: 0.04, commons: 0.12, commons_ara: 0.10, ebru: 0.04, pd12m_tr: 0.30, itu_long: 0.0, itu_short: 0.0}
+  limits: {pd12m_tr: 9000, text_tr: 1500}
+lora:
+  rank: 32
+  alpha: 32
+train:
+  output: outputs/tercih2-1024
+  fuse: outputs/foto-768/g035+outputs/son-1024b/secilen+outputs/t200
+  distill: [pd12m_tr]
+  distill_weight: 8
+  anchor: true
+  rollout: 0.15
+  text_boost: 4
+  text_ring: 0.6
+  push: 1.0
+  prefer_tau: 0.002
+  detail: [yazi_sahne, text_tr]
+  detail_share: 0.5
+  detail_shift: 10
+  steps: 240            # 1. turda 200. adımdan sonrası kazandırmadı
+  batch_size: 8
+  lr: 1.0e-4
+  warmup: 30
+  memory_budget: 0.4
+  val_samples: 80
+  val_every: 120
+  save_every: 120
+  keep_checkpoints: 1
+  patience: 1000

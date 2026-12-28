@@ -6,6 +6,7 @@ import json
 import random
 from collections import defaultdict
 from collections.abc import Iterator
+from pathlib import Path
 
 import numpy as np
 import torch
@@ -20,6 +21,7 @@ from .caption import load as load_captions
 from .latents import latent_path
 from .manifest import Record, select
 from .sources import SYNTHETIC
+from .tercih import Preferred
 
 
 def head(c: str, n: int) -> str:
@@ -89,6 +91,10 @@ class LatentDataset(Dataset):
     def __init__(self, cfg: Config, split: str):
         self.cfg, self.split = cfg, split
         self.rows = [r for r in select(cfg.data) if r.split == split and latent_path(cfg, r.id).exists()]
+        if cfg.data.min_score and split == "train":
+            score = {x["id"]: x["begeni"] for x in map(json.loads, open(cfg.data.scores, encoding="utf-8"))}
+            self.rows = [r for r in self.rows if r.source not in cfg.data.min_score or score.get(r.id, 0) >= cfg.data.min_score[r.source]]
+        self.topic = [r.tr[0] if r.source in cfg.data.balance else "" for r in self.rows]
         if not self.rows:
             raise RuntimeError(f"{split} için hazır latent yok: önce `ebruli latents` çalıştırın")
         better, english = load_captions(cfg.data.captions), load_captions(cfg.data.english, "en")
@@ -101,6 +107,11 @@ class LatentDataset(Dataset):
         self.boxes = {}
         if cfg.train.text_boost > 1 or cfg.train.anchor:
             self.boxes = {b["id"]: b["kutu"] for b in map(json.loads, open(cfg.data.boxes, encoding="utf-8")) if b.get("kutu")}
+        self.textures = sorted(map(str, Path(cfg.data.textures).glob("*_diff.jpg"))) if cfg.data.harf else []
+        if cfg.data.harf and not self.textures:
+            raise RuntimeError(f"harf çiftleri için doku yok: {cfg.data.textures}")
+        self.preferred = Preferred(cfg.data.tercih_dir, split) if cfg.data.tercih else None
+        self.sizes = [b for b in buckets(cfg.data.harf_size) if max(b) < 1.5 * min(b)]
         opts = buckets(cfg.data.resolution)
         self.bucket = [nearest(r.width, r.height, opts) for r in self.rows]
 
@@ -110,6 +121,12 @@ class LatentDataset(Dataset):
     def __getitem__(self, key: tuple[int, int]) -> dict:
         i, seed = key
         r, d = self.rows[i], self.cfg.data
+        if self.split == "train" and (d.harf or d.tercih):
+            u = random.Random(f"harf-{seed}").random()
+            if u < d.harf:
+                return self.letter_pair(random.Random(seed))
+            if u < d.harf + d.tercih:
+                return self.preferred(random.Random(seed))
         z = load_file(latent_path(self.cfg, r.id))["z"].float()
         val, rng, t = self.split == "val", random.Random(seed), self.cfg.train
         if r.source in t.distill and r.en:
@@ -125,6 +142,20 @@ class LatentDataset(Dataset):
         return {"z": z, "caption": cap, "ref": ref, "source": r.source, "mask": m}
 
 
+    def letter_pair(self, rng: random.Random) -> dict:
+        """Latent yerine piksel verir ("z" 3 kanallı): VAE'den eğitim sırasında, GPU'da geçer."""
+        from .harf import pair
+
+        d, t = self.cfg.data, self.cfg.train
+        e = pair(rng, self.textures, d.english_prob, self.sizes)
+        if t.text_ring:  # yazının çevresi: kutuların biraz dışı
+            m = torch.nn.functional.max_pool2d(e["mask"][None, None], 13, 1, 6)[0, 0]
+            e["mask"] = torch.maximum(e["mask"], m / t.text_boost)
+        if rng.random() < d.spell:
+            e["caption"], e["neg"] = spell(e["caption"]), spell(e["neg"])
+        return e
+
+
 class BucketSampler(Sampler):
     """Her yığın tek kovadan. Kaynak ağırlığı küçük ama önemli kaynakları (Türk kültürü, yazı) öne çıkarır.
 
@@ -133,15 +164,20 @@ class BucketSampler(Sampler):
 
     def __init__(self, ds: LatentDataset, batch: int, batches: int, seed: int, start: int = 0):
         self.ds, self.batch, self.batches, self.seed, self.start = ds, batch, batches, seed, start
-        count: dict[str, int] = defaultdict(int)
-        for r in ds.rows:
-            count[r.source] += 1
+        size: dict[tuple[str, str], int] = defaultdict(int)
+        for r, k in zip(ds.rows, ds.topic, strict=True):
+            size[r.source, k] += 1
+        count: dict[str, float] = defaultdict(float)
+        for (src, _), n in size.items():
+            count[src] += n**0.5 if src in ds.cfg.data.balance else n
         w = ds.cfg.data.weights
         self.members: dict[tuple[int, int], list[int]] = defaultdict(list)
         self.cum: dict[tuple[int, int], list[float]] = defaultdict(list)
         for i, (r, b) in enumerate(zip(ds.rows, ds.bucket, strict=True)):
             # weights verildiyse kaynağın toplam payıdır; verilmediyse örnekler eşittir
             p = w.get(r.source, 1.0) / count[r.source] if w else 1.0
+            if w and r.source in ds.cfg.data.balance:
+                p *= size[r.source, ds.topic[i]] ** -0.5
             self.members[b].append(i)
             self.cum[b].append((self.cum[b][-1] if self.cum[b] else 0.0) + p)
         self.keys = sorted(self.members)
@@ -159,4 +195,4 @@ class BucketSampler(Sampler):
 
 
 def collate(items: list[dict]) -> dict:
-    return {"z": torch.stack([x["z"] for x in items]), **{k: [x[k] for x in items] for k in ("caption", "ref", "source", "mask")}}
+    return {"z": torch.stack([x["z"] for x in items]), **{k: [x.get(k) for x in items] for k in ("caption", "neg", "ref", "source", "mask", "diff", "worse")}}

@@ -32,7 +32,15 @@ class DataCfg:
     limits: dict[str, int] = field(default_factory=dict)  # kaynak → en çok kaç görsel (kimlik özetine göre hep aynıları)
     commercial_only: bool = False
     spell: float = 0.0  # yazılı görsellerin bu kadarında tarifin sonuna yazının harfleri tek tek eklenir (dataset.spell)
+    harf: float = 0.0  # örneklerin bu kadarı çalışırken üretilen harf çifti (data/harf.py)
+    tercih: float = 0.0  # örneklerin bu kadarı tercih çifti (data/tercih.py): modelin kendi çizdiği doğru ve yanlış yazı
+    tercih_dir: str = "outputs/tercih"
+    harf_size: int = 1024  # harf çiftlerinin boyu: küçüğü hızlıdır, harfin öğrenilmesi için 1024 gerekmez
+    textures: str = "data/sahne"  # harf çiftlerinin zemini: *_diff.jpg
     photos_only: bool = False  # PD12M'den yalnız renkli gerçek fotoğraflar (manifest.NOT_PHOTO)
+    scores: str = "data/puan.jsonl"  # fotoğrafların beğeni puanı (id, begeni); min_score verilirse gerekli
+    min_score: dict[str, float] = field(default_factory=dict)  # kaynak → bu puanın altındaki fotoğraf eğitime girmez
+    balance: list[str] = field(default_factory=list)  # bu kaynaklarda konular (ilk tarif) dengelenir: payı sayısının karekökü kadar
     short_side: int = 0  # kısa kenarı bundan küçük görsel eğitime girmez: büyütülünce bulanıklık öğretir
     num_workers: int = 3
 
@@ -67,6 +75,9 @@ class TrainCfg:
     anchor_photo: float = 0.5  # fotoğraflarda: konu ve biçim veriden, bu σ'nın altındaki doku taban modelden
     rollout: float = 0.0  # yazısız görsellerin bu kadarında x_σ görselden değil, taban modelin kendi çiziminin ilk adımlarından (flow.rollout)
     text_ring: float = 0.0  # bu σ'nın üstünde yazının hemen çevresi de görselden: fazladan yazı eklenmesin; altında doku taban modelden
+    push: float = 0.0  # harf çiftinde yanlış tariften uzaklaşmanın ağırlığı
+    prefer_tau: float = 0.002  # tercih çiftinde fark bundan büyükse öğrenilmiş sayılır (DPO'da 2/β)
+    push_tau: float = 0.01  # iki tarifin hata farkı bundan büyükse öğrenilmiş sayılır
     text_boost: float = 1.0  # yazının olduğu yerin kayıptaki ağırlığı; ı'nın noktası görselin binde biridir, kayıpta görünmüyor
     detail: list[str] = field(default_factory=list)  # bu kaynaklarda σ, harfin belli olduğu orta-düşük gürültüye toplanır
     detail_shift: float = 3.0
