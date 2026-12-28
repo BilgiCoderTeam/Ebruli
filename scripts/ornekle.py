@@ -3,6 +3,7 @@
     python scripts/ornekle.py istem outputs/tercih --n 400                                   # istem listesi
     python scripts/ornekle.py ciz outputs/tercih --lora outputs/foto-768/last+outputs/son-1024/last --tohum 4
     python scripts/ornekle.py oku outputs/tercih --okuyucu outputs/okuyucu/t4b --okuyucu outputs/okuyucu/t4c
+    python scripts/ornekle.py topla outputs/tercih --lora … --okuyucu … --okuyucu …          # çiz ve oku: hem doğrusu hem yanlışı bulunana kadar
 """
 
 import argparse
@@ -50,6 +51,44 @@ def istem(out: Path, n: int, seed: int) -> None:
 
 def read(out: Path) -> list[dict]:
     return [json.loads(x) for x in (out / "istemler.jsonl").read_text(encoding="utf-8").splitlines()]
+
+
+def enough(near: list[list[float]]) -> bool:
+    """Bu istem için yeter mi? Kesin doğru ve kesin yanlış bulundu; ya da üçü de doğru (kolay), beşi de yanlış (umutsuz)."""
+    good, bad = sum(min(x) == 1 for x in near), sum(max(x) < 1 for x in near)
+    return (good > 0 and bad > 0) or good >= 3 or len(near) >= 5
+
+
+def topla(out: Path, lora: str, readers: list[str], steps: int, size: int, part: str) -> None:
+    from safetensors.torch import save_file
+
+    from ebruli.config import Config
+    from ebruli.draw import Painter
+    from ebruli.reader.train import Encoder, load
+    from ebruli.reader.train import read as read_images
+    from ebruli.sample import closeness
+
+    f, (i, n) = out / "okuma.jsonl", map(int, part.split("/"))
+    near: dict[str, list[list[float]]] = {}
+    for r in map(json.loads, f.read_text(encoding="utf-8").splitlines()) if f.exists() else []:
+        near.setdefault(r["id"], []).append(r["yakin"])
+    p, enc, models = Painter(Config().model, lora.split("+")), Encoder(), [load(lora=x) for x in readers]
+    pairs = sum(any(min(x) == 1 for x in v) and any(max(x) < 1 for x in v) for v in near.values())
+    for r in read(out)[i::n]:
+        have = near.setdefault(r["id"], [])
+        while not enough(have):
+            t, ad = time.time(), f"{r['id']}_{len(have)}"
+            z = p.latents(r["istem"], 1000 * len(have) + 7, size, size, steps)
+            im = p.image(z)
+            got = [read_images(m, enc, dtype, [im])[0] for m, dtype in models]
+            save_file({"z": z[0].half().cpu().contiguous()}, out / f"{ad}.safetensors")
+            im.save(out / f"{ad}.webp", quality=88)
+            have.append([round(closeness(r["yazi"], x), 3) for x in got])
+            with open(f, "a", encoding="utf-8") as o:
+                o.write(json.dumps({"ad": ad, "id": r["id"], "yazi": r["yazi"], "okunan": got, "yakin": have[-1]}, ensure_ascii=False) + "\n")
+            print(f"{ad} {time.time() - t:.1f} sn {have[-1]} {r['yazi']} → {got[0]}", flush=True)
+        pairs += any(min(x) == 1 for x in have) and any(max(x) < 1 for x in have)
+        print(f"ÇİFT {pairs}", flush=True)
 
 
 def ciz(out: Path, lora: str, seeds: int, steps: int, size: int, part: str) -> None:
@@ -111,7 +150,7 @@ def oku(out: Path, loras: list[str], batch: int) -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser()
-    p.add_argument("is_", metavar="is", choices=["istem", "ciz", "oku"])
+    p.add_argument("is_", metavar="is", choices=["istem", "ciz", "oku", "topla"])
     p.add_argument("out", type=Path)
     p.add_argument("--n", type=int, default=400)
     p.add_argument("--seed", type=int, default=1)
@@ -125,6 +164,8 @@ def main() -> None:
     a = p.parse_args()
     if a.is_ == "istem":
         istem(a.out, a.n, a.seed)
+    elif a.is_ == "topla":
+        topla(a.out, a.lora, a.okuyucu, a.steps, a.size, a.part)
     elif a.is_ == "ciz":
         ciz(a.out, a.lora, a.tohum, a.steps, a.size, a.part)
     else:
