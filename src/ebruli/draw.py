@@ -29,13 +29,22 @@ class Painter:
 
             dynamo.config.recompile_limit, dynamo.config.accumulated_recompile_limit = 128, 4096
             self.net.compile_repeated_blocks(dynamic=True)
-        self.empty = encode_text(self.tok, self.enc, [""], 512)
+        self.tight = torch.cuda.get_device_properties(0).total_memory < 30e9  # 24 GB'lık kart: kodlayıcı yalnız kullanılırken GPU'da
+        self.empty = self.encode("")
+
+    def encode(self, prompt: str) -> list[torch.Tensor]:
+        self.enc.to("cuda")
+        out = encode_text(self.tok, self.enc, [prompt], 512)
+        if self.tight:
+            self.enc.to("cpu")
+            torch.cuda.empty_cache()
+        return out
 
     @torch.no_grad()
     def latents(self, prompt: str, seed: int, w: int = 1024, h: int = 1024, steps: int = 30, guidance: float = 4.0,
                 peek: Callable[[int, torch.Tensor], bool] | None = None) -> torch.Tensor | None:
         """x₀ latenti. `peek(adım, x₀ tahmini)` True dönerse çizim yarıda bırakılır ve None döner."""
-        text = encode_text(self.tok, self.enc, [prompt], 512)
+        text = self.encode(prompt)
         x = torch.randn(1, 16, h // 8, w // 8, generator=torch.Generator("cuda").manual_seed(seed), device="cuda")
         s = torch.cat([shift_sigma(torch.linspace(1, 1 / steps, steps), self.shift), torch.zeros(1)]).to(x)
         for i, (a, b) in enumerate(zip(s[:-1], s[1:], strict=True)):
@@ -49,5 +58,7 @@ class Painter:
     @torch.no_grad()
     def image(self, z: torch.Tensor) -> Image.Image:
         c = self.vae.config
+        if self.tight:
+            torch.cuda.empty_cache()
         x = self.vae.decode(z.float() / c.scaling_factor + c.shift_factor, return_dict=False)[0][0]
         return Image.fromarray(((x.clamp(-1, 1) + 1) * 127.5).round().byte().permute(1, 2, 0).cpu().numpy())
