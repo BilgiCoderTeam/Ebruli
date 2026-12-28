@@ -2,6 +2,16 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 28 Aralık 2026, 10:55 · Görünüm LoRA'sı manzarayı bozuyor (Halil fark etti)
+
+![Z-Image ve görünüm gücünün dört değeri](docs/img/gorunum-gucu.webp)
+
+*Aynı istem, tohum 42, 30 adım, seçme yok. Harf LoRA'sı Ebruli sütunlarının hepsinde açık; yalnız görünüm LoRA'sının (foto-768) gücü değişiyor.*
+
+- Güç arttıkça manzara kararıyor, sisleniyor, ayrıntı ve gökyüzü kayboluyor. %100 (şimdiki) manzarada Z-Image'dan kötü.
+- Tabelada %0, %35 ve %65 "Çınaraltı" yazdı, %100 "Çınarıaltı". Tek örnek; %35'in harflere etkisi 64 istemle ölçülüyor.
+- Kahvaltıda ise görünüm LoRA'sı isteğe yaklaştırıyor: Z-Image yalnız çay ve tarçın çiziyor. Hiçbir güçte gerçek bir serpme kahvaltı yok.
+
 ## 28 Aralık 2026, 10:20 · Bu sabahki eğitim çizime yaradı: %55 → %69
 
 Dün geceki model (son_1024) ile bu sabahki (son_1024b, 861. adım) aynı 64 istem ve tohumla çizdi: 16 kalıp, ipuçlu, 1024 px, 20 adım; yazılar eğitimdekilerin benzeri ama aynısı değil.
