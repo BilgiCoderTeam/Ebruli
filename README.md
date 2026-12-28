@@ -1,4 +1,4 @@
-# Ebruli
+<h1 align="center"><img src="docs/img/ebruli-baslik.png" alt="Ebruli" width="100%"></h1>
 
 [![Denetim](https://github.com/zynordev/Ebruli/actions/workflows/ci.yml/badge.svg)](https://github.com/zynordev/Ebruli/actions/workflows/ci.yml)
 
