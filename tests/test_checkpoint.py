@@ -90,6 +90,18 @@ def test_full_disk_drops_old_steps_in_shared_training(tr, monkeypatch):
     assert [d.name for d in tr._steps()] == ["step-20"]
 
 
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA gerekli")
+def test_ring_counts_only_while_the_layout_is_open(tr, monkeypatch):
+    seen, z = [], torch.zeros(1, 16, 8, 8)
+    monkeypatch.setattr(train, "encode_text", lambda tok, enc, caps, n: caps)
+    monkeypatch.setattr(train, "anchored_loss", lambda *a: seen.append(a[8].unique().tolist()) or torch.zeros(1))
+    tr.tok, tr.enc, tr.cfg.train.anchor, tr.cfg.train.text_ring = None, None, True, 0.6
+    b = {"z": z, "caption": ["a"], "ref": ["b"], "source": ["yazi_sahne"], "mask": [torch.tensor([[0.0, 0.25, 1.0]])]}
+    for s in (0.9, 0.5):
+        tr._loss(b, torch.tensor([s]), z)
+    assert seen == [[0, 0.25, 1], [0, 1]]
+
+
 def test_data_workers_survive_a_shutdown_signal():
     """Makine kapanırken işaret bütün süreçlere gider; yardımcılar ölürse DataLoader ana süreci hatayla düşürür."""
     code = """

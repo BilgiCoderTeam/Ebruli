@@ -233,6 +233,8 @@ class Trainer:
         """Yığın tek görseldir (bkz. dosya başı). `check`: doğrulamada yazı bölgesinin ağırlığı; 1 ağırlıksız, ONLY_TEXT yalnız yazı."""
         ref, n, t, src, m = b["ref"][0], self.cfg.data.max_tokens, self.cfg.train, b["source"][0], b["mask"][0]
         s, photo, boost = sigma.item(), src not in SYNTHETIC and src not in t.distill, check or t.text_boost
+        if m is not None and s < t.text_ring:
+            m = (m == 1).float()  # yerleşim belli olduktan sonra çevrenin dokusu da taban modelden
         if ref and photo and s >= t.anchor_photo:
             ref = None  # fotoğrafta konu ve biçim veriden
         text = encode_text(self.tok, self.enc, b["caption"] + ([] if ref is None else [ref]), n)

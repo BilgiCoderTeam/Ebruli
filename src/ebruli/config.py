@@ -66,7 +66,7 @@ class TrainCfg:
     anchor_text: float = 0.2  # bu σ'nın altında yazılı görselde her yer taban modelden
     anchor_photo: float = 0.5  # fotoğraflarda: konu ve biçim veriden, bu σ'nın altındaki doku taban modelden
     rollout: float = 0.0  # yazısız görsellerin bu kadarında x_σ görselden değil, taban modelin kendi çiziminin ilk adımlarından (flow.rollout)
-    text_ring: bool = False  # yazının hemen çevresi de görselden öğrenilir: tabelaya fazladan küçük yazı eklenmesin
+    text_ring: float = 0.0  # bu σ'nın üstünde yazının hemen çevresi de görselden: fazladan yazı eklenmesin; altında doku taban modelden
     text_boost: float = 1.0  # yazının olduğu yerin kayıptaki ağırlığı; ı'nın noktası görselin binde biridir, kayıpta görünmüyor
     detail: list[str] = field(default_factory=list)  # bu kaynaklarda σ, harfin belli olduğu orta-düşük gürültüye toplanır
     detail_shift: float = 3.0

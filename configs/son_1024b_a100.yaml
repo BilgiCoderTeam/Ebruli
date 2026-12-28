@@ -17,7 +17,7 @@ train:
   anchor: true          # sahnelerden yalnız yazı, fotoğraflardan yalnız konu ve biçim öğrenilir; gerisi taban modelden
   rollout: 0.15         # görünüm çizimin ilk adımlarında belirlenir: orada da taban modelin yolundan ayrılmasın
   text_boost: 4
-  text_ring: true       # sınavda tabelalara fazladan küçük yazı ekliyordu
+  text_ring: 0.6        # sınavda tabelalara fazladan yazı ekliyor, bazen aynı kelimeyi iki kez yazıyordu
   detail: [yazi_sahne, text_tr]
   detail_share: 0.5     # harfin de sahnenin de kararı σ>0,93'te veriliyor (denendi, DEVLOG)
   steps: 2400
