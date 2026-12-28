@@ -13,7 +13,7 @@ Eğitimde hiç görmediği 90 Türkçe yazının **%46**'sını harfi harfine do
 |---|---|---|
 | Harfler (768 px) → doğal görünüm (768 px, yalnız gerçek fotoğraf) → ikisi birlikte (1024 px, L40S + A100) | **bitti** ([sonuçlar](DEVLOG.md)) | 28 Aralık 05:21 |
 | Harf sınavı ve harf ipucu | **bitti**: %37, ipucuyla %46 | 28 Aralık 07:36 |
-| **Devam eğitimi: harfler, harf çiftleriyle** (L40S, 1024 px) | **sürüyor** | 28 Aralık ~16:45 |
+| **Tercih eğitimi**: model kendi çizdiği doğru ve yanlış yazılardan öğreniyor (L40S). Şimdi veri toplanıyor | **sürüyor** | 28 Aralık akşamı |
 | İngilizce tarifle harf sınavı (2 × T4), harf okuyucunun ek eğitimi (T4) | **sürüyor** | 28 Aralık öğlen |
 | Son sınavlar: harf ve konu | sırada | 28-29 Aralık |
 | Model kartı, örnek görseller, yedek | sırada | 30 Aralık |

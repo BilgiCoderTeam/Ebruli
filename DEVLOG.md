@@ -2,7 +2,29 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 28 Aralık 2026, 09:55 · Düzeltme: model harfi görüyor, hata yerleşimde. Sıra modelin kendi çizimlerinden öğrenmesinde
+
+Bir önceki kayıttaki "model tek harfi görmüyor" sonucu **abartılıydı**: fark bütün yazının ortalamasında ölçülüyordu, oysa "ı" ile "i"nin ayrıldığı yer yazının %1-5'i. Yalnız ayrılan yerde ve temiz görsellerde yeniden ölçüldü (48 çift, harf çiftleriyle eğitilmemiş son model):
+
+| Doğru tarifi seçme oranı | ı/i | Öteki nokta, kuyruk | Fazla ya da eksik harf | Yer değişen | σ 0,75 | σ 0,85 | σ 0,92 | σ 0,96 |
+|---|---|---|---|---|---|---|---|---|
+| ipuçlu, toplam **%81** | %86 | %71 | %86 | %75 | %75 | %92 | **%100** | %58 |
+
+- Yazının yeri belli olduktan sonra (σ 0,85-0,92) model doğru harfi zaten biliyor. Yanlış, daha önce, kelimeyi yerleştirirken oluyor: harf sayısı tutmuyor, kelime iki kez geliyor ("Keskin Börekçisi" altında bir daha).
+- Harf çiftleri iki turda (toplam ~260 adım) oranı yükseltmedi (%75 → %75; hata farkı 0,342 → 0,358). Zaten bilinen şeyi pekiştiriyordu; 874. adımda durduruldu, ağırlık yedekte.
+
+**Yeni yol: tercih eğitimi** (Diffusion-DPO; `data/tercih.py`, `train._prefer_step`). Model aynı istemle birkaç kez çizer, iki okuyucu okur; doğru yazılı görsel yanlış yazılıya tercih ettirilir. Böylece hata, modelin kendi çizim yolunda düzeltilir.
+İstemler 16 ayrı kalıpta (tabela, neon, kitap, tişört, pasta, taş...), sınavdaki yazılar yok. Veri toplama 09.43'te başladı.
+
+**Çizim 1,8 kat hızlandı** (`draw.Painter`): diffusers koşullu ve koşulsuz geçişi tek yığında yapıyor; metin boyları farklı olduğu için dikkat maskesi gerekiyor, maske de flash attention'ı kapatıyor. İki geçiş ayrılınca L40S'te adım başına 1,17 sn yerine 0,64 sn.
+
+![Bu sabahki modelin ilk dört çizimi, seçme yok](docs/img/hizli-cizim.webp)
+
+*Bu sabahki model, 20 adım, ilk dört istem, seçme yok. İlkinde yazı iki kez gelmiş.*
+
 ## 28 Aralık 2026, 08:35 · Model tek harfi görmüyor: eğitim harf çiftleriyle sürüyor
+
+> Bu kaydın sonucu sonradan düzeltildi: bkz. 09:55.
 
 **Ölçüm.** Görülmemiş yazı sahnelerinde aynı görsel ve aynı gürültü iki tarifle sınandı: biri doğru, öbüründe yazının tek harfi değişmiş ("Kuru fasulye" / "Kuru fasulyye").
 Model doğru tarifte daha az hata yapmalı. 24 görselde doğruyu seçme oranı (yazı tura %50): ipucusuz Türkçe **%38**, ipuçlu Türkçe **%71**, ipuçlu İngilizce %50. Örnek az, ama sonuç açık: tek harflik fark modelin hatasına neredeyse hiç yansımıyor.
