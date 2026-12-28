@@ -415,6 +415,11 @@ class Trainer:
                 if b["worse"][0] is not None:
                     total += self._prefer_step(b, shift_sigma(PAIR_U[0] + (1 - PAIR_U[0]) * u, self.shift), noise, t.batch_size)
                     continue
+                if src == "kisa":  # ne çizileceği yolun başında belli olur: u 0,55-1
+                    loss = t.distill_weight * self._path_loss(b, noise, 1 - 0.45 * torch.rand(()).item()).mean() / t.batch_size
+                    loss.backward()
+                    total += loss.detach()
+                    continue
                 if b["neg"][0]:
                     sigma = shift_sigma(PAIR_U[0] + (PAIR_U[1] - PAIR_U[0]) * u, self.shift)
                     total += self._pair_step(b, sigma, noise, t.batch_size)

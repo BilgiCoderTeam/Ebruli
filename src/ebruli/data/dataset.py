@@ -111,6 +111,7 @@ class LatentDataset(Dataset):
         if cfg.data.harf and not self.textures:
             raise RuntimeError(f"harf çiftleri için doku yok: {cfg.data.textures}")
         self.preferred = Preferred(cfg.data.tercih_dir, split) if cfg.data.tercih else None
+        self.short = [json.loads(x) for x in open(cfg.data.kisa_file, encoding="utf-8")] if cfg.data.kisa else []
         self.sizes = [b for b in buckets(cfg.data.harf_size) if max(b) < 1.5 * min(b)]
         opts = buckets(cfg.data.resolution)
         self.bucket = [nearest(r.width, r.height, opts) for r in self.rows]
@@ -121,12 +122,14 @@ class LatentDataset(Dataset):
     def __getitem__(self, key: tuple[int, int]) -> dict:
         i, seed = key
         r, d = self.rows[i], self.cfg.data
-        if self.split == "train" and (d.harf or d.tercih):
+        if self.split == "train" and (d.harf or d.tercih or d.kisa):
             u = random.Random(f"harf-{seed}").random()
             if u < d.harf:
                 return self.letter_pair(random.Random(seed))
             if u < d.harf + d.tercih:
                 return self.preferred(random.Random(seed))
+            if u < d.harf + d.tercih + d.kisa:
+                return self.short_pair(random.Random(seed))
         z = load_file(latent_path(self.cfg, r.id))["z"].float()
         val, rng, t = self.split == "val", random.Random(seed), self.cfg.train
         if r.source in t.distill and r.en:
@@ -141,6 +144,14 @@ class LatentDataset(Dataset):
             cap = spell(cap)  # öğretmenin tarifi eksiz kalır: görselin gerisi değişmesin
         return {"z": z, "caption": cap, "ref": ref, "source": r.source, "mask": m}
 
+
+    def short_pair(self, rng: random.Random) -> dict:
+        """Yalnız metin; latentin boyu önemli, içi boş. Küçük harfle ve noktasız da gelir: kullanıcı öyle yazar."""
+        r, d = rng.choice(self.short), self.cfg.data
+        tr = r["tr"][0].replace("I", "ı").replace("İ", "i").lower() + r["tr"][1:] if rng.random() < 0.3 else r["tr"]
+        w, h = rng.choice([(1024, 1024)] * 2 + [(1152, 896), (896, 1152)])
+        scale = d.resolution / 1024
+        return {"z": torch.zeros(16, int(h * scale) // 16 * 2, int(w * scale) // 16 * 2), "caption": tr, "ref": r["en"], "source": "kisa", "mask": None}
 
     def letter_pair(self, rng: random.Random) -> dict:
         """Latent yerine piksel verir ("z" 3 kanallı): VAE'den eğitim sırasında, GPU'da geçer."""

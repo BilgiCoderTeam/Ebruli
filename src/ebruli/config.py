@@ -35,6 +35,8 @@ class DataCfg:
     harf: float = 0.0  # örneklerin bu kadarı çalışırken üretilen harf çifti (data/harf.py)
     tercih: float = 0.0  # örneklerin bu kadarı tercih çifti (data/tercih.py): modelin kendi çizdiği doğru ve yanlış yazı
     tercih_dir: str = "outputs/tercih"
+    kisa: float = 0.0  # örneklerin bu kadarı yalnız metin: kısa Türkçe istek, taban modelin İngilizcesine verdiği cevabı öğrenir (görsel gerekmez)
+    kisa_file: str = "data/kisa.jsonl"  # {"tr", "en"}
     harf_size: int = 1024  # harf çiftlerinin boyu: küçüğü hızlıdır, harfin öğrenilmesi için 1024 gerekmez
     textures: str = "data/sahne"  # harf çiftlerinin zemini: *_diff.jpg
     photos_only: bool = False  # PD12M'den yalnız renkli gerçek fotoğraflar (manifest.NOT_PHOTO)
