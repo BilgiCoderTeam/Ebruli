@@ -6,7 +6,7 @@
 
 Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilmek, görselin içine `ı ğ ş İ` harflerini doğru yazmak.
 
-*Ebruli is a Turkish text-to-image model developed in Türkiye: Turkish prompts, correct Turkish letters inside images, Turkish culture. [English summary](https://ebruli.art/en/)*
+*Ebruli is a Turkish text-to-image model developed in Türkiye: Turkish prompts, correct Turkish letters inside images, Turkish culture.*
 
 <p align="center">
   <b>İş ortağımız</b><br><br>
@@ -35,7 +35,7 @@ Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilm
 | Doğru harf | %87,2 | **%98,3** |
 | Doğru `ı` | %39 | **%92** |
 
-İkisine de aynı İngilizce tarif ve [harf ipucu](#sonuçlar) verildi. 2.4.0 bu isteklerin yarısına bakılarak seçildi (o yarıda 33/45, öteki yarıda 28/45). [Yöntem ve bütün sonuçlar](https://ebruli.art/turkce-karakter-testi/).
+İkisine de aynı İngilizce tarif ve [harf ipucu](#sonuçlar) verildi. 2.4.0 bu isteklerin yarısına bakılarak seçildi (o yarıda 33/45, öteki yarıda 28/45). [Yöntem ve bütün sonuçlar](docs/turkce-yazi-testi.md).
 Kısa Türkçe istekleri Z-Image'dan daha sık doğru anlıyor. Harfler henüz çözülmüş sayılmaz.
 
 ![Ebruli 2.4.0: dokuz zor sahne, seçme yok](docs/img/zor-9.webp)
@@ -407,7 +407,7 @@ ebruli sample --lora outputs/lora-768/best --compare   # solda taban model, sağ
 
 ## Sık sorulanlar
 
-**Türkçe görsel üreten bir yapay zekâ var mı?** Ebruli bunun için geliştiriliyor. Bildiğimiz kadarıyla Türkiye'de Türkçe için yapılmış ilk büyük (6,15 milyar parametre) görsel üretme modeli. [Baktığımız yerler ve bulduğumuz öteki modeller](https://ebruli.art/turkce-gorsel-ureten-yapay-zeka/).
+**Türkçe görsel üreten bir yapay zekâ var mı?** Ebruli bunun için geliştiriliyor. Bildiğimiz kadarıyla Türkiye'de Türkçe için yapılmış ilk büyük (6,15 milyar parametre) görsel üretme modeli. [Baktığımız yerler ve bulduğumuz öteki modeller](docs/turkce-gorsel-modelleri.md).
 
 **Sıfırdan mı eğitildi?** Hayır, açık bir model olan Z-Image'ın üzerine eğitildi.
 
