@@ -150,8 +150,8 @@ class Trainer:
             return None
         size = sum(p.numel() for p in self.params) * 4  # fp32 LoRA; adım kaydı: LoRA + ağırlık + EMA + iyileştirici ≈ 4 katı
         need = int(size * (4 if name.startswith("step-") else 1.1))
-        if name == "last" and shutil.disk_usage(self.out).free < need:
-            for old in self._steps():  # bitmiş model devam kaydından değerli
+        if (name == "last" or self.peer) and shutil.disk_usage(self.out).free < need:
+            for old in self._steps():  # bitmiş model devam kaydından değerli; ortak eğitimde ağırlığın son hâli merkezde de durur
                 shutil.rmtree(old)
         try:
             if (free := shutil.disk_usage(self.out).free) < need:
@@ -233,6 +233,8 @@ class Trainer:
         """Yığın tek görseldir (bkz. dosya başı). `check`: doğrulamada yazı bölgesinin ağırlığı; 1 ağırlıksız, ONLY_TEXT yalnız yazı."""
         ref, n, t, src, m = b["ref"][0], self.cfg.data.max_tokens, self.cfg.train, b["source"][0], b["mask"][0]
         s, photo, boost = sigma.item(), src not in SYNTHETIC and src not in t.distill, check or t.text_boost
+        if m is not None and s < t.text_ring:
+            m = (m == 1).float()  # yerleşim belli olduktan sonra çevrenin dokusu da taban modelden
         if ref and photo and s >= t.anchor_photo:
             ref = None  # fotoğrafta konu ve biçim veriden
         text = encode_text(self.tok, self.enc, b["caption"] + ([] if ref is None else [ref]), n)
