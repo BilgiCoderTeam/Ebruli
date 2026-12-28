@@ -20,7 +20,8 @@ from ..data.turkce import TURLER, phrase, upper
 
 TWIN = {"ı": "i", "i": "ı", "I": "İ", "İ": "I", "ş": "s", "s": "ş", "Ş": "S", "S": "Ş", "ğ": "g", "g": "ğ", "Ğ": "G", "G": "Ğ", "ç": "c", "c": "ç",
         "Ç": "C", "C": "Ç", "ö": "o", "o": "ö", "Ö": "O", "O": "Ö", "ü": "u", "u": "ü", "Ü": "U", "U": "Ü"}
-FOREIGN = "äåéèñõîâûĭīșțżøœæß"  # üretici modeller uyduruyor; doğru sayılmasın
+FOREIGN = "äåéèñõîâûĭīïșțżøœæßķŗļģ"  # üretici modeller uyduruyor; doğru sayılmasın
+ALMOST = {"İ": "ÏĬĪÍ", "i": "ïĭīí", "ı": "ĭī", "ş": "ș", "ğ": "ĝģ", "ü": "ûů", "ö": "ôõ", "k": "ķ", "r": "ŗ", "g": "ģ"}  # ilk bakışta Türkçe harf sanılan
 VOWEL, CONS = "aıoueiöü" * 3 + "ıiı", "bcçdfgğhjklmnprsştvyzşğç"
 
 
@@ -31,7 +32,11 @@ def corrupt(t: str, rng: random.Random) -> str:
         twins = [i for i, ch in enumerate(s) if ch in TWIN]
         r = rng.random()
         i = rng.randrange(len(s))
-        if twins and r < 0.7:
+        near = [i for i, ch in enumerate(s) if ch in ALMOST]
+        if near and r < 0.15:
+            i = rng.choice(near)
+            s[i] = rng.choice(ALMOST[s[i]])
+        elif twins and r < 0.7:
             i = rng.choice(twins)
             s[i] = TWIN[s[i]]
         elif r < 0.78 and len(s) > 3:
