@@ -6,6 +6,19 @@ En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
 Magibu ile iş ortaklığı için anlaşıldı. Logosu README'ye ve [ebruli.art](https://ebruli.art)'ın son sayfasına kondu. Logo [magibu.ai](https://magibu.ai/)'den alındı, değiştirilmedi.
 
+## 28 Aralık 2026, 19:30 · Adil kıyas: Z-Image'a da aynı ipucu verildi
+
+Aynı İngilizce tarif, aynı harf ipucu, aynı tohum, 30 adım, aynı iki okuyucu (A100):
+
+| Görülmemiş ilk 45 istem | Harfi harfine doğru |
+|---|---|
+| Z-Image | 10/45 (%22) |
+| **Ebruli 2.4.0** | **34/45 (%76)** |
+
+- 90 istemin tamamında Z-Image 19/90 (%21), doğru harf %87,2, `ı` %39. 2.4.0'ın 90'lık sonucu bu akşam çıkacak.
+- 90 istem 30 ayrı yazıdan oluşuyor; sahneler farklı, yazılar tekrar ediyor. 2.4.0 ilk 45'e bakılarak seçilmişti.
+- **Yarıda bırakma** ürün koduna girdi (`sample.best_of`): yazı 15. adımda okunur, yanlışsa çizim tamamlanmaz. Gerçek modelle denemesi sırada.
+
 ## 28 Aralık 2026, 16:00 · Tercih eğitimi: 200. adım kaldı (2.4.0), 400. adım daha iyi değil
 
 Görülmemiş aynı 45 yazı, aynı kart (L40S) ve tohum, İngilizce tarif + harf ipucu:
