@@ -46,15 +46,17 @@ class Painter:
 
     @torch.no_grad()
     def latents(self, prompt: str, seed: int, w: int = 1024, h: int = 1024, steps: int = 30, guidance: float = 4.0,
-                peek: Callable[[int, torch.Tensor], bool] | None = None) -> torch.Tensor | None:
-        """x₀ latenti. `peek(adım, x₀ tahmini)` True dönerse çizim yarıda bırakılır ve None döner."""
+                peek: Callable[[int, torch.Tensor, torch.Tensor], bool] | None = None, state: tuple[int, torch.Tensor] | None = None) -> torch.Tensor | None:
+        """x₀ latenti. `peek(adım, x₀ tahmini, x)` True dönerse çizim yarıda bırakılır ve None döner. `state`: (adım, x), oradan sürer."""
         text = self.encode(prompt)
         x = torch.randn(1, 16, h // 8, w // 8, generator=torch.Generator("cuda").manual_seed(seed), device="cuda")
         s = torch.cat([shift_sigma(torch.linspace(1, 1 / steps, steps), self.shift), torch.zeros(1)]).to(x)
-        for i, (a, b) in enumerate(zip(s[:-1], s[1:], strict=True)):
+        first, x = state or (0, x)
+        for i in range(first, steps):
+            a, b = s[i], s[i + 1]
             v = predict(self.net, x, a[None], text, DTYPE)
             v = v + guidance * (v - predict(self.net, x, a[None], self.empty, DTYPE))
-            if peek and peek(i, x - a * v):
+            if peek and peek(i, x - a * v, x):
                 return None
             x = x + (b - a) * v
         return x

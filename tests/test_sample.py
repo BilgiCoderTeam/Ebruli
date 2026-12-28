@@ -12,16 +12,33 @@ def test_closeness_counts_every_kind_of_mistake():
     assert closeness("Kedi", "Kedi Kedi") < 0.5 and closeness("Kedi", "") == 0  # fazladan yazı da yanlıştır
 
 
-def test_draws_until_the_text_is_right():
-    seen, texts = [], {"a": ["Işkli Köşk", "Isikli"], "b": ["Işıkli Köşk", "x"], "c": ["y", "Işıklı Köşk"], "d": ["Işıklı Köşk"]}
+def test_wrong_drafts_are_dropped_and_work_is_bounded():
+    log = []
+    drafts = {0: "Işkli", 1: "Işıkl", 2: "Işık"}
 
-    def draw(k):
-        seen.append(k)
-        return "abcd"[k]
+    def sketch(k):
+        log.append(f"yarı{k}")
+        return drafts.get(k, "Işkli"), k
 
-    assert best_of("Işıklı Köşk", draw, texts.get, 4) == ("c", 3, 1.0) and seen == [0, 1, 2]  # okuyuculardan biri yeter; doğrusu bulununca durur
-    im, k, c = best_of("Işıklı Köşk", draw, texts.get, 2)
-    assert (im, k) == ("b", 2) and 0.9 < c < 1  # doğrusu yoksa en yakını
+    def finish(k):
+        log.append(f"tam{k}")
+        return drafts.get(k, "Işkli")
+
+    assert best_of("Işık", sketch, finish, lambda im: ["x", im], 4) == ("Işık", 3, 1.0)  # okuyuculardan biri yeter
+    assert log == ["yarı0", "yarı1", "yarı2", "tam2"]
+    log.clear()
+    im, k, c = best_of("Işık", sketch, finish, lambda im: [im], 1)  # tek hak: yarım + tamamlama
+    assert (im, k) == ("Işkli", 1) and c < 1 and log == ["yarı0", "tam0"]
+    log.clear()
+    drafts.pop(2)
+    im, k, _ = best_of("Işık", sketch, finish, lambda im: [im], 3)
+    assert (im, k) == ("Işıkl", 2) and log == ["yarı0", "yarı1", "yarı2", "yarı3", "yarı4", "tam1"]  # en yakını tamamlanır, toplam 3 tam çizim
+
+
+def test_final_is_read_again():
+    """Ön izleme doğru, son hâli yanlışsa aramaya devam eder."""
+    im, k, c = best_of("Aç", lambda k: ("Aç", k), lambda k: ["Ac", "Aç"][k], lambda im: [im], 3)
+    assert (im, k, c) == ("Aç", 2, 1.0)
 
 
 def test_generate_wires_helper_reader_and_seeds(tmp_path, monkeypatch):
@@ -36,29 +53,34 @@ def test_generate_wires_helper_reader_and_seeds(tmp_path, monkeypatch):
 
     calls = []
 
-    class Pipe:
-        def to(self, _):
-            return self
+    class Painter:
+        def __init__(self, m, loras, prompts):
+            calls.append((loras, len(prompts)))
 
-        def load_lora_weights(self, lora):
-            calls.append(lora)
+        def latents(self, p, seed, w, h, steps, guidance, peek=None, state=None):
+            if state:
+                calls.append(("sürdü", state))
+                return state[1]
+            calls.append((p, seed))
+            for i in range(steps):
+                if peek and peek(i, seed, seed):
+                    return None
+            return seed
 
-        def __call__(self, prompt, generator, **_):
-            calls.append((prompt, generator))
-            return types.SimpleNamespace(images=[Image.new("RGB", (8, 8), (generator, 0, 0))])
+        def image(self, z):
+            return Image.new("RGB", (8, 8), (z, 0, 0))
 
-    monkeypatch.setitem(sys.modules, "diffusers", types.SimpleNamespace(ZImagePipeline=types.SimpleNamespace(from_pretrained=lambda *a, **k: Pipe())))
     def read(m, enc, dtype, ims):
         return ["Aç" if ims[0].getpixel((0, 0))[0] == 44 else "Ac"]
 
     fake = types.SimpleNamespace(Encoder=lambda: None, load=lambda lora: (lora, None), read=read)
     monkeypatch.setitem(sys.modules, "ebruli.reader.train", fake)
     monkeypatch.setattr("ebruli.reader.train", fake, raising=False)
-    monkeypatch.setattr(sample.torch, "Generator", lambda _: types.SimpleNamespace(manual_seed=lambda s: s))
+    monkeypatch.setattr("ebruli.draw.Painter", Painter)
     monkeypatch.setattr(sample, "expand_all", lambda ps, lora: [f"EN {p}" for p in ps])
-    out = sample.generate(Config(), "l", ['"Aç" yazan tabela', "kedi"], str(tmp_path), tries=5, readers=["o1", "o2"], helper="h")
+    out = sample.generate(Config(), "l+m", ['"Aç" yazan tabela', "kedi"], str(tmp_path), tries=5, readers=["o1", "o2"], helper="h")
     full = 'EN "Aç" yazan tabela. Yazının harfleri: A ç.'
-    assert calls == ["l", (full, 42), (full, 43), (full, 44), ("EN kedi", 42)]
+    assert calls == [(["l", "m"], 2), (full, 42), (full, 43), (full, 44), ("sürdü", (15, 44)), ("EN kedi", 42)]
     assert out[0].with_suffix(".txt").read_text(encoding="utf-8") == f'"Aç" yazan tabela\n{full}\nyazı: doğru, 3. deneme\n'
     assert out[1].with_suffix(".txt").read_text(encoding="utf-8") == "kedi\nEN kedi\n"
 

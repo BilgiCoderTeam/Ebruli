@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import gc
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
+from typing import Any
 
 import torch
 from PIL import Image
@@ -35,16 +37,36 @@ def closeness(target: str, got: str) -> float:
     return 1.0 if t == o else 1 - sum(x != y for x, y in align(t, o)) / max(1, len(t), len(o))
 
 
-def best_of(target: str, draw: Callable[[int], Image.Image], read: Callable[[Image.Image], list[str]], tries: int) -> tuple[Image.Image, int, float]:
-    """Yazısı doğru çıkana kadar çizer; hiçbiri doğru değilse en yakınını verir. Dönen: görsel, kaçıncı deneme, yakınlık."""
-    best = None
-    for k in range(tries):
-        im = draw(k)
-        c = max(closeness(target, x) for x in read(im))
+def best_of(target: str, sketch: Callable[[int], tuple[Image.Image, Any]], finish: Callable[[Any], Image.Image],
+            read: Callable[[Image.Image], list[str]], tries: int) -> tuple[Image.Image, int, float]:
+    """Yazısı doğru çıkana kadar çizer; hiçbiri doğru değilse en yakınını verir. Dönen: görsel, kaçıncı deneme, yakınlık.
+
+    `sketch(k)` yarıya kadar çizer (ön izleme, devam bilgisi), `finish` tamamlar. Yazı yarıda belli olur (45 çizimin 45'inde karar sonla aynıydı):
+    yanlış başlayan tamamlanmaz. Toplam iş `tries` tam çizimi geçmez.
+    """
+    def score(im: Image.Image) -> float:
+        return max(closeness(target, x) for x in read(im))
+
+    best, drafts, half, k = None, [], 0, 0  # half: harcanan yarım çizim
+    while half + 2 <= 2 * tries:  # sonuncuyu tamamlamaya da yer kalmalı
+        im, state = sketch(k)
+        c, k, half = score(im), k + 1, half + 1
+        if c < 1:
+            drafts.append((c, k, state))
+            continue
+        im, half = finish(state), half + 1
+        c = score(im)
         if best is None or c > best[2]:
-            best = (im, k + 1, c)
+            best = (im, k, c)
         if c == 1:
-            break
+            return best
+    if drafts:
+        c, n, state = max(drafts, key=lambda x: x[0])
+        if best is None or c > best[2]:
+            im = finish(state)
+            c = score(im)
+            if best is None or c > best[2]:
+                best = (im, n, c)
     return best
 
 
@@ -62,9 +84,10 @@ def expand_all(prompts: list[str], lora: str) -> list[str]:
 
 def generate(cfg: Config, lora: str | None, prompts: list[str], out: str, steps: int = 30, guidance: float = 4.0, size: int = 1024, seed: int = 42,
              compare: bool = False, tries: int = 1, readers: list[str] | None = None, helper: str | None = None, hint: bool = True) -> list[Path]:
-    """`tries` > 1: yazılı istemlerde `readers` (okuyucu LoRA'ları) ile okunur, biri tam okursa doğru sayılır. `helper`: istem yardımcısının LoRA'sı.
+    """`lora`: birden çoksa a+b.
+    `tries` > 1: yazılı istemlerde `readers` (okuyucu LoRA'ları) ile okunur, biri tam okursa doğru sayılır. `helper`: istem yardımcısının LoRA'sı.
     `hint`: tırnaktaki yazının harfleri istemin sonuna eklenir (spell.py)."""
-    from diffusers import ZImagePipeline
+    from .draw import Painter
 
     full = expand_all(prompts, helper) if helper else prompts
     full = [spell(p) for p in full] if hint else full
@@ -77,29 +100,45 @@ def generate(cfg: Config, lora: str | None, prompts: list[str], out: str, steps:
         def read(im: Image.Image) -> list[str]:
             return [reader.read(m, enc, t, [im])[0] for m, t in models]
 
-    pipe = ZImagePipeline.from_pretrained(cfg.model.id, revision=cfg.model.revision, torch_dtype=torch.bfloat16).to("cuda")
-    if lora:
-        pipe.load_lora_weights(lora)
     d, paths = Path(out), []
     d.mkdir(parents=True, exist_ok=True)
+    loras = lora.split("+") if lora else []
+    base = []
+    if compare and loras:
+        p0 = Painter(cfg.model, [], prompts=full)
+        base = [p0.image(p0.latents(p, seed, size, size, steps, guidance)) for p in full]
+        del p0
+        gc.collect()
+        torch.cuda.empty_cache()
+    painter = Painter(cfg.model, loras, prompts=full)
 
-    def one(p: str, k: int = 0) -> Image.Image:
-        return pipe(prompt=p, height=size, width=size, num_inference_steps=steps, guidance_scale=guidance,
-                    generator=torch.Generator("cuda").manual_seed(seed + k)).images[0]
+    def one(p: str) -> Image.Image:
+        return painter.image(painter.latents(p, seed, size, size, steps, guidance))
+
+    def sketch(p: str, k: int) -> tuple[Image.Image, Any]:
+        got = []
+
+        def peek(i: int, x0: torch.Tensor, x: torch.Tensor) -> bool:
+            if i == steps // 2:
+                got.extend((x0, (i, x)))
+            return bool(got)
+
+        painter.latents(p, seed + k, size, size, steps, guidance, peek)
+        return painter.image(got[0]), got[1]
+
+    def finish(p: str, state: Any) -> Image.Image:
+        return painter.image(painter.latents(p, seed, size, size, steps, guidance, state=state))
 
     for i, (short, p) in enumerate(zip(prompts, full, strict=True)):
         note, target = "", " ".join(a or b for a, b in QUOTED.findall(short))
         if read and target:
-            img, k, c = best_of(target, lambda k, p=p: one(p, k), read, tries)
+            img, k, c = best_of(target, partial(sketch, p), partial(finish, p), read, tries)
             note = f"yazı: {'doğru' if c == 1 else f'en yakını %{100 * c:.0f}'}, {k}. deneme\n"
         else:
             img = one(p)
-        if compare and lora:
-            pipe.disable_lora()
-            base = one(p)
-            pipe.enable_lora()
+        if base:
             both = Image.new("RGB", (size * 2, size))
-            both.paste(base, (0, 0))
+            both.paste(base[i], (0, 0))
             both.paste(img, (size, 0))
             img = both
         path = d / f"{i:02d}.png"
