@@ -58,6 +58,8 @@ Başka Türkçe görsel modelleri var mı? [Baktıklarımız](docs/turkce-gorsel
 | Son sınavlar | **bitti** | 29 Aralık 11:35 |
 | Model kartı, çalıştırma kodu, [Hugging Face'te erken erişim](https://huggingface.co/bilgicoderteam/Ebruli) | **bitti** | 29 Aralık 20:40 |
 
+**Belgeler:** [plan](PLAN.md) · [günlük](DEVLOG.md) · [sürümler](SURUMLER.md) · [Türkçe yazı testi](docs/turkce-yazi-testi.md) · [öteki Türkçe modeller](docs/turkce-gorsel-modelleri.md) · [Atölye](docs/atolye.md) · [dil dersleri](docs/dil-dersi.md) · [Ebruli-Edit](docs/ebruli-edit.md) · [Hugging Face paketi](hf/OKU.md)
+
 **İçindekiler:** [Kısaca](#kısaca) · [Mimari](#mimari) · [Eğitim](#eğitim) · [Veri](#veri) · [Yardımcı modeller](#yardımcı-modeller) · [Sonuçlar](#sonuçlar) ·
 [Öğrendiklerimiz](#öğrendiklerimiz) · [Altyapı](#altyapı) · [Kurulum ve kullanım](#kurulum-ve-kullanım) · [Yol haritası](#yol-haritası) · [Sık sorulanlar](#sık-sorulanlar) · [Lisans ve atıf](#lisans-ve-atıf)
 

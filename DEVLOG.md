@@ -2,6 +2,15 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 29 Aralık 2026, 22:35 · Atölye'nin ilk günü, ad dersi ve gece dersi
+
+- **Atölye** davetli kullanıma açıldı; "Yanlış çıktı, bildir" düğmesiyle ilk gün 20 bildirim geldi. En sık sorun isteği yanlış anlamak, sonra görsele istenmeyen yazı. Düzen, hız ve bildirimler: [docs/atolye.md](docs/atolye.md).
+- **Paralel çizim denendi, kazanç yok:** toplu geçişte görsel başına süre değişmiyor (1, 2, 4 görsel: 320 ms).
+- **Ad dersi (`dil4`)** adları korumayı öğrendi (görülmemiş 60 kişide 34 → 55) ama tanımadığına meslek uyduruyor; alınmadı.
+- **Vikipedi'den ad tanıma** (`ad.py`, `urun` dalı): yeni 14 addan 9'unu buldu, 12 tuzak isteğin hiçbirini ad sanmadı. Sunucuya bağlı değil.
+- **Gece dersi (`dil5`)** 22:32'de başladı: sözcük, yazım hatası, meslek uydurmayan adlar. Düzeni ve sınavı: [docs/dil-dersi.md](docs/dil-dersi.md).
+- **Yapılmayan:** gerçek kişilerin yüzünü öğretmek. Sahte fotoğraf üretimini kolaylaştırır.
+
 ## 29 Aralık 2026, 21:20 · AltDiffusion-m18 aynı 100 yazıda: 0
 
 ![Karşılaştırma](docs/img/rakipler.png)
