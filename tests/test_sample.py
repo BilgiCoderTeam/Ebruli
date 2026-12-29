@@ -98,3 +98,15 @@ def test_retry_needs_a_reader(capsys):
     with pytest.raises(SystemExit):
         main(["-c", "configs/lora_768.yaml", "sample", "--dene", "3"])
     assert "--okuyucu gerekli" in capsys.readouterr().err
+
+
+def test_files_say_they_are_ai_generated(tmp_path):
+    from PIL import Image
+
+    from ebruli.isaret import kaydet
+
+    im = Image.effect_noise((32, 32), 40).convert("RGB")
+    kaydet(im, tmp_path / "a.png")
+    got = Image.open(tmp_path / "a.png")
+    assert got.tobytes() == im.tobytes() and got.text["Comment"].startswith("Yapay zekâ ile üretildi: Ebruli")
+    assert "trainedAlgorithmicMedia" in got.text["XML:com.adobe.xmp"]

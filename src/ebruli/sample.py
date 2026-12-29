@@ -16,6 +16,7 @@ from PIL import Image
 
 from .config import Config
 from .eval_text import align, fold
+from .isaret import kaydet
 from .prompt.pairs import QUOTED
 from .spell import spell
 
@@ -151,7 +152,7 @@ def generate(cfg: Config, lora: str | None, prompts: list[str], out: str, steps:
             both.paste(img, (size, 0))
             img = both
         path = d / f"{i:02d}.png"
-        img.save(path)
+        kaydet(img, path)
         path.with_suffix(".txt").write_text(short + "\n" + (p + "\n" if p != short else "") + note, encoding="utf-8")
         paths.append(path)
     return paths
