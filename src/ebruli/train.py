@@ -334,7 +334,15 @@ class Trainer:
 
     def _probes(self) -> dict[str, list[float]]:
         d = self.cfg.data
-        return (self._tell_apart() if d.harf else {}) | (self._prefers() if d.tercih else {})
+        return (self._tell_apart() if d.harf else {}) | (self._prefers() if d.tercih else {}) | (self._understands() if d.kisa else {})
+
+    def _understands(self, n: int = 40) -> dict[str, list[float]]:
+        """Eğitimde görmediği kısa Türkçe istek, İngilizcesinin cevabından ne kadar uzak? Küçük olan iyi."""
+        out, k = [], self.cfg.data.kisa_size // 8
+        for i, r in enumerate(self.val_ds.short[:n]):
+            eps = torch.randn(1, 16, k, k, generator=torch.Generator().manual_seed(i))
+            out.append(self._path_loss({"caption": [r["tr"]], "ref": [r["en"]]}, eps, (1.0, 0.9, 0.75, 0.6)[i % 4]).item())
+        return {"anla": out}
 
     @torch.no_grad()
     def _letters(self) -> dict[str, float]:
@@ -415,6 +423,11 @@ class Trainer:
                 if b["worse"][0] is not None:
                     total += self._prefer_step(b, shift_sigma(PAIR_U[0] + (1 - PAIR_U[0]) * u, self.shift), noise, t.batch_size)
                     continue
+                if src == "kisa":  # ne çizileceği yolun başında belli olur: u 0,55-1
+                    loss = t.distill_weight * self._path_loss(b, noise, 1 - 0.45 * torch.rand(()).item()).mean() / t.batch_size
+                    loss.backward()
+                    total += loss.detach()
+                    continue
                 if b["neg"][0]:
                     sigma = shift_sigma(PAIR_U[0] + (PAIR_U[1] - PAIR_U[0]) * u, self.shift)
                     total += self._pair_step(b, sigma, noise, t.batch_size)
@@ -448,7 +461,7 @@ class Trainer:
                 self._log(loss=run / t.log_every, grad=float(norm), lr=self.opt.param_groups[0]["lr"],
                           img_s=t.log_every * t.batch_size / dt, vram_gb=torch.cuda.max_memory_allocated() / 1e9)
                 run, t0 = 0.0, time.time()
-            if (self.cfg.data.harf or self.cfg.data.tercih) and self.step % 100 == 0 and self.step % t.val_every:
+            if (self.cfg.data.harf or self.cfg.data.tercih or self.cfg.data.kisa) and self.step % 100 == 0 and self.step % t.val_every:
                 self._log(**self._letters())
             if self.step % t.val_every == 0:
                 v = self.validate()

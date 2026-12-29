@@ -11,7 +11,7 @@ data:
   min_score: {commons: 5.0, commons_ara: 5.0}
   balance: [commons, commons_ara]
   limits: {pd12m_tr: 9000, text_tr: 0}
-  weights: {commons: 0.24, commons_ara: 0.24, ebru: 0.03, pd12m_tr: 0.39, yazi_sahne: 0.10, text_tr: 0.0, itu_long: 0.0, itu_short: 0.0}
+  weights: {commons: 0.19, commons_ara: 0.19, ebru: 0.03, pd12m_tr: 0.49, yazi_sahne: 0.10, text_tr: 0.0, itu_long: 0.0, itu_short: 0.0}
 lora:
   rank: 32
   alpha: 32
