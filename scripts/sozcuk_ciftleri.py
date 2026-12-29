@@ -40,6 +40,9 @@ def main(sozluk: str, genis: str, sahne: str, cikti: str, sinav: str) -> None:
                 n.update({" ".join(k[i + 1:i + 1 + u]) for u in (1, 2, 3)})
     soz = []
     for s in json.load(open(sozluk, encoding="utf-8")):
+        if s["w"] in BILDIRILEN:
+            soz.append({"w": s["w"], "en": sade(s["g"][0]), "a": s["a"], "n": 60})
+            continue
         g = next((x for x in map(sade, s["g"]) if re.fullmatch(r"[a-z]+( [a-z]+){0,2}", x) and n[x] >= (1 if " " in x else 4)), None)
         if g and g == sade(s["g"][0]):  # yalnız ilk anlam: sık olan
             soz.append({"w": s["w"], "en": g, "a": s["a"], "n": n[g]})

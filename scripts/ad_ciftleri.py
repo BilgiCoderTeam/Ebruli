@@ -28,10 +28,11 @@ def kisiler(yol: str) -> list[dict]:
     for r in json.load(open(yol, encoding="utf-8")):
         ad, en = r["ad"]["value"], re.sub(r"\s*\([^)]*\)", "", r["en"]["value"]).split(",")[0].strip()
         c = {"Q6581097": "m", "Q6581072": "f"}.get(r.get("g", {}).get("value", "").split("/")[-1])
-        if c and 2 <= len(ad.split()) <= 4 and "(" not in ad and "Turk" in en and len(en) < 70 and not HASSAS.search(en + " " + r.get("tr", {}).get("value", "")):
+        tr = r.get("tr", {}).get("value", "")
+        if c and 2 <= len(ad.split()) <= 4 and "(" not in ad and "Turk" in en and len(en) < 70 and not HASSAS.search(f"{en} {tr}"):
             en = re.sub(r"\bactor\b", "actress", en) if c == "f" else en
             out[r["p"]["value"]] = {"ad": ad, "is": ("an " if en[0] in "aeiouAEIOU" else "a ") + en, "c": c, "n": int(r["n"]["value"]),
-                                  "tr": re.sub(r"\s*\([^)]*\)", "", r.get("tr", {}).get("value", "")).split(",")[0].strip()}
+                                  "tr": re.sub(r"\s*\([^)]*\)", "", tr).split(",")[0].strip()}
     return list(out.values())
 
 
