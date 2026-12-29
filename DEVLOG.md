@@ -6,6 +6,18 @@ En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
 Magibu ile iş ortaklığı için anlaşıldı. Logosu README'ye ve [ebruli.art](https://ebruli.art)'ın son sayfasına kondu. Logo [magibu.ai](https://magibu.ai/)'den alındı, değiştirilmedi.
 
+## 29 Aralık 2026, 08:20 · Dil parçası: kısa Türkçe istek artık anlaşılıyor
+
+![Aynı 40 Türkçe istek: 2.4.0 ve dil parçası eklenmiş hâli](docs/img/dil-parcasi-40.webp)
+
+*Aynı 40 kısa Türkçe istek, tohum 42, 30 adım, seçme yok. Solda 2.4.0, sağda aynı ağırlık + dil parçası.*
+
+- Kodlayıcının LoRA'sı (r=32, 6.000 adım, 301 bin çift, 2,5 saat): görülmemiş açıklamalarda kayıp 1,66 → 0,071, kültür ve yazı sahnelerinde 2,41 → 0,232.
+- Çilek, lavanta, kol saati, tekir, kumsal, samanyolu, suluboya, fesleğen, kale surları düzeldi; sepya portre renklendi.
+- **Kusurlar:** bazen ekleme yapıyor (otomobile bayrak, astronota mavi giysi, yağmurlu caddeye sis). Az bilinen kelimeler çok gösterildiği için. Doğal sıklıkta 1.200 adımlık ek ders sürüyor.
+- **Kayıp:** İngilizceye dönünce yerellik azalıyor: "bahçeli köy evi" artık Türk evi değil İngiliz evi gibi. Çözümü aranacak.
+- Bu bir çeviri adımıdır, yalnız modelin kendi parçasıyla yapılır; ek model inmez.
+
 ## 29 Aralık 2026, 05:35 · Gece eğitimi Türkçe anlamayı düzeltmedi; model kelimeleri aslında biliyor
 
 - **Genel kalite eğitimi** (1.400 adım, 02:43'te bitti): kültür fotoğraflarında doğrulama kaybı düştü (`ebru` 0,292 → 0,269, `commons_ara` 0,356 → 0,341), harfler korundu (34/45; tabanı 35/45). Türkçe istekli 40 konuda belirgin kazanç yok: çilek, lavanta, kol saati hâlâ yanlış. Yeni sürüm sayılmadı.
