@@ -15,7 +15,7 @@ Magibu ile iş ortaklığı için anlaşıldı. Logosu README'ye ve [ebruli.art]
 | Z-Image (A100) | 23/100 |
 | **2.4.0 ağırlıkları (L40S)** | **73/100** |
 
-**Bütün sistem, yalnız kısa Türkçe istekle** (dil parçası + ipucu + yarıda okuyup yeniden çizme, en çok 3 çizimlik iş): okuyucular **98/100** dedi. 100 görselin hepsine gözle bakıldı: **93/100**. Okuyucunun kaçırdığı beş yanlış: "Köşe, Çeşmesi" (virgül), "Caz" (z'ye çengel), "Yıldıızın", "Yalnz", "Şĕnliği". 75'i ilk denemede bitti, yazı başına ortalama 28 saniye.
+**Bütün sistem, yalnız kısa Türkçe istekle** (dil parçası + ipucu + yarıda okuyup yeniden çizme, en çok 3 çizimlik iş): okuyucular **98/100** dedi. 100 görselin hepsine gözle bakıldı: **92/100**. Okuyucunun kaçırdığı altı yanlış: "Köşe, Çeşmesi" (virgül), "Caz" (z'ye çengel), "Yıldıızın", "Yalnz", "Şĕnliği", "Kayı̧p" (ı'ya çengel). 75'i ilk denemede bitti, yazı başına ortalama 28 saniye.
 
 ![Yüz yazının tamamı](docs/img/son100.webp)
 
@@ -27,6 +27,8 @@ Magibu ile iş ortaklığı için anlaşıldı. Logosu README'ye ve [ebruli.art]
 
 - Türkçe istek, tarifin arkasına eklenince yerellik korunuyor: köy evi Türk evi, İznik çinisi tabak. Bedeli: bazen istekteki kelime görselin üstüne yazılıyor.
 - Gece eğitimi (`genel-1024`) alınmadı: aynı 16 kültür konusunda 2.4.0'dan açık farkı yok.
+- **Tarzlar** (16 kısa istek): suluboya, karakalem, yağlı boya, çizgi film, piksel, minyatür, çocuk kitabı, kâğıt kesme ve ebru deseni iyi. Vosvos yerine ördek, çay bardağı yerine kapaklı fincan; afişte istenmeyen uydurma yazı.
+- **Düzeltilecek:** "anime tarzında şemsiyeli bir kız" isteği, istenmediği hâlde dekolteli çizdi. Yayından önce bunu önleyen bir ayar konacak.
 - Üretilen dosyaya "yapay zekâ ile üretildi" bilgisi yazılıyor (`isaret.py`).
 
 ## 29 Aralık 2026, 08:20 · Dil parçası: kısa Türkçe istek artık anlaşılıyor

@@ -33,7 +33,7 @@ Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilm
 |---|---|
 | Z-Image, tek çizim | 23 |
 | Ebruli, tek çizim | **73** |
-| **Ebruli, yanlışını okuyup yeniden çizerek** | **93** |
+| **Ebruli, yanlışını okuyup yeniden çizerek** | **92** |
 
 İlk iki satırda aynı İngilizce tarif ve [harf ipucu](#sonuçlar); son satırda yalnız kısa Türkçe istek. İlk ikisini okuyucu modeller, sonuncuyu göz saydı. [Yöntem](docs/turkce-yazi-testi.md), [günlük](DEVLOG.md).
 
