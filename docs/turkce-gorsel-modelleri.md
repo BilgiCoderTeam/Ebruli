@@ -2,7 +2,7 @@
 
 **Bildiğimiz kadarıyla [Ebruli](../README.md), Türkiye'de Türkçe için yapılmış ilk büyük görsel üretme modeli** (6,15 milyar parametre; sıfırdan değil, Z-Image'ın ince ayarı). 28-29 Aralık 2026'da Hugging Face'te Türkçe etiketli ve adında "turkish" geçen görsel üretme modellerine, GitHub'a ve haberlere baktık. Bulduklarımız:
 
-**Bildiğimiz kadarıyla Türkiye'de geliştirilmiş, görselin içine doğru Türkçe yazı yazmak için eğitilmiş ilk ve tek açık model.**
+**Bildiğimiz kadarıyla Türkiye'de Türkçe için geliştirilen ilk ve tek büyük, genel amaçlı, açık görsel üretme modeli.** Görselin içine doğru Türkçe yazı yazmak için eğitildi.
 
 ![100 Türkçe yazıda harfi harfine doğru: Ebruli 73, Z-Image 23, AltDiffusion-m18 0](img/rakipler.png)
 
@@ -18,6 +18,8 @@
 | [MertLens](https://huggingface.co/mertturedu/mertlens) | doğrulayamadık¹ | doğrulayamadık¹ | – | Z-Image-Turbo ve FLUX.2 klein | Apache 2.0 |
 
 *¹ Sayfası izne bağlı. Etiketlerine göre Apple bilgisayarlarda sentetik insan görselleri üretiyor. Bilgiler 29 Aralık 2026'da modellerin kendi sayfalarından alındı; Türkçe Mini Görsel Üretici'nin ağırlıkları o gün yüklü değildi.*
+
+Türkiye'den kapalı bir servis olan [Yaratgan](https://www.guncel-haber.com/post/yaratgan-yapay-zeka-tabanli-gorsel-uretim-motorunu-duyurdu) da görsel üretme modülü duyurdu. Hangi modele dayandığını bilmiyoruz ve ağırlıklarını bulamadık, bu yüzden "açık model" dedik.
 
 Puanı olanlar aynı 100 yazıyla sınandı. AltDiffusion'a harf ipucu verince de, vermeyince de sonuç 0 çıktı; o model görsele yazı yazmak için yapılmadı. Ötekilere puan vermedik, çünkü çalıştırma koduna ya da ağırlıklarına ulaşamadık veya genel amaçlı değiller.
 
