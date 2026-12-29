@@ -91,7 +91,7 @@ def test_language_part_must_keep_quoted_text():
     p = 'Üzerinde "Işıklı Köşk" yazan tabela'
     assert guvenli(p, 'A sign that says "Işıklı Köşk"') == 'A sign that says "Işıklı Köşk"'
     assert guvenli(p, 'A sign that says "Isikli Kosk"') == p and guvenli(p, "") == p
-    assert guvenli("çilek", "strawberry") == "strawberry" and ascii_tr("ığüşöçİ") == "igusocI"
+    assert guvenli("çilek", "Strawberry.") == "Strawberry. çilek" and ascii_tr("ığüşöçİ") == "igusocI"
 
 
 def test_retry_needs_a_reader(capsys):

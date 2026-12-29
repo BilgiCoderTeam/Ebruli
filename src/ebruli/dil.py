@@ -51,7 +51,10 @@ def guvenli(istem: str, tarif: str) -> str:
     from .prompt.pairs import QUOTED
 
     yazi = [a or b for a, b in QUOTED.findall(istem)]
-    return tarif if tarif and all(f'"{y}"' in tarif for y in yazi) else istem
+    if not tarif or not all(f'"{y}"' in tarif for y in yazi):
+        return istem
+    # Türkçesi de verilince yerellik kalıyor: köy evi Türk evi, çini tabak tabak oluyor. Yazılı istekte verilmez: yazı iki kez çizilir
+    return tarif if yazi else f"{tarif.rstrip('.')}. {istem}"
 
 
 def think_all(m: ModelCfg, lora: str, istemler: list[str]) -> list[str]:
