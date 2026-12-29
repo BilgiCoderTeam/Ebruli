@@ -111,7 +111,9 @@ class LatentDataset(Dataset):
         if cfg.data.harf and not self.textures:
             raise RuntimeError(f"harf çiftleri için doku yok: {cfg.data.textures}")
         self.preferred = Preferred(cfg.data.tercih_dir, split) if cfg.data.tercih else None
-        self.short = [json.loads(x) for x in open(cfg.data.kisa_file, encoding="utf-8")] if cfg.data.kisa else []
+        short = [json.loads(x) for x in open(cfg.data.kisa_file, encoding="utf-8")] if cfg.data.kisa else []
+        n = min(200, len(short) // 10)  # baştakiler ölçüme ayrılır
+        self.short = short[n:] if split == "train" else short[:n]
         self.sizes = [b for b in buckets(cfg.data.harf_size) if max(b) < 1.5 * min(b)]
         opts = buckets(cfg.data.resolution)
         self.bucket = [nearest(r.width, r.height, opts) for r in self.rows]
@@ -150,7 +152,7 @@ class LatentDataset(Dataset):
         r, d = rng.choice(self.short), self.cfg.data
         tr = r["tr"][0].replace("I", "ı").replace("İ", "i").lower() + r["tr"][1:] if rng.random() < 0.3 else r["tr"]
         w, h = rng.choice([(1024, 1024)] * 2 + [(1152, 896), (896, 1152)])
-        scale = d.resolution / 1024
+        scale = (d.resolution if rng.random() < 0.2 else d.kisa_size) / 1024
         return {"z": torch.zeros(16, int(h * scale) // 16 * 2, int(w * scale) // 16 * 2), "caption": tr, "ref": r["en"], "source": "kisa", "mask": None}
 
     def letter_pair(self, rng: random.Random) -> dict:

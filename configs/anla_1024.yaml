@@ -4,14 +4,11 @@ data:
   commercial_only: true
   english_prob: 0.2
   spell: 0.8
-  tercih: 0.10
-  kisa: 0.60            # PD12M çevirisinden konu dengeli kısa istekler (data/kisa.jsonl)
+  tercih: 0.05
+  kisa: 0.80            # gürültüsüz ders: önceki turda fotoğrafların gürültülü kaybı bunu bastırdı, o yüzden fotoğraf yok
   tercih_dir: outputs/tercih-egitim2
-  scores: data/puan.jsonl
-  min_score: {commons: 5.0, commons_ara: 5.0}
-  balance: [commons, commons_ara]
   limits: {pd12m_tr: 9000, text_tr: 0}
-  weights: {commons: 0.19, commons_ara: 0.19, ebru: 0.03, pd12m_tr: 0.49, yazi_sahne: 0.10, text_tr: 0.0, itu_long: 0.0, itu_short: 0.0}
+  weights: {pd12m_tr: 0.60, yazi_sahne: 0.40, commons: 0.0, commons_ara: 0.0, ebru: 0.0, text_tr: 0.0, itu_long: 0.0, itu_short: 0.0}
 lora:
   rank: 32
   alpha: 32
@@ -29,13 +26,13 @@ train:
   detail: [yazi_sahne]
   detail_share: 0.5
   detail_shift: 10
-  steps: 1400
+  steps: 3000
   batch_size: 8
-  lr: 1.0e-4
+  lr: 2.0e-4
   warmup: 60
   memory_budget: 0.4
   val_samples: 80
-  val_every: 200
-  save_every: 200
+  val_every: 250
+  save_every: 250
   keep_checkpoints: 1
   patience: 1000

@@ -253,10 +253,12 @@ def test_short_pairs_are_text_only(ds, tmp_path):
     d = ds.cfg.data
     d.kisa, d.kisa_file = 0.5, str(tmp_path / "k.jsonl")
     Path(d.kisa_file).write_text(json.dumps({"tr": "Kasede taze çilek", "en": "Fresh strawberries in a bowl"}) + "\n", encoding="utf-8")
+    d.kisa_size = 512
     got = [LatentDataset(ds.cfg, "train")[(0, s)] for s in range(200)]
     short = [x for x in got if x["source"] == "kisa"]
     assert 70 < len(short) < 130 and {x["ref"] for x in short} == {"Fresh strawberries in a bowl"}
     assert {x["caption"] for x in short} == {"Kasede taze çilek", "kasede taze çilek"}
+    assert 0.6 < sum(x["z"].shape[1] <= 72 for x in short) / len(short) < 0.95
     assert all(x["z"].shape[0] == 16 and x["z"].shape[1] % 2 == x["z"].shape[2] % 2 == 0 for x in short)
     b = collate(short[:1])
     assert b["worse"][0] is None and b["neg"][0] is None
