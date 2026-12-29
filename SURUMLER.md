@@ -18,9 +18,10 @@ Bir sürüm numarası bir daha başka ağırlığa verilmez. Yayınlanan sürüm
 | **2.2.0** | 28 Aralık, 05:21 | harfler ve görünüm birlikte, 1024 px, iki kartla | %37 | 29/45 (%64) |
 | **2.3.0** | 28 Aralık, 09:41 | harflere odaklı ek eğitim; kolay yazılarda 35/64 → 44/64 | – | – |
 | **2.3.1** | 28 Aralık, 10:55 | görünüm gücü %100 → %35: manzara ve renkler canlandı | – | 28/45 (%62) |
-| **2.4.0** ← en yeni | 28 Aralık, 14:14 | tercih eğitimi: model kendi doğru ve yanlış yazılarından öğrendi | – | **34/45 (%76)** |
+| **2.4.0** | 28 Aralık, 14:14 | tercih eğitimi: model kendi doğru ve yanlış yazılarından öğrendi | – | **34/45 (%76)** |
+| **2.5.0** ← en yeni | 29 Aralık, 11:35 | dil parçası: kısa Türkçe isteği modelin kendi metin kodlayıcısı İngilizceye döker. Çizen ağırlıklar 2.4.0 ile aynı | – | aynı |
 
-¹ Türkçe istek, harf ipucu yok. ² İngilizce tarif ve harf ipucu, 1024 px, 30 adım, aynı kart ve tohum. İki sütun birbiriyle karşılaştırılamaz. "–": ölçülmedi.
+¹ Türkçe istek, harf ipucu yok. ² İngilizce tarif ve harf ipucu, 1024 px, 30 adım, aynı kart ve tohum. İki sütun birbiriyle karşılaştırılamaz. 2.4.0 ikinci sütundaki yazılara bakılarak seçildi; 90 yazılık aynı sınavda 61 (%68), hiç kullanılmamış 100 yazıda 73. "–": ölçülmedi.
 
 1.x sürümlerinin verisinde araştırma amaçlı görseller (SA-1B) vardı, bu yüzden yayınlanmazlar. 2.x baştan, bunlar olmadan eğitildi.
 
@@ -38,6 +39,7 @@ Z-Image'ın (`04cc4abb`) üstüne eklenen LoRA'lar:
 | 2.3.0 | `foto-768/last` + `son-1024b/secilen` |
 | 2.3.1 | `foto-768/last` × 0,35 + `son-1024b/secilen` |
 | 2.4.0 | `foto-768/last` × 0,35 + `son-1024b/secilen` + `tercih-1024/step-200` |
+| 2.5.0 | 2.4.0 + metin kodlayıcıya `dil3/son` |
 
 ## Repodaki görseller hangi sürümle çizildi
 

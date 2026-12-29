@@ -27,20 +27,19 @@ Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilm
 
 *Aynı istek, aynı tohum. Farkın en belirgin olduğu üç örnek seçildi; seçme yapılmamış bütün çizimler [Sonuçlar](#sonuçlar)'da.*
 
-**En yeni sürüm: Ebruli 2.4.0** (28 Aralık 2026, [bütün sürümler](SURUMLER.md)). Henüz yayınlanmadı, eğitim sürüyor.
+**En yeni sürüm: Ebruli 2.5.0** (29 Aralık 2026, [bütün sürümler](SURUMLER.md)). Henüz yayınlanmadı.
 
-| Aynı 90 istek, eğitimde hiç geçmeyen yazılar | Z-Image | Ebruli 2.4.0 |
-|---|---|---|
-| Harfi harfine doğru | 19 (%21) | **61 (%68)** |
-| Doğru harf | %87,2 | **%98,3** |
-| Doğru `ı` | %39 | **%92** |
+| Hiç kullanılmamış 100 Türkçe yazı | Harfi harfine doğru |
+|---|---|
+| Z-Image, tek çizim | 23 |
+| Ebruli, tek çizim | **73** |
+| **Ebruli, yanlışını okuyup yeniden çizerek** | **93** |
 
-İkisine de aynı İngilizce tarif ve [harf ipucu](#sonuçlar) verildi. 2.4.0 bu isteklerin yarısına bakılarak seçildi (o yarıda 33/45, öteki yarıda 28/45). [Yöntem ve bütün sonuçlar](docs/turkce-yazi-testi.md).
-Kısa Türkçe istekleri Z-Image'dan daha sık doğru anlıyor. Harfler henüz çözülmüş sayılmaz.
+İlk iki satırda aynı İngilizce tarif ve [harf ipucu](#sonuçlar); son satırda yalnız kısa Türkçe istek. İlk ikisini okuyucu modeller, sonuncuyu göz saydı. [Yöntem](docs/turkce-yazi-testi.md), [günlük](DEVLOG.md).
 
-![Ebruli 2.4.0: dokuz zor sahne, seçme yok](docs/img/zor-9.webp)
+![Ebruli 2.5.0: 56 kısa Türkçe istek, seçme yok](docs/img/surum-2.5.0-56.webp)
 
-*Ebruli 2.4.0, dokuz zor sahne, her istekten tek çizim, seçme yok. Ayrıntılı İngilizce tarifle. Küçük tabela yazıları ve satranç dizilişi gibi hatalar duruyor.*
+*Ebruli 2.5.0, kısa Türkçe istekler, her istekten tek çizim, seçme yok. Simitçi arabası, el öpen çocuk ve boş kahvaltı sofrası gibi hatalar duruyor.*
 
 | İş | Durum | Biter (TR) |
 |---|---|---|
@@ -48,8 +47,9 @@ Kısa Türkçe istekleri Z-Image'dan daha sık doğru anlıyor. Harfler henüz �
 | Harf sınavları, Z-Image ile 40 konu ve 12 yazı | **bitti** ([sonuçlar](#sonuçlar)) | 28 Aralık 14:27 |
 | **2.4.0**, tercih eğitimi: model kendi çizdiği doğru ve yanlış yazılardan öğrendi | **bitti**: 28/45 → 34/45 | 28 Aralık 15:03 |
 | Tercih eğitiminin ikinci turu | **bitti**: 61/90 → 63/90, fark şans olabilir, yeni sürüm sayılmadı | 28 Aralık 21:03 |
-| Portre, günlük eşya, Türk kültürü ve renkler için eğitim | **sürüyor** | 28-29 Aralık gecesi |
-| Son sınavlar | sırada | 29 Aralık |
+| Portre, günlük eşya, Türk kültürü ve renkler için eğitim | **bitti**, açık kazanç yok, alınmadı | 29 Aralık 02:43 |
+| **2.5.0**, dil parçası: kısa Türkçe isteği anlama | **bitti** | 29 Aralık 10:29 |
+| Son sınavlar | **bitti** | 29 Aralık 11:35 |
 | Model kartı, örnek görseller, yedek | sırada | 30 Aralık |
 | Hugging Face'te yayın | Halil'in onayıyla | 31 Aralık - 1 Ocak |
 
@@ -399,8 +399,9 @@ ebruli sample --lora outputs/lora-768/best --compare   # solda taban model, sağ
 - [x] Son eğitim: temiz lisans, 3 kat yazılı görsel, Türkçe tarifi taban modelin İngilizce cevabına yaklaştırma
 - [x] Yeni modelin sınavı, Türkçe ve İngilizce tarifle
 - [x] Tercih eğitimi ve sınavı (28 Aralık)
-- [ ] Portre, günlük eşya, Türk kültürü (28-29 Aralık, sürüyor)
-- [ ] Kısa Türkçe isteği çevirisiz anlama: 45 bin kısa istek (29 Aralık)
+- [x] Portre, günlük eşya, Türk kültürü (28-29 Aralık; alınmadı)
+- [x] Kısa Türkçe isteği anlama: dil parçası, 301 bin çift (29 Aralık)
+- [ ] Çizen tarafın Türkçeyi çeviri adımı olmadan anlaması
 - [x] Yanlış yazıyı yarıda fark edip yeniden çizme (kod hazır, 90 istemde denendi)
 - [ ] İstem genişletici İngilizce tarif yazsın ve görsel üretimine bağlansın
 - [ ] Model kartı ve yayın (31 Aralık - 1 Ocak, onayla)

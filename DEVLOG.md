@@ -6,6 +6,29 @@ En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
 Magibu ile iş ortaklığı için anlaşıldı. Logosu README'ye ve [ebruli.art](https://ebruli.art)'ın son sayfasına kondu. Logo [magibu.ai](https://magibu.ai/)'den alındı, değiştirilmedi.
 
+## 29 Aralık 2026, 11:45 · Son sınav ve 2.5.0
+
+**Hiç kullanılmamış 100 yazı** (eğitimde, tercih çiftlerinde ve önceki sınavlarda yok; 16 sahne kalıbı). İngilizce tarif + harf ipucu, tek çizim, 30 adım:
+
+| | Harfi harfine doğru |
+|---|---|
+| Z-Image (A100) | 23/100 |
+| **2.4.0 ağırlıkları (L40S)** | **73/100** |
+
+**Bütün sistem, yalnız kısa Türkçe istekle** (dil parçası + ipucu + yarıda okuyup yeniden çizme, en çok 3 çizimlik iş): okuyucular **98/100** dedi. 100 görselin hepsine gözle bakıldı: **93/100**. Okuyucunun kaçırdığı beş yanlış: "Köşe, Çeşmesi" (virgül), "Caz" (z'ye çengel), "Yıldıızın", "Yalnz", "Şĕnliği". 75'i ilk denemede bitti, yazı başına ortalama 28 saniye.
+
+![Yüz yazının tamamı](docs/img/son100.webp)
+
+*Ebruli 2.5.0, seçme yok.*
+
+**Kısa Türkçe istek, 56 konu.** 40 genel konunun hepsinde istenen şey çizildi (tek kişinin gözüyle). 16 kültür konusundan yanlış ya da eksik olanlar: serpme kahvaltı (sofra boş), simitçi arabası, el öpen çocuk, dedeler (büyükanne çiziyor), davul zurna (çalgılar), anneannenin dolması.
+
+![Ebruli 2.5.0, 56 kısa Türkçe istek](docs/img/surum-2.5.0-56.webp)
+
+- Türkçe istek, tarifin arkasına eklenince yerellik korunuyor: köy evi Türk evi, İznik çinisi tabak. Bedeli: bazen istekteki kelime görselin üstüne yazılıyor.
+- Gece eğitimi (`genel-1024`) alınmadı: aynı 16 kültür konusunda 2.4.0'dan açık farkı yok.
+- Üretilen dosyaya "yapay zekâ ile üretildi" bilgisi yazılıyor (`isaret.py`).
+
 ## 29 Aralık 2026, 08:20 · Dil parçası: kısa Türkçe istek artık anlaşılıyor
 
 ![Aynı 40 Türkçe istek: 2.4.0 ve dil parçası eklenmiş hâli](docs/img/dil-parcasi-40.webp)
