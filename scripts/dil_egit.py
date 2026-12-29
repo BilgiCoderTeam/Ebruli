@@ -34,16 +34,29 @@ def veri(rng: random.Random, dosya: str) -> tuple[list, list]:
     return [genel[400:], ozel[100:]], genel[:400] + ozel[:100]
 
 
+def yanlis(t: str, rng: random.Random) -> str:
+    """Bir sözcükte tek yazım hatası: harf düşer, ikilenir ya da yanındakiyle yer değişir. İlk harf durur: okuyan da onunla tanır."""
+    k = t.split(" ")
+    i = rng.choice([j for j, w in enumerate(k) if len(w) >= 5 and w.isalpha()] or [-1])
+    if i < 0:
+        return t
+    w, n = k[i], rng.randrange(1, len(k[i]) - 1)
+    k[i] = rng.choice([w[:n] + w[n + 1:], w[:n] + w[n] + w[n:], w[:n] + w[n + 1] + w[n] + w[n + 2:]])
+    return " ".join(k)
+
+
 def bozuk(t: str, rng: random.Random) -> str:
     """Kullanıcı gibi: küçük harf, noktasız, bazen Türkçe harfsiz. Tırnaklı yazıya dokunulmaz."""
     u = rng.random()
     if '"' in t or u > 0.35:
         return t
+    if rng.random() < 0.4:
+        t = yanlis(t, rng)
     t = t.replace("I", "ı").replace("İ", "i").lower().replace(",", "" if rng.random() < 0.5 else ",")
     return ascii_tr(t) if u < 0.12 else t
 
 
-def egit(out: Path, adim: int, lr: float, tokens: int, bas: str, dosya: str, pay: float, adlar: str = "", ad_pay: float = 0.25) -> None:
+def egit(out: Path, adim: int, lr: float, tokens: int, bas: str, dosya: str, pay: float, ekler: list[str] | None = None) -> None:
     from peft import LoraConfig, PeftModel, get_peft_model
 
     rng = random.Random(0)
@@ -58,7 +71,7 @@ def egit(out: Path, adim: int, lr: float, tokens: int, bas: str, dosya: str, pay
     head = enc.get_base_model().embed_tokens.weight.detach()
     opt = torch.optim.AdamW(ps, lr=lr, weight_decay=0.01, fused=True)
     (genel, ozel), olcum = veri(rng, dosya)
-    kisi = [(x["tr"], x["en"]) for x in map(json.loads, open(adlar, encoding="utf-8"))] if adlar else []
+    ek = [([(x["tr"], x["en"]) for x in map(json.loads, open(f, encoding="utf-8"))], float(p)) for f, p in (e.split(":") for e in ekler or [])]
 
     def kodla(t: str, e: str) -> tuple[list, int]:
         a = tok(soru(tok, t), add_special_tokens=False).input_ids
@@ -91,7 +104,12 @@ def egit(out: Path, adim: int, lr: float, tokens: int, bas: str, dosya: str, pay
     for k in range(1, adim + 1):
         rows, uzun = [], 0
         while (len(rows) + 1) * uzun < tokens:  # yığın token sayısına göre
-            t, e = rng.choice(kisi if kisi and rng.random() < ad_pay else ozel if rng.random() < pay else genel)
+            u, kume = rng.random(), ozel if rng.random() < pay else genel
+            for x, p in ek:
+                if 0 <= u < p:
+                    kume = x
+                u -= p
+            t, e = rng.choice(kume)
             if rng.random() < 0.04:
                 t = e  # İngilizce gelirse olduğu gibi kalsın
             rows.append(kodla(bozuk(t, rng), e))
@@ -135,10 +153,9 @@ if __name__ == "__main__":
     p.add_argument("--bas", default="", help="sürdürülecek LoRA")
     p.add_argument("--veri", default="data/ceviri.jsonl")
     p.add_argument("--ozel", type=float, default=0.15, help="yazı ve kültür örneklerinin payı")
-    p.add_argument("--adlar", default="", help="ad dersi (ad_ciftleri.py)")
-    p.add_argument("--ad_pay", type=float, default=0.25)
+    p.add_argument("--ek", action="append", default=[], help="ek ders, dosya:pay (ad_ciftleri.py, sozcuk_ciftleri.py)")
     a = p.parse_args()
     if a.is_ == "egit":
-        egit(Path(a.yol), a.adim, a.lr, a.tokens, a.bas, a.veri, a.ozel, a.adlar, a.ad_pay)
+        egit(Path(a.yol), a.adim, a.lr, a.tokens, a.bas, a.veri, a.ozel, a.ek)
     else:
         dene(a.yol, a.isler, a.cikti)

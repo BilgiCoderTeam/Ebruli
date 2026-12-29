@@ -16,7 +16,7 @@ UNVAN = {"m": ["Bey", "Amca", "Usta", "Dede"], "f": ["Hanım", "Teyze", "Abla", 
 KESIN = {"Barış Manço", "Cem Karaca", "Zeki Müren"}
 # Siyasetçi, asker ve din adamları derse girmez
 HASSAS = re.compile(r"politic|president|minister|state?sper|sultan|military|soldier|general|killer|criminal|murder|terror|activist|"
-                    r"religio|cleric|leader|victim|princ", re.I)
+                    r"religio|cleric|leader|victim|princ|assassin|killed|cinayet|kurban|siyaset|asker", re.I)
 TR = {"m": re.compile(r"\b[Bb]ir adam\b(?!['’])"), "f": re.compile(r"\b[Bb]ir kadın\b(?!['’])")}
 EN = {"m": re.compile(r"\b[Aa] man\b"), "f": re.compile(r"\b[Aa] woman\b")}
 TEK = ["{}", "{}", "{} portresi", "{} fotoğrafı", "{} gülümsüyor"]
@@ -28,9 +28,10 @@ def kisiler(yol: str) -> list[dict]:
     for r in json.load(open(yol, encoding="utf-8")):
         ad, en = r["ad"]["value"], re.sub(r"\s*\([^)]*\)", "", r["en"]["value"]).split(",")[0].strip()
         c = {"Q6581097": "m", "Q6581072": "f"}.get(r.get("g", {}).get("value", "").split("/")[-1])
-        if c and 2 <= len(ad.split()) <= 4 and "(" not in ad and "Turk" in en and len(en) < 70 and not HASSAS.search(en):
+        if c and 2 <= len(ad.split()) <= 4 and "(" not in ad and "Turk" in en and len(en) < 70 and not HASSAS.search(en + " " + r.get("tr", {}).get("value", "")):
             en = re.sub(r"\bactor\b", "actress", en) if c == "f" else en
-            out[r["p"]["value"]] = {"ad": ad, "is": ("an " if en[0] in "aeiouAEIOU" else "a ") + en, "c": c, "n": int(r["n"]["value"])}
+            out[r["p"]["value"]] = {"ad": ad, "is": ("an " if en[0] in "aeiouAEIOU" else "a ") + en, "c": c, "n": int(r["n"]["value"]),
+                                  "tr": re.sub(r"\s*\([^)]*\)", "", r.get("tr", {}).get("value", "")).split(",")[0].strip()}
     return list(out.values())
 
 
@@ -44,7 +45,7 @@ def main(wd: str, ceviri: str, cikti: str, sinav: str) -> None:
     sinavda, ders = kalan[:300] + sakli, kalan[300:] + kesin
     onad = {c: sorted({k["ad"].split()[0] for k in ders if k["c"] == c}) for c in "mf"}
     soyad = sorted({k["ad"].split()[-1] for k in ders})
-    agirlik = [min(k["n"], 40) for k in ders]  # çok bilinen daha sık
+    agirlik = [400 if k["ad"] in KESIN else min(k["n"], 40) for k in ders]  # çok bilinen daha sık
     sahne = {"m": [], "f": []}
     for r in map(json.loads, open(ceviri, encoding="utf-8")):
         for c in "mf":
@@ -59,12 +60,14 @@ def main(wd: str, ceviri: str, cikti: str, sinav: str) -> None:
 
     rows = []
     for k in rng.choices(ders, weights=agirlik, k=24000):
-        en = f"{k['ad']}, {k['is']}"
+        # İşi yalnız istekte yazıyorsa söylenir (ad.py Vikipedi'den ekler); yoksa uydurmayı öğreniyordu (dil4)
+        acik = k["tr"] if 0 < len(k["tr"]) <= 60 and rng.random() < 0.5 else ""
+        ad, en = f"{k['ad']} ({acik})" if acik else k["ad"], f"{k['ad']}, {k['is'] if acik or k['ad'] in KESIN else 'a man' if k['c'] == 'm' else 'a woman'}"
         if rng.random() < 0.35:
             i = rng.randrange(len(TEK))
-            rows.append({"tr": TEK[i].format(k["ad"]), "en": TEK_EN[i].format(en)})
+            rows.append({"tr": TEK[i].format(ad), "en": TEK_EN[i].format(en)})
         else:
-            rows.append(koy(k["c"], k["ad"], en))
+            rows.append(koy(k["c"], ad, en))
     for _ in range(16000):  # sıradan insanlar: adı korunur, iş uydurulmaz
         c = rng.choice("mf")
         ad = f"{rng.choice(onad[c])} {rng.choice(UNVAN[c]) if rng.random() < 0.4 else rng.choice(soyad)}"
