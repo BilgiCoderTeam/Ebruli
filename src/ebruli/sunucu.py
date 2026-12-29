@@ -1,0 +1,261 @@
+"""Atölye için model sunucusu: bütün parçalar kartta durur, istekler sırayla çizilir, olaylar satır satır JSON olarak akar.
+Yalnız 127.0.0.1 dinlenir; giriş denetimi önündeki sunucudadır.
+
+    python -m ebruli.sunucu --lora a+b+c --dil outputs/dil3/son --okuyucu o1 --okuyucu o2 --damga damga.png --port 19100
+    POST /ciz   {"istek", "tarz", "bicim", "tohum"}  →  satırlar: sira, anliyor, anladi, adim, okuyor, okudu, bitti, hata
+    GET  /durum
+"""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import io
+import json
+import os
+import queue
+import random
+import re
+import threading
+import time
+from collections import deque
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import torch
+from PIL import Image
+
+from .config import Config
+from .dil import guvenli, load_dil, think
+from .draw import Painter
+from .isaret import SURUM, bilgi
+from .kisi import UZAK, kisi_var
+from .prompt.pairs import QUOTED
+from .sample import closeness
+from .spell import spell
+
+BICIM = {"kare": (1024, 1024), "dikey": (896, 1152), "yatay": (1152, 896), "hikaye": (768, 1344), "genis": (1344, 768)}
+TARZ = {"": "", "foto": "gerçek fotoğraf", "suluboya": "suluboya resim", "yagliboya": "yağlı boya tablo",
+        "karakalem": "karakalem çizim", "cizgifilm": "çizgi film tarzında", "piksel": "piksel sanatı", "minyatur": "Osmanlı minyatürü tarzında"}
+# Herkese açık olmayan deneme için kaba süzgeç: açık cinsel içerik. Tarifte de aranır, çünkü istek dolaylı yazılabilir.
+UYGUNSUZ = re.compile(r"\b(ç[ıi]plak\w*|nude\w*|naked\w*|porn\w*|seks\w*|sex\w*|erotik\w*|erotic\w*|nsfw|hentai\w*|topless|üstsüz\w*|"
+                      r"iç çamaşır\w*|lingerie|genital\w*|striptiz\w*)\b", re.I)
+SINIR = 24  # sırada bekleyebilecek istek
+
+
+class Iptal(Exception):
+    pass
+
+
+class Is:
+    def __init__(self, istek: dict):
+        self.istek, self.olaylar, self.iptal = istek, queue.Queue(), threading.Event()
+
+    def olay(self, tur: str, **k) -> None:
+        self.olaylar.put({"tur": tur, **k})
+
+
+def b64(im: Image.Image, tur: str, **k) -> str:
+    b = io.BytesIO()
+    im.save(b, tur, **k)
+    return base64.b64encode(b.getvalue()).decode()
+
+
+class Atolye:
+    def __init__(self, a: argparse.Namespace):
+        from .reader import train as okuyucu
+
+        m = Config().model
+        self.adim, self.sira, self.kosul, self.suren, self.sayi, self.sure = a.adim, deque(), threading.Condition(), None, 0, deque(maxlen=30)
+        self.dtok, self.denc = load_dil(m, a.dil)
+        self.cizer = Painter(m, a.lora.split("+"), avoid=UZAK)
+        self.kod, self.okur = okuyucu.Encoder(), [okuyucu.load(lora=x) for x in a.okuyucu]
+        self.oku_ = okuyucu.read
+        self.damga = Image.open(a.damga).convert("RGBA") if a.damga else None
+        for w, h in BICIM.values():  # derleme ilk kullanıcıyı bekletmesin
+            self.cizer.latents("kedi", 1, w, h, 2)
+        threading.Thread(target=self.calis, daemon=True).start()
+
+    def ekle(self, i: Is) -> bool:
+        with self.kosul:
+            if len(self.sira) >= SINIR:
+                return False
+            self.sira.append(i)
+            self.bildir()
+            self.kosul.notify()
+        return True
+
+    def cikar(self, i: Is) -> None:
+        i.iptal.set()
+        with self.kosul:
+            if i in self.sira:
+                self.sira.remove(i)
+                self.bildir()
+
+    def bildir(self) -> None:
+        for n, x in enumerate(self.sira):
+            x.olay("sira", onunde=n + (self.suren is not None))
+
+    def calis(self) -> None:
+        while True:
+            with self.kosul:
+                while not self.sira:
+                    self.kosul.wait()
+                self.suren = i = self.sira.popleft()
+                self.bildir()
+            t = time.time()
+            try:
+                self.ciz(i)
+                self.sayi += 1
+                self.sure.append(time.time() - t)
+            except Iptal:
+                pass
+            except Exception as e:  # tek istek bütün sunucuyu düşürmesin
+                print("HATA", repr(e)[:300], flush=True)
+                torch.cuda.empty_cache()
+                i.olay("hata", neden="bilinmiyor")
+            finally:
+                self.suren = None
+                i.olaylar.put(None)
+
+    def onizle(self, x0: torch.Tensor) -> str:
+        k = torch.nn.functional.interpolate(x0, scale_factor=0.25, mode="area")
+        return b64(self.cizer.image(k), "JPEG", quality=70)
+
+    @torch.no_grad()
+    def ciz(self, i: Is) -> None:
+        q = i.istek
+        w, h = BICIM[q["bicim"]]
+        istek = f"{q['istek']}, {TARZ[q['tarz']]}" if TARZ[q["tarz"]] else q["istek"]
+        i.olay("anliyor")
+        ham = think(self.dtok, self.denc, istek)
+        if UYGUNSUZ.search(istek) or UYGUNSUZ.search(ham):
+            i.olay("hata", neden="uygunsuz")
+            return
+        tarif = guvenli(istek, ham)
+        i.olay("anladi", tarif=ham if tarif != istek else istek)
+        p, dikkat, yazi = spell(tarif), kisi_var(tarif), " ".join(a or b for a, b in QUOTED.findall(istek))
+        yari, en_iyi = self.adim // 2, None
+
+        def oku(im: Image.Image) -> tuple[float, str]:
+            i.olay("okuyor")
+            r = [self.oku_(m, self.kod, d, [im])[0] for m, d in self.okur]
+            c, t = max((closeness(yazi, x), x) for x in r)
+            i.olay("okudu", okunan=t, dogru=c == 1)
+            return c, t
+
+        for deneme in range(4 if yazi else 1):
+            son, durum = deneme == 3 or not yazi, []
+
+            def bak(n: int, x0: torch.Tensor, x: torch.Tensor, durum: list = durum, son: bool = son) -> bool:
+                if i.iptal.is_set():
+                    raise Iptal
+                i.olay("adim", n=n + 1, toplam=self.adim, **({"resim": self.onizle(x0)} if n % 2 == 0 else {}))
+                if yazi and n == yari and not durum:
+                    durum.append(oku(self.cizer.image(x0))[0])
+                    return durum[0] < 1 and not son
+                return False
+
+            z = self.cizer.latents(p, q["tohum"] + deneme, w, h, self.adim, peek=bak, careful=dikkat)
+            if z is None:
+                continue
+            im = self.cizer.image(z)
+            c = oku(im)[0] if yazi else 1.0
+            if en_iyi is None or c > en_iyi[0]:
+                en_iyi = (c, im)
+            if c == 1:
+                break
+        c, im = en_iyi
+        if self.damga:
+            im = im.convert("RGBA")
+            im.alpha_composite(self.damga, (im.width - self.damga.width - 18, im.height - self.damga.height - 18))
+            im = im.convert("RGB")
+        i.olay("bitti", dosya=b64(im, "PNG", pnginfo=bilgi()), surum=SURUM, yaziDogru=c == 1 if yazi else None)
+
+
+def denetle(d: dict) -> dict | None:
+    """Gelen istek güvenilmez: tür, boy ve seçenekler burada kesinleşir."""
+    try:
+        istek = " ".join(str(d["istek"]).split())
+        tarz, bicim = str(d.get("tarz") or ""), str(d.get("bicim") or "kare")
+        t = d.get("tohum")
+        tohum = int(t) % 2**31 if t is not None else random.randrange(2**31)
+    except (KeyError, TypeError, ValueError):
+        return None
+    return {"istek": istek, "tarz": tarz, "bicim": bicim, "tohum": tohum} if 1 <= len(istek) <= 500 and tarz in TARZ and bicim in BICIM else None
+
+
+def main() -> None:
+    p = argparse.ArgumentParser()
+    p.add_argument("--lora", required=True)
+    p.add_argument("--dil", required=True)
+    p.add_argument("--okuyucu", action="append", default=[])
+    p.add_argument("--damga", default="")
+    p.add_argument("--adim", type=int, default=20)
+    p.add_argument("--port", type=int, default=19100)
+    a = p.parse_args()
+    os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+    at = Atolye(a)
+
+    class H(BaseHTTPRequestHandler):
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, *_):  # istekler günlüğe yazılmaz
+            pass
+
+        def cevap(self, kod: int, d: dict) -> None:
+            b = json.dumps(d, ensure_ascii=False).encode()
+            self.send_response(kod)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            self.wfile.write(b)
+
+        def do_GET(self):
+            s = sorted(at.sure)
+            self.cevap(200, {"hazir": True, "sirada": len(at.sira), "suren": at.suren is not None, "cizilen": at.sayi, "surum": SURUM,
+                             "saniye": round(s[len(s) // 2], 1) if s else None})
+
+        def do_POST(self):
+            n = int(self.headers.get("Content-Length") or 0)
+            if self.path != "/ciz" or not 0 < n < 8192:
+                return self.cevap(400, {"neden": "bilinmiyor"})
+            try:
+                q = denetle(json.loads(self.rfile.read(n)))
+            except ValueError:
+                q = None
+            if not q:
+                return self.cevap(400, {"neden": "bilinmiyor"})
+            i = Is(q)
+            if not at.ekle(i):
+                return self.cevap(503, {"neden": "kalabalik"})
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.close_connection = True
+            try:
+                while True:
+                    try:
+                        o = i.olaylar.get(timeout=10)
+                    except queue.Empty:  # bağlantı kopmuşsa anlaşılsın
+                        self.wfile.write(b"\n")
+                        self.wfile.flush()
+                        continue
+                    if o is None:
+                        break
+                    self.wfile.write(json.dumps(o, ensure_ascii=False).encode() + b"\n")
+                    self.wfile.flush()
+            except OSError:
+                pass
+            finally:
+                at.cikar(i)
+
+    s = ThreadingHTTPServer(("127.0.0.1", a.port), H)
+    s.daemon_threads = True
+    print("SUNUCU HAZIR", flush=True)
+    s.serve_forever()
+
+
+if __name__ == "__main__":
+    main()
