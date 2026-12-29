@@ -35,6 +35,10 @@ Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilm
 | Ebruli, tek çizim | **73** |
 | **Ebruli, yanlışını okuyup yeniden çizerek** | **92** |
 
+![Z-Image ve Ebruli: Türkçe yazı karşılaştırması](docs/img/karsilastirma.png)
+
+Başka Türkçe görsel modelleri var mı? [Baktıklarımız](docs/turkce-gorsel-modelleri.md).
+
 İlk iki satırda aynı İngilizce tarif ve [harf ipucu](#sonuçlar); son satırda yalnız kısa Türkçe istek. İlk ikisini okuyucu modeller, sonuncuyu göz saydı. [Yöntem](docs/turkce-yazi-testi.md), [günlük](DEVLOG.md).
 
 ![Ebruli 2.5.0: 56 kısa Türkçe istek, seçme yok](docs/img/surum-2.5.0-56.webp)
