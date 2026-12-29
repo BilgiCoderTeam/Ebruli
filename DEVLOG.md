@@ -2,6 +2,13 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 29 Aralık 2026, 21:20 · AltDiffusion-m18 aynı 100 yazıda: 0
+
+![Karşılaştırma](docs/img/rakipler.png)
+
+Aynı 100 istek ve tohum, 768 px (modelin kendi boyu), 50 adım, cfg 7,5, fp16. Harf ipuçlu ve ipuçsuz iki tur, ikisinde de 0/100. Model önce iki kedi isteğiyle denendi (İngilizce ve Türkçe), ikisini de doğru çizdi. Sözcük bölücü `xlm-roberta-large`'dan alındı.
+BAAR5-IMG'nin çalıştırma kodu yok, Türkçe Mini Görsel Üretici'nin ağırlıkları yüklü değil, MertLens izne bağlı: sınanmadılar.
+
 ## 29 Aralık 2026, 20:40 · 2.5.0 erken erişim olarak Hugging Face'te
 
 [bilgicoderteam/Ebruli](https://huggingface.co/bilgicoderteam/Ebruli): görsel LoRA, dil parçası (bf16), tek dosyalık `ebruli_pipeline.py`, model kartı, lisans.
