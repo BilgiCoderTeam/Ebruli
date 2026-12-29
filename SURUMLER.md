@@ -6,7 +6,7 @@
 - **ORTA:** aynı modelin üstüne yeni bir eğitim eklendi.
 - **KÜÇÜK:** eğitim yok, yalnız ayar değişti.
 
-Bir sürüm numarası bir daha başka ağırlığa verilmez. Yayınlanan sürüm ayrıca belirtilir; **henüz yayınlanan sürüm yok.**
+Bir sürüm numarası bir daha başka ağırlığa verilmez. Yayınlanan sürüm ayrıca belirtilir; yayınlanan sürüm: **2.5.0**, erken erişim, 29 Aralık 2026 ([Hugging Face](https://huggingface.co/bilgicoderteam/Ebruli)).
 
 | Sürüm | Tarih (TR) | Ne değişti | Görülmemiş 90 yazı¹ | Görülmemiş 45 yazı² |
 |---|---|---|---|---|

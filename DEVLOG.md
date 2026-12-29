@@ -2,6 +2,16 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 29 Aralık 2026, 20:40 · 2.5.0 erken erişim olarak Hugging Face'te
+
+[bilgicoderteam/Ebruli](https://huggingface.co/bilgicoderteam/Ebruli): görsel LoRA, dil parçası (bf16), tek dosyalık `ebruli_pipeline.py`, model kartı, lisans.
+
+- Yayın kodu, sınavı yapan kodla aynı 8 yazıda karşılaştırıldı (20 adım, aynı tohum): çizimler çok yakın ama birebir değil, doğru yazı 5/8'e karşı 6/8.
+- Tepe bellek 24,9 GB; parçalar sırayla girince 12,8 GB. 1024 px, 30 adım: 25 sn ve 38 sn (L40S).
+- Yazısız isteklerde "text, letters…" olumsuz istemi: sekiz istekten birinde istenmeyen pankartı kaldırdı, saatteki yazıyı kaldıramadı.
+- Pakette okuyup yeniden çizme yok; karttaki sayı bu yüzden 73, 92 değil.
+- Girişsiz indirme, dosya özetleri ve dil parçası denendi. Boş bir ortamda sıfırdan kurulum denenmedi.
+
 ## 28 Aralık 2026, 18:55 · Magibu iş ortağımız
 
 Magibu ile iş ortaklığı için anlaşıldı. Logosu README'ye ve [ebruli.art](https://ebruli.art)'ın son sayfasına kondu. Logo [magibu.ai](https://magibu.ai/)'den alındı, değiştirilmedi.

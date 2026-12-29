@@ -27,7 +27,7 @@ Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilm
 
 *Aynı istek, aynı tohum. Farkın en belirgin olduğu üç örnek seçildi; seçme yapılmamış bütün çizimler [Sonuçlar](#sonuçlar)'da.*
 
-**En yeni sürüm: Ebruli 2.5.0** (29 Aralık 2026, [bütün sürümler](SURUMLER.md)). Henüz yayınlanmadı.
+**En yeni sürüm: Ebruli 2.5.0** (29 Aralık 2026, [bütün sürümler](SURUMLER.md)). **Erken erişim olarak yayında: [huggingface.co/bilgicoderteam/Ebruli](https://huggingface.co/bilgicoderteam/Ebruli)**
 
 | Hiç kullanılmamış 100 Türkçe yazı | Harfi harfine doğru |
 |---|---|
@@ -50,8 +50,7 @@ Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilm
 | Portre, günlük eşya, Türk kültürü ve renkler için eğitim | **bitti**, açık kazanç yok, alınmadı | 29 Aralık 02:43 |
 | **2.5.0**, dil parçası: kısa Türkçe isteği anlama | **bitti** | 29 Aralık 10:29 |
 | Son sınavlar | **bitti** | 29 Aralık 11:35 |
-| Model kartı, örnek görseller, yedek | sırada | 30 Aralık |
-| Hugging Face'te yayın | Halil'in onayıyla | 31 Aralık - 1 Ocak |
+| Model kartı, çalıştırma kodu, [Hugging Face'te erken erişim](https://huggingface.co/bilgicoderteam/Ebruli) | **bitti** | 29 Aralık 20:40 |
 
 **İçindekiler:** [Kısaca](#kısaca) · [Mimari](#mimari) · [Eğitim](#eğitim) · [Veri](#veri) · [Yardımcı modeller](#yardımcı-modeller) · [Sonuçlar](#sonuçlar) ·
 [Öğrendiklerimiz](#öğrendiklerimiz) · [Altyapı](#altyapı) · [Kurulum ve kullanım](#kurulum-ve-kullanım) · [Yol haritası](#yol-haritası) · [Sık sorulanlar](#sık-sorulanlar) · [Lisans ve atıf](#lisans-ve-atıf)
@@ -421,7 +420,7 @@ ebruli sample --lora outputs/lora-768/best --compare   # solda taban model, sağ
 ## Lisans ve atıf
 
 - **Kod:** henüz lisans seçilmedi.
-- **Ağırlıklar:** henüz yayınlanmadı. İlk iki aşamada araştırma amaçlı `itu_long` görselleri (SA-1B) vardı; son eğitim bunlar olmadan, sıfırdan yapıldı.
+- **Ağırlıklar:** 2.5.0 [Hugging Face'te](https://huggingface.co/bilgicoderteam/Ebruli), Ebruli Topluluk Lisansı 1.0 ile (ticari olmayan kullanım için ücretsiz). İlk iki aşamada araştırma amaçlı `itu_long` görselleri (SA-1B) vardı; son eğitim bunlar olmadan, sıfırdan yapıldı.
 - **Bilge:** istem genişletici **Bilge ile geliştirilmiştir** ([lisans](https://bilge.gov.tr/license)).
 - **İş ortağımız:** Ebruli'yi BilgiCoderTeam geliştiriyor, [Magibu](https://magibu.ai/) iş ortağımız. Magibu adı ve logosu Magibu'ya aittir.
 
