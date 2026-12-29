@@ -20,11 +20,11 @@ from ebruli.config import Config
 from ebruli.dil import ascii_tr, load_dil, soru, think
 
 
-def veri(rng: random.Random) -> tuple[list, list]:
+def veri(rng: random.Random, dosya: str) -> tuple[list, list]:
     """(eğitim, ölçüm). Yazılı sahneler tırnağı korumayı, kültür açıklamaları özel adları öğretir."""
     from ebruli.data.manifest import read
 
-    genel = [(r["tr"], r["en"]) for r in map(json.loads, open("data/ceviri.jsonl", encoding="utf-8"))]
+    genel = [(r["tr"], r["en"]) for r in map(json.loads, open(dosya, encoding="utf-8"))]
     ing = {r["id"]: r["en"] for r in map(json.loads, open("data/ingilizce.jsonl", encoding="utf-8")) if r.get("en")}
     ozel = [(t, e) for r in read("data/manifest.jsonl") if r.source in ("yazi_sahne", "commons", "commons_ara", "ebru") and r.id in ing
             for t, e in zip(r.tr, ing[r.id], strict=False) if t.count('"') == e.count('"')]
@@ -43,21 +43,21 @@ def bozuk(t: str, rng: random.Random) -> str:
     return ascii_tr(t) if u < 0.12 else t
 
 
-def egit(out: Path, adim: int, lr: float, tokens: int) -> None:
-    from peft import LoraConfig, get_peft_model
+def egit(out: Path, adim: int, lr: float, tokens: int, bas: str, dosya: str, pay: float) -> None:
+    from peft import LoraConfig, PeftModel, get_peft_model
 
     rng = random.Random(0)
     tok, enc = load_dil(Config().model, None)
     enc.gradient_checkpointing_enable()
     enc.enable_input_require_grads()
     parts = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
-    enc = get_peft_model(enc, LoraConfig(r=32, lora_alpha=32, target_modules=parts))
+    enc = PeftModel.from_pretrained(enc, bas, is_trainable=True) if bas else get_peft_model(enc, LoraConfig(r=32, lora_alpha=32, target_modules=parts))
     ps = [p for p in enc.parameters() if p.requires_grad]
     for p in ps:
         p.data = p.data.float()
     head = enc.get_base_model().embed_tokens.weight.detach()
     opt = torch.optim.AdamW(ps, lr=lr, weight_decay=0.01, fused=True)
-    (genel, ozel), olcum = veri(rng)
+    (genel, ozel), olcum = veri(rng, dosya)
 
     def kodla(t: str, e: str) -> tuple[list, int]:
         a = tok(soru(tok, t), add_special_tokens=False).input_ids
@@ -90,7 +90,7 @@ def egit(out: Path, adim: int, lr: float, tokens: int) -> None:
     for k in range(1, adim + 1):
         rows, uzun = [], 0
         while (len(rows) + 1) * uzun < tokens:  # yığın token sayısına göre
-            t, e = rng.choice(ozel if rng.random() < 0.15 else genel)
+            t, e = rng.choice(ozel if rng.random() < pay else genel)
             if rng.random() < 0.04:
                 t = e  # İngilizce gelirse olduğu gibi kalsın
             rows.append(kodla(bozuk(t, rng), e))
@@ -131,8 +131,11 @@ if __name__ == "__main__":
     p.add_argument("--adim", type=int, default=6000)
     p.add_argument("--lr", type=float, default=2e-4)
     p.add_argument("--tokens", type=int, default=6000)
+    p.add_argument("--bas", default="", help="sürdürülecek LoRA")
+    p.add_argument("--veri", default="data/ceviri.jsonl")
+    p.add_argument("--ozel", type=float, default=0.15, help="yazı ve kültür örneklerinin payı")
     a = p.parse_args()
     if a.is_ == "egit":
-        egit(Path(a.yol), a.adim, a.lr, a.tokens)
+        egit(Path(a.yol), a.adim, a.lr, a.tokens, a.bas, a.veri, a.ozel)
     else:
         dene(a.yol, a.isler, a.cikti)
