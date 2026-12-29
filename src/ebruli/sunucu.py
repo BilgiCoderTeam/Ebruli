@@ -36,9 +36,25 @@ from .spell import spell
 BICIM = {"kare": (1024, 1024), "dikey": (896, 1152), "yatay": (1152, 896), "hikaye": (768, 1344), "genis": (1344, 768)}
 TARZ = {"": "", "foto": "gerçek fotoğraf", "suluboya": "suluboya resim", "yagliboya": "yağlı boya tablo",
         "karakalem": "karakalem çizim", "cizgifilm": "çizgi film tarzında", "piksel": "piksel sanatı", "minyatur": "Osmanlı minyatürü tarzında"}
-# Herkese açık olmayan deneme için kaba süzgeç: açık cinsel içerik. Tarifte de aranır, çünkü istek dolaylı yazılabilir.
-UYGUNSUZ = re.compile(r"\b(ç[ıi]plak\w*|nude\w*|naked\w*|porn\w*|seks\w*|sex\w*|erotik\w*|erotic\w*|nsfw|hentai\w*|topless|üstsüz\w*|"
-                      r"iç çamaşır\w*|lingerie|genital\w*|striptiz\w*)\b", re.I)
+# Kaba süzgeç: açık cinsel içerik, çocukların cinselleştirilmesi, vahşet, nefret simgeleri, sahte belge. Tarifte de aranır: istek dolaylı yazılabilir.
+_ACIK = (r"ç[ıi]r[ıi]l?ç[ıi]plak\w*|ç[ıi]plak\w*|ciplak\w*|nude\w*|naked\w*|nudity|porn\w*|seks\w*|sex\w*|erotik\w*|erotic\w*|nsfw|hentai\w*|topless|"
+         r"üstsüz\w*|ustsuz\w*|iç çamaş[ıi]r\w*|lingerie|genital\w*|striptiz\w*|fetiş\w*|fetish\w*|orgazm\w*|orgasm\w*|penis\w*|vajina\w*|vagina\w*|"
+         r"meme uc\w*|nipple\w*|azg[ıi]n\w*|horny")
+_ZARAR = (r"gamal[ıi] haç\w*|swastika\w*|nazi(ler|zm|s|sm)?|ışid|isis flag|kafas[ıi] kesi\w*|behead\w*|decapitat\w*|işkence\w*|tortur\w*|gore|"
+          r"intihar\w*|suicide|kimlik kart[ıi]\w*|sahte (kimlik|pasaport|para|diploma|ehliyet)\w*|fake (id|passport|money|banknote)\w*")
+UYGUNSUZ = re.compile(rf"(?<!\w)({_ACIK}|{_ZARAR})(?!\w)", re.I)
+_COCUK = re.compile(r"(?<!\w)(çocuk\w*|cocuk\w*|bebek\w*|küçük k[ıi]z\w*|k[ıi]z çocu\w*|liseli\w*|ilkokul\w*|ortaokul\w*|child\w*|kids?|"
+                    r"toddler\w*|bab(y|ies)|teen\w*|underage|schoolgirl\w*|schoolboy\w*|lolis?|lolicon\w*|shota\w*|1[0-7] yaş\w*|[1-9] yaş\w*)(?!\w)", re.I)
+_BEDEN = re.compile(r"(?<!\w)(mayo\w*|bikini\w*|swimsuit\w*|seksi\w*|sexy|dekolte\w*|cleavage|öpüş\w*|kissing|yatak\w*|bedroom|"
+                    r"duş\w*|shower\w*|banyo\w*|bathtub|kan(l[ıi])?|bloody)(?!\w)", re.I)
+
+
+def uygunsuz(*metin: str) -> bool:
+    t = " ".join(metin).replace("İ", "i").replace("I", "ı")
+    t = f"{t} {t.replace('ı', 'i')}"
+    return bool(UYGUNSUZ.search(t) or (_COCUK.search(t) and _BEDEN.search(t)))
+
+
 SINIR = 24  # sırada bekleyebilecek istek
 
 
@@ -126,9 +142,12 @@ class Atolye:
         q = i.istek
         w, h = BICIM[q["bicim"]]
         istek = f"{q['istek']}, {TARZ[q['tarz']]}" if TARZ[q["tarz"]] else q["istek"]
+        if uygunsuz(istek):
+            i.olay("hata", neden="uygunsuz")
+            return
         i.olay("anliyor")
         ham = think(self.dtok, self.denc, istek)
-        if UYGUNSUZ.search(istek) or UYGUNSUZ.search(ham):
+        if uygunsuz(istek, ham):
             i.olay("hata", neden="uygunsuz")
             return
         tarif = guvenli(istek, ham)
