@@ -54,10 +54,10 @@ def test_generate_wires_helper_reader_and_seeds(tmp_path, monkeypatch):
     calls = []
 
     class Painter:
-        def __init__(self, m, loras, prompts):
+        def __init__(self, m, loras, prompts, avoid=""):
             calls.append((loras, len(prompts)))
 
-        def latents(self, p, seed, w, h, steps, guidance, peek=None, state=None):
+        def latents(self, p, seed, w, h, steps, guidance, peek=None, state=None, careful=False):
             if state:
                 calls.append(("sürdü", state))
                 return state[1]
@@ -110,3 +110,10 @@ def test_files_say_they_are_ai_generated(tmp_path):
     got = Image.open(tmp_path / "a.png")
     assert got.tobytes() == im.tobytes() and got.text["Comment"].startswith("Yapay zekâ ile üretildi: Ebruli")
     assert "trainedAlgorithmicMedia" in got.text["XML:com.adobe.xmp"]
+
+
+def test_people_are_drawn_carefully():
+    from ebruli.kisi import kisi_var
+
+    assert all(map(kisi_var, ("Şemsiyeli bir kız", "A young woman reading", "Köy düğününde gelin")))
+    assert not any(map(kisi_var, ("Kırmızı otomobil", "Kızılcık şerbeti", "A red classic car")))

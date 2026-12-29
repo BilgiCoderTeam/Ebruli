@@ -17,6 +17,7 @@ from PIL import Image
 from .config import Config
 from .eval_text import align, fold
 from .isaret import kaydet
+from .kisi import UZAK, kisi_var
 from .prompt.pairs import QUOTED
 from .spell import spell
 
@@ -120,10 +121,10 @@ def generate(cfg: Config, lora: str | None, prompts: list[str], out: str, steps:
         del p0
         gc.collect()
         torch.cuda.empty_cache()
-    painter = Painter(cfg.model, loras, prompts=full)
+    painter = Painter(cfg.model, loras, prompts=full, avoid=UZAK)
 
     def one(p: str) -> Image.Image:
-        return painter.image(painter.latents(p, seed, size, size, steps, guidance))
+        return painter.image(painter.latents(p, seed, size, size, steps, guidance, careful=kisi_var(p)))
 
     def sketch(p: str, k: int) -> tuple[Image.Image, Any]:
         got = []
@@ -133,11 +134,11 @@ def generate(cfg: Config, lora: str | None, prompts: list[str], out: str, steps:
                 got.extend((x0, (i, x)))
             return bool(got)
 
-        painter.latents(p, seed + k, size, size, steps, guidance, peek)
+        painter.latents(p, seed + k, size, size, steps, guidance, peek, careful=kisi_var(p))
         return painter.image(got[0]), got[1]
 
     def finish(p: str, state: Any) -> Image.Image:
-        return painter.image(painter.latents(p, seed, size, size, steps, guidance, state=state))
+        return painter.image(painter.latents(p, seed, size, size, steps, guidance, state=state, careful=kisi_var(p)))
 
     for i, (short, p) in enumerate(zip(prompts, full, strict=True)):
         note, target = "", " ".join(a or b for a, b in QUOTED.findall(short))

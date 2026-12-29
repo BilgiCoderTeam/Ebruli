@@ -20,10 +20,11 @@ from .t4 import fuse
 
 
 class Painter:
-    def __init__(self, m: ModelCfg, loras: list[str], compiled: bool = True, prompts: list[str] | None = None):
-        """`prompts` verilirse hepsi baştan kodlanır ve kodlayıcı silinir: 24 GB'lık karta model ve okuyucular birlikte sığar."""
+    def __init__(self, m: ModelCfg, loras: list[str], compiled: bool = True, prompts: list[str] | None = None, avoid: str = ""):
+        """`prompts` verilirse hepsi baştan kodlanır ve kodlayıcı silinir: 24 GB'lık karta model ve okuyucular birlikte sığar.
+        `avoid`: uzak durulacak şeyler (olumsuz istem); insan geçen isteklerde kullanılır (kisi.py)."""
         self.tok, self.enc = load_text(m)
-        self.known = {p: [encode_text(self.tok, self.enc, [p], 512)[0].cpu()] for p in ["", *(prompts or [])]}
+        self.known = {p: [encode_text(self.tok, self.enc, [p], 512)[0].cpu()] for p in dict.fromkeys(["", avoid, *(prompts or [])])}
         self.fixed = prompts is not None
         if self.fixed:
             self.enc = None
@@ -37,7 +38,7 @@ class Painter:
 
             dynamo.config.recompile_limit, dynamo.config.accumulated_recompile_limit = 128, 4096
             self.net.compile_repeated_blocks(dynamic=True)
-        self.empty = self.encode("")
+        self.empty, self.avoid = self.encode(""), self.encode(avoid)
 
     def encode(self, prompt: str) -> list[torch.Tensor]:
         if self.enc is None:
@@ -46,7 +47,8 @@ class Painter:
 
     @torch.no_grad()
     def latents(self, prompt: str, seed: int, w: int = 1024, h: int = 1024, steps: int = 30, guidance: float = 4.0,
-                peek: Callable[[int, torch.Tensor, torch.Tensor], bool] | None = None, state: tuple[int, torch.Tensor] | None = None) -> torch.Tensor | None:
+                peek: Callable[[int, torch.Tensor, torch.Tensor], bool] | None = None, state: tuple[int, torch.Tensor] | None = None,
+                careful: bool = False) -> torch.Tensor | None:
         """x₀ latenti. `peek(adım, x₀ tahmini, x)` True dönerse çizim yarıda bırakılır ve None döner. `state`: (adım, x), oradan sürer."""
         text = self.encode(prompt)
         x = torch.randn(1, 16, h // 8, w // 8, generator=torch.Generator("cuda").manual_seed(seed), device="cuda")
@@ -55,7 +57,7 @@ class Painter:
         for i in range(first, steps):
             a, b = s[i], s[i + 1]
             v = predict(self.net, x, a[None], text, DTYPE)
-            v = v + guidance * (v - predict(self.net, x, a[None], self.empty, DTYPE))
+            v = v + guidance * (v - predict(self.net, x, a[None], self.avoid if careful else self.empty, DTYPE))
             if peek and peek(i, x - a * v, x):
                 return None
             x = x + (b - a) * v
