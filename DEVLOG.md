@@ -6,6 +6,13 @@ En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
 Magibu ile iş ortaklığı için anlaşıldı. Logosu README'ye ve [ebruli.art](https://ebruli.art)'ın son sayfasına kondu. Logo [magibu.ai](https://magibu.ai/)'den alındı, değiştirilmedi.
 
+## 29 Aralık 2026, 05:35 · Gece eğitimi Türkçe anlamayı düzeltmedi; model kelimeleri aslında biliyor
+
+- **Genel kalite eğitimi** (1.400 adım, 02:43'te bitti): kültür fotoğraflarında doğrulama kaybı düştü (`ebru` 0,292 → 0,269, `commons_ara` 0,356 → 0,341), harfler korundu (34/45; tabanı 35/45). Türkçe istekli 40 konuda belirgin kazanç yok: çilek, lavanta, kol saati hâlâ yanlış. Yeni sürüm sayılmadı.
+- **Anlama turu** (yalnız metin; Türkçe istek, İngilizcesinin cevabını öğrenir): 500 adımda ölçü 0,0097 → 0,0096. Kumullar, taş köprü ve tekneler düzeldi, çilek düzelmedi; bazı konular bozuldu. Bu yolla kelime öğretmek çok yavaş.
+- **Asıl bulgu:** Z-Image'ın kendi metin kodlayıcısı (Qwen3-4B) bu kelimeleri biliyor. Ona doğrudan sorunca eğitimsiz hâliyle "Kase içinde taze çilek" → "Fresh strawberry in a bowl", "Kol saati" → "Wristwatch" diyor. 40 konunun çoğu doğru; tekir, kumsal, suluboya, fesleğen yanlış. Yani bilgi içeride, görsel tarafa Türkçe hâliyle geçmiyor.
+- **Yeni yol** (`dil.py`, `scripts/dil_egit.py`): kodlayıcı isteği önce kendi içinde İngilizceye döker, görsel model onu okur. Ek model inmez. Zayıf kelimeler için PD12M'nin 12,2 milyon açıklamasından konu dengeli 301 bin çiftle küçük bir LoRA eğitiliyor (05:27'de başladı). Bu bir çeviri adımıdır; görsel tarafın Türkçeyi çevirisiz anlaması ayrı ölçülmeye devam edecek.
+
 ## 28 Aralık 2026, 22:45 · Genel konulardaki hatanın sebebi çizim değil, Türkçeyi anlamak
 
 ![Aynı sekiz konu: Türkçe istek, İngilizce istek, Z-Image](docs/img/turkce-ingilizce-8.webp)
