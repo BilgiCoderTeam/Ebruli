@@ -15,6 +15,12 @@ from pathlib import Path
 
 TASIYAN = [("vazo", "vase"), ("kitap", "book"), ("kutu", "box"), ("şişe", "bottle"), ("çanta", "bag"), ("şapka", "hat"), ("saat", "clock"),
            ("bardak", "glass"), ("kupa", "mug"), ("sepet", "basket"), ("oyuncak", "toy"), ("çiçek", "flower"), ("heykel", "statue"), ("lamba", "lamp")]
+# İnsanı anlatan sözcükler "bir adam" yerine konur: ad dersi "mahalle bakkalı"nı kişi adı sanmaya başlamıştı (dil5)
+INSAN = {"grandfather", "grandmother", "shepherd", "baker", "grocer", "butcher", "tailor", "barber", "fisherman", "farmer", "teacher", "doctor", "nurse",
+         "soldier", "sailor", "musician", "singer", "dancer", "painter", "sculptor", "cook", "waiter", "porter", "blacksmith", "carpenter", "miner", "child",
+         "boy", "girl", "bride", "groom", "guest", "neighbour", "neighbor", "worker", "driver", "student", "scientist", "engineer", "player", "wrestler",
+         "archer", "hunter", "gardener", "postman", "photographer", "knight", "king", "queen", "beggar", "dervish", "jeweler", "weaver", "shoemaker",
+         "uncle", "aunt", "father", "mother", "old man", "old woman", "athlete", "firefighter", "pilot", "clown", "magician", "peasant", "villager"}
 BILDIRILEN = {"mızıka", "kalemlik", "fındık", "zurna", "simitçi", "kangal"}
 KALIP = [("{}", "{A}"), ("{}", "{A}"), ("bir {}", "{A}"), ("{} fotoğrafı", "A photo of {a}"), ("beyaz zeminde {}", "{A} on a white background"),
          ("masanın üstünde bir {}", "{A} on a table"), ("tahta masada duran {}", "{A} on a wooden table"), ("{} yakın çekim", "A close up of {a}")]
@@ -43,7 +49,7 @@ def main(sozluk: str, genis: str, sahne: str, cikti: str, sinav: str) -> None:
         if s["w"] in BILDIRILEN:
             soz.append({"w": s["w"], "en": sade(s["g"][0]), "a": s["a"], "n": 60})
             continue
-        g = next((x for x in map(sade, s["g"]) if re.fullmatch(r"[a-z]+( [a-z]+){0,2}", x) and n[x] >= (1 if " " in x else 4)), None)
+        g = next((x for x in map(sade, s["g"]) if re.fullmatch(r"[a-z]+( [a-z]+){0,2}", x) and n[x] >= (3 if " " in x else 12)), None)
         if g and g == sade(s["g"][0]):  # yalnız ilk anlam: sık olan
             soz.append({"w": s["w"], "en": g, "a": s["a"], "n": n[g]})
     rng.shuffle(soz)
@@ -58,11 +64,23 @@ def main(sozluk: str, genis: str, sahne: str, cikti: str, sinav: str) -> None:
             if len(re.findall(rf"\bbir {t}\b(?!['’])", r["tr"])) == 1 and len(re.findall(rf"\b{e}\b", r["en"])) == 1 and re.search(rf"\ban? {e}\b", r["en"]):
                 yuva.append((r["tr"], r["en"], t, e))
                 break
+    insan = [s for s in ders if s["en"] in INSAN]
+    kisi_yuva = [(r["tr"], r["en"]) for r in map(json.loads, open(sahne, encoding="utf-8"))
+                 if '"' not in r["tr"] and len(re.findall(r"\b[Bb]ir adam\b(?!['’])", r["tr"])) == 1 and len(re.findall(r"\b[Aa] man\b", r["en"])) == 1]
+    print("insan", len(insan), "yuva", len(kisi_yuva), [s["w"] for s in insan][:12])
     print("sözcük", len(ders), "sınavda", len(sinavda), "yuva", len(yuva), Counter(y[2] for y in yuva).most_common(6))
     rows = []
     for s in rng.choices(ders, weights=[min(s["n"], 60) ** 0.35 for s in ders], k=60000):
         u, a = rng.random(), tekli(s["en"])
-        if u < 0.4 and yuva:
+        if insan and rng.random() < 0.3:
+            s, (t, e) = rng.choice(insan), rng.choice(kisi_yuva)
+            a = tekli(s["en"])
+            if rng.random() < 0.5:
+                tr = re.sub(r"\b[Bb]ir adam\b", rng.choice(["", "bir "]) + s["w"], t, count=1)
+                en = re.sub(r"\b[Aa] man\b", lambda m, a=a: a if m[0][0] == "a" else a[0].upper() + a[1:], e, count=1)
+            else:
+                tr, en = s["w"], a[0].upper() + a[1:]
+        elif u < 0.4 and yuva:
             t, e, x, y = rng.choice(yuva)
             tr = re.sub(rf"\bbir {x}\b", f"bir {s['w']}", t, count=1)
             en = re.sub(rf"\b([Aa])n? {y}\b", lambda m, a=a: a if m[1] == "a" else a[0].upper() + a[1:], e, count=1)
