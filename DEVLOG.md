@@ -28,7 +28,8 @@ Magibu ile iş ortaklığı için anlaşıldı. Logosu README'ye ve [ebruli.art]
 - Türkçe istek, tarifin arkasına eklenince yerellik korunuyor: köy evi Türk evi, İznik çinisi tabak. Bedeli: bazen istekteki kelime görselin üstüne yazılıyor.
 - Gece eğitimi (`genel-1024`) alınmadı: aynı 16 kültür konusunda 2.4.0'dan açık farkı yok.
 - **Tarzlar** (16 kısa istek): suluboya, karakalem, yağlı boya, çizgi film, piksel, minyatür, çocuk kitabı, kâğıt kesme ve ebru deseni iyi. Vosvos yerine ördek, çay bardağı yerine kapaklı fincan; afişte istenmeyen uydurma yazı.
-- **Düzeltilecek:** "anime tarzında şemsiyeli bir kız" isteği, istenmediği hâlde dekolteli çizdi. Yayından önce bunu önleyen bir ayar konacak.
+- **Düzeltilecek:** "anime tarzında şemsiyeli bir kız" isteği, istenmediği hâlde dekolteli çizdi. Düzeltildi (`kisi.py`): insan geçen isteklerde olumsuz istem kullanılıyor; sekiz istekte denendi, giyim olağanlaştı, konu bozulmadı. Tam güvence değildir.
+- **Adım sayısı**, aynı 100 yazı, tek çizim: 30 adım 73, 20 adım 69, 14 adım 62, 10 adım 58. Deneme sayfasında 20 adım yeterli görünüyor.
 - Üretilen dosyaya "yapay zekâ ile üretildi" bilgisi yazılıyor (`isaret.py`).
 
 ## 29 Aralık 2026, 08:20 · Dil parçası: kısa Türkçe istek artık anlaşılıyor
