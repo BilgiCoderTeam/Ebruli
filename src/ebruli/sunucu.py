@@ -1,8 +1,8 @@
-"""Atölye için model sunucusu: bütün parçalar kartta durur, istekler sırayla çizilir, olaylar satır satır JSON olarak akar.
+"""Atölye için model sunucusu: bütün parçalar kartta durur, istekler birlikte çizilir (kart adım adım paylaşılır), olaylar satır satır JSON olarak akar.
 Yalnız 127.0.0.1 dinlenir; giriş denetimi önündeki sunucudadır.
 
     python -m ebruli.sunucu --lora a+b+c --dil outputs/dil3/son --okuyucu o1 --okuyucu o2 --damga damga.png --port 19100
-    POST /ciz   {"istek", "tarz", "bicim", "tohum"}  →  satırlar: sira, anliyor, anladi, adim, okuyor, okudu, bitti, hata
+    POST /ciz   {"istek", "tarz", "bicim", "tohum"}  →  satırlar: anliyor, anladi, adim, okuyor, okudu, bitti, hata
     GET  /durum
 """
 
@@ -55,11 +55,35 @@ def uygunsuz(*metin: str) -> bool:
     return bool(UYGUNSUZ.search(t) or (_COCUK.search(t) and _BEDEN.search(t)))
 
 
-SINIR = 24  # sırada bekleyebilecek istek
+SINIR = 24  # aynı anda çizilebilecek istek
 
 
 class Iptal(Exception):
     pass
+
+
+class Nobet:
+    """Kartı kullanma sırası: önce gelen önce girer, işini yapıp çıkan en sona geçer. Çizimler birer adım ilerler. Aynı iş içinde yeniden girilebilir."""
+
+    def __init__(self):
+        self.kosul, self.bekleyen, self.sahip, self.derin = threading.Condition(), deque(), None, 0
+
+    def __enter__(self) -> None:
+        ben = threading.get_ident()
+        with self.kosul:
+            if self.sahip != ben:
+                self.bekleyen.append(ben)
+                self.kosul.wait_for(lambda: self.sahip is None and self.bekleyen[0] == ben)
+                self.bekleyen.popleft()
+                self.sahip = ben
+            self.derin += 1
+
+    def __exit__(self, *_) -> None:
+        with self.kosul:
+            self.derin -= 1
+            if not self.derin:
+                self.sahip = None
+                self.kosul.notify_all()
 
 
 class Is:
@@ -81,57 +105,40 @@ class Atolye:
         from .reader import train as okuyucu
 
         m = Config().model
-        self.adim, self.sira, self.kosul, self.suren, self.sayi, self.sure = a.adim, deque(), threading.Condition(), None, 0, deque(maxlen=30)
+        self.adim, self.kilit, self.suren, self.sayi, self.sure = a.adim, threading.Lock(), 0, 0, deque(maxlen=30)
         self.dtok, self.denc = load_dil(m, a.dil)
-        self.cizer = Painter(m, a.lora.split("+"), avoid=UZAK)
+        self.cizer, self.nobet = Painter(m, a.lora.split("+"), avoid=UZAK), Nobet()
+        self.cizer.turn = self.nobet
         self.kod, self.okur = okuyucu.Encoder(), [okuyucu.load(lora=x) for x in a.okuyucu]
         self.oku_ = okuyucu.read
         self.damga = Image.open(a.damga).convert("RGBA") if a.damga else None
         for w, h in BICIM.values():  # derleme ilk kullanıcıyı bekletmesin
             self.cizer.latents("kedi", 1, w, h, 2)
-        threading.Thread(target=self.calis, daemon=True).start()
 
     def ekle(self, i: Is) -> bool:
-        with self.kosul:
-            if len(self.sira) >= SINIR:
+        with self.kilit:
+            if self.suren >= SINIR:
                 return False
-            self.sira.append(i)
-            self.bildir()
-            self.kosul.notify()
+            self.suren += 1
+        threading.Thread(target=self.calis, args=(i,), daemon=True).start()
         return True
 
-    def cikar(self, i: Is) -> None:
-        i.iptal.set()
-        with self.kosul:
-            if i in self.sira:
-                self.sira.remove(i)
-                self.bildir()
-
-    def bildir(self) -> None:
-        for n, x in enumerate(self.sira):
-            x.olay("sira", onunde=n + (self.suren is not None))
-
-    def calis(self) -> None:
-        while True:
-            with self.kosul:
-                while not self.sira:
-                    self.kosul.wait()
-                self.suren = i = self.sira.popleft()
-                self.bildir()
-            t = time.time()
-            try:
-                self.ciz(i)
+    def calis(self, i: Is) -> None:
+        t = time.time()
+        try:
+            self.ciz(i)
+            with self.kilit:
                 self.sayi += 1
                 self.sure.append(time.time() - t)
-            except Iptal:
-                pass
-            except Exception as e:  # tek istek bütün sunucuyu düşürmesin
-                print("HATA", repr(e)[:300], flush=True)
-                torch.cuda.empty_cache()
-                i.olay("hata", neden="bilinmiyor")
-            finally:
-                self.suren = None
-                i.olaylar.put(None)
+        except Iptal:
+            pass
+        except Exception as e:  # tek istek bütün sunucuyu düşürmesin
+            print("HATA", repr(e)[:300], flush=True)
+            i.olay("hata", neden="bilinmiyor")
+        finally:
+            with self.kilit:
+                self.suren -= 1
+            i.olaylar.put(None)
 
     def onizle(self, x0: torch.Tensor) -> str:
         k = torch.nn.functional.interpolate(x0, scale_factor=0.25, mode="area")
@@ -146,7 +153,10 @@ class Atolye:
             i.olay("hata", neden="uygunsuz")
             return
         i.olay("anliyor")
-        ham = think(self.dtok, self.denc, istek)
+        with self.nobet:
+            if i.iptal.is_set():
+                raise Iptal
+            ham = think(self.dtok, self.denc, istek)
         if uygunsuz(istek, ham):
             i.olay("hata", neden="uygunsuz")
             return
@@ -157,7 +167,8 @@ class Atolye:
 
         def oku(im: Image.Image) -> tuple[float, str]:
             i.olay("okuyor")
-            r = [self.oku_(m, self.kod, d, [im])[0] for m, d in self.okur]
+            with self.nobet:
+                r = [self.oku_(m, self.kod, d, [im])[0] for m, d in self.okur]
             c, t = max((closeness(yazi, x), x) for x in r)
             i.olay("okudu", okunan=t, dogru=c == 1)
             return c, t
@@ -177,7 +188,8 @@ class Atolye:
             z = self.cizer.latents(p, q["tohum"] + deneme, w, h, self.adim, peek=bak, careful=dikkat)
             if z is None:
                 continue
-            im = self.cizer.image(z)
+            with self.nobet:
+                im = self.cizer.image(z)
             c = oku(im)[0] if yazi else 1.0
             if en_iyi is None or c > en_iyi[0]:
                 en_iyi = (c, im)
@@ -231,7 +243,7 @@ def main() -> None:
 
         def do_GET(self):
             s = sorted(at.sure)
-            self.cevap(200, {"hazir": True, "sirada": len(at.sira), "suren": at.suren is not None, "cizilen": at.sayi, "surum": SURUM,
+            self.cevap(200, {"hazir": True, "suren": at.suren, "cizilen": at.sayi, "surum": SURUM,
                              "saniye": round(s[len(s) // 2], 1) if s else None})
 
         def do_POST(self):
@@ -268,7 +280,7 @@ def main() -> None:
             except OSError:
                 pass
             finally:
-                at.cikar(i)
+                i.iptal.set()
 
     s = ThreadingHTTPServer(("127.0.0.1", a.port), H)
     s.daemon_threads = True
