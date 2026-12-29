@@ -83,13 +83,22 @@ def expand_all(prompts: list[str], lora: str) -> list[str]:
 
 
 def generate(cfg: Config, lora: str | None, prompts: list[str], out: str, steps: int = 30, guidance: float = 4.0, size: int = 1024, seed: int = 42,
-             compare: bool = False, tries: int = 1, readers: list[str] | None = None, helper: str | None = None, hint: bool = True) -> list[Path]:
+             compare: bool = False, tries: int = 1, readers: list[str] | None = None, helper: str | None = None, hint: bool = True,
+             dil: str | None = None) -> list[Path]:
     """`lora`: birden çoksa a+b.
     `tries` > 1: yazılı istemlerde `readers` (okuyucu LoRA'ları) ile okunur, biri tam okursa doğru sayılır. `helper`: istem yardımcısının LoRA'sı.
+    `dil`: dil parçasının LoRA'sı; kısa Türkçe isteği modelin kendi metin kodlayıcısı İngilizceye döker (dil.py).
     `hint`: tırnaktaki yazının harfleri istemin sonuna eklenir (spell.py)."""
     from .draw import Painter
 
-    full = expand_all(prompts, helper) if helper else prompts
+    if dil and helper:
+        raise ValueError("dil ve helper aynı işi yapar: birini seçin")
+    if dil:
+        from .dil import think_all
+
+        full = think_all(cfg.model, dil, prompts)
+    else:
+        full = expand_all(prompts, helper) if helper else prompts
     full = [spell(p) for p in full] if hint else full
     read = None
     if tries > 1 and readers:

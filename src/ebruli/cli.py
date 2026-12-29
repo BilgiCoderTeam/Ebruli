@@ -29,6 +29,7 @@ def main(argv: list[str] | None = None) -> None:
     g.add_argument("--size", type=int, default=1024)
     g.add_argument("--compare", action="store_true", help="solda taban model, sağda LoRA")
     g.add_argument("--zengin", metavar="LORA", help="istem yardımcısı: kısa Türkçe istemi ayrıntılı İngilizce tarife çevirir")
+    g.add_argument("--dil", metavar="LORA", help="dil parçası: Türkçe isteği modelin kendi metin kodlayıcısı İngilizceye döker")
     g.add_argument("--dene", type=int, default=1, help="yazılı istemde en çok kaç kez çizilsin; yazısı doğru çıkan ilk görsel seçilir")
     g.add_argument("--okuyucu", nargs="+", metavar="LORA", help="--dene için harf okuyucusu")
     g.add_argument("--ipucusuz", action="store_true", help="tırnaktaki yazının harflerini isteme ekleme")
@@ -71,7 +72,7 @@ def main(argv: list[str] | None = None) -> None:
         from .sample import PROMPTS, generate
 
         for path in generate(cfg, a.lora, a.prompts or PROMPTS, a.out, steps=a.steps, size=a.size, compare=a.compare,
-                             tries=a.dene, readers=a.okuyucu, helper=a.zengin, hint=not a.ipucusuz):
+                             tries=a.dene, readers=a.okuyucu, helper=a.zengin, hint=not a.ipucusuz, dil=a.dil):
             print(path)
 
 

@@ -85,6 +85,15 @@ def test_generate_wires_helper_reader_and_seeds(tmp_path, monkeypatch):
     assert out[1].with_suffix(".txt").read_text(encoding="utf-8") == "kedi\nEN kedi\n"
 
 
+def test_language_part_must_keep_quoted_text():
+    from ebruli.dil import ascii_tr, guvenli
+
+    p = 'Üzerinde "Işıklı Köşk" yazan tabela'
+    assert guvenli(p, 'A sign that says "Işıklı Köşk"') == 'A sign that says "Işıklı Köşk"'
+    assert guvenli(p, 'A sign that says "Isikli Kosk"') == p and guvenli(p, "") == p
+    assert guvenli("çilek", "strawberry") == "strawberry" and ascii_tr("ığüşöçİ") == "igusocI"
+
+
 def test_retry_needs_a_reader(capsys):
     with pytest.raises(SystemExit):
         main(["-c", "configs/lora_768.yaml", "sample", "--dene", "3"])

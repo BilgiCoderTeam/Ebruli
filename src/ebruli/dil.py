@@ -44,3 +44,23 @@ def think(tok, enc, istem: str, en_cok: int = 200) -> str:
         out.append(t)
         ids = torch.tensor([[t]], device=head.device)
     return tok.decode(out).strip()
+
+
+def guvenli(istem: str, tarif: str) -> str:
+    """Tırnaktaki yazı tarifte harfi harfine yoksa tarif reddedilir, kullanıcının istemi aynen kullanılır."""
+    from .prompt.pairs import QUOTED
+
+    yazi = [a or b for a, b in QUOTED.findall(istem)]
+    return tarif if tarif and all(f'"{y}"' in tarif for y in yazi) else istem
+
+
+def think_all(m: ModelCfg, lora: str, istemler: list[str]) -> list[str]:
+    """Kodlayıcı işini bitirince bellekten çıkar."""
+    import gc
+
+    tok, enc = load_dil(m, lora)
+    out = [guvenli(p, think(tok, enc, p)) for p in istemler]
+    del enc
+    gc.collect()
+    torch.cuda.empty_cache()
+    return out
