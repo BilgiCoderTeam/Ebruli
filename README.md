@@ -6,6 +6,8 @@
 
 Hedef üç şey: Türkçeyi doğrudan anlamak, Türkiye'ye özgü konuları bilmek, görselin içine `ı ğ ş İ` harflerini doğru yazmak.
 
+**Bildiğimiz kadarıyla Türkiye'de geliştirilmiş, görselin içine doğru Türkçe yazı yazmak için eğitilmiş ilk ve tek açık model.** [Neye baktık?](docs/turkce-gorsel-modelleri.md)
+
 *Ebruli is a Turkish text-to-image model developed in Türkiye: Turkish prompts, correct Turkish letters inside images, Turkish culture.*
 
 <p align="center">
