@@ -1,4 +1,4 @@
-"""Ebruli-Edit: fotoğraftaki yazıyı Türkçe komutla değiştirir, gerisine dokunmaz.
+"""Ebruli-Edit: fotoğraftaki yazıyı Türkçe komutla değiştirir, gerisine dokunmaz; istenirse fotoğraftaki yere bakıp yeni sahne çizer (bakis.py).
 
 Giriş fotoğrafının latenti, çizilen latentin yanına 16 kanal olarak eklenir (InstructPix2Pix yöntemi): dizi uzamaz,
 eğitim yazıdan görsel eğitimi kadar hızlıdır.
@@ -17,6 +17,7 @@ import math
 import os
 import random
 import shutil
+import signal
 import time
 from pathlib import Path
 
@@ -25,6 +26,7 @@ import torch
 from PIL import Image, ImageDraw, ImageFilter
 from safetensors.torch import load_file, save_file
 
+from .bakis import Yerler
 from .config import ModelCfg
 from .data.harf import SURFACE, words
 from .data.text_render import COLORS, _lum, pick_font, small_caps
@@ -118,16 +120,19 @@ def resimler(klasorler: str) -> list[str]:
 
 
 class Ciftler(torch.utils.data.IterableDataset):
-    def __init__(self, dokular: list[str], fotolar: list[str], boy: int, tohum: int):
+    def __init__(self, dokular: list[str], fotolar: list[str], boy: int, tohum: int, yerler: Yerler | None = None, pay: float = 0.0):
         self.a = (dokular, fotolar, boy)
-        self.tohum = tohum
+        self.tohum, self.yerler, self.pay = tohum, yerler, pay
 
     def __iter__(self):
         k = torch.utils.data.get_worker_info()
         rng = random.Random(f"{self.tohum}-{k.id if k else 0}-{os.getpid()}")
         while True:
             try:
-                r = cift(rng, *self.a)
+                if self.yerler and rng.random() < self.pay:
+                    r = self.yerler.cift(rng, self.a[2]) | {"yer": torch.zeros(self.a[2] // 8, self.a[2] // 8)}
+                else:
+                    r = cift(rng, *self.a)
             except (OSError, ValueError):  # bozuk fotoğraf ya da sığmayan yazı
                 continue
             px = [torch.from_numpy(np.asarray(r[n], dtype=np.float32)).permute(2, 0, 1) / 127.5 - 1 for n in ("once", "sonra")]
@@ -195,7 +200,7 @@ def egit(a: argparse.Namespace) -> None:
     import bitsandbytes as bnb
 
     from .model import DTYPE, encode_image, encode_text, load_text, load_vae, scheduler_shift
-    from .train import speed_up
+    from .train import STOP, deaf, speed_up
 
     torch.backends.cuda.matmul.allow_tf32 = True
     out, m = Path(a.cikti), ModelCfg()
@@ -217,7 +222,14 @@ def egit(a: argparse.Namespace) -> None:
         print(f"{adim}. adımdan sürüyor", flush=True)
     dokular, fotolar = resimler(a.doku), resimler(a.foto)
     print(f"{len(dokular)} doku, {len(fotolar)} fotoğraf, {sum(p.numel() for p in ps) / 1e6:.0f} M eğitilen", flush=True)
-    veri = iter(torch.utils.data.DataLoader(Ciftler(dokular, fotolar, a.boy, adim), batch_size=1, num_workers=a.isci, prefetch_factor=4))
+    yerler = Yerler(a.yerler) if a.bak else None
+    if yerler:
+        print(f"bakarak çizme: {len(yerler.ad)} yer, {sum(map(len, yerler.g.values()))} fotoğraf, pay %{100 * a.bak:.0f}", flush=True)
+    veri = iter(torch.utils.data.DataLoader(Ciftler(dokular, fotolar, a.boy, adim, yerler, a.bak), batch_size=1, num_workers=a.isci,
+                                            prefetch_factor=4, worker_init_fn=deaf))
+    dur: list[int] = []
+    for k in STOP:  # nöbetçi "dur" deyince adım bitirilir, kaydedilir, çıkılır
+        signal.signal(k, lambda n, _: dur.append(n))
     shift, t0, ilk, top = scheduler_shift(m), time.time(), adim, [0.0, 0.0]
     net.train()
 
@@ -254,9 +266,12 @@ def egit(a: argparse.Namespace) -> None:
             print(f"[{adim}] kayıp={top[0] / n:.4f} yazı={top[1] / n:.4f} {(time.time() - t0) / (adim - ilk):.2f} sn/adım",
                   f"bellek={torch.cuda.max_memory_allocated() / 1e9:.1f} GB", flush=True)
             top = [0.0, 0.0]
-        if adim % a.kayit == 0 or adim == a.adim:
+        if adim % a.kayit == 0 or adim == a.adim or dur:
             yaz("son")
             print(f"[{adim}] kaydedildi", flush=True)
+        if dur and adim < a.adim:
+            print("durduruldu; aynı komut kaldığı yerden sürer", flush=True)
+            raise SystemExit(3)
     print("EDIT BITTI", flush=True)
 
 
@@ -294,6 +309,8 @@ class Duzenleyici:
 
 
 def main(argv: list[str] | None = None) -> None:
+    from .train import reap
+
     p = argparse.ArgumentParser(prog="ebruli.edit")
     q = p.add_subparsers(dest="is_", required=True)
     o, e, d = q.add_parser("ornek"), q.add_parser("egit"), q.add_parser("duzenle")
@@ -320,21 +337,28 @@ def main(argv: list[str] | None = None) -> None:
     d.add_argument("--tohum", type=int, default=1)
     for x in (e, d):
         x.add_argument("--rank", type=int, default=64)
+    for x in (o, e):
+        x.add_argument("--yerler", default="data", help="fotoğrafa bakma çiftlerinin veri klasörü (manifest.jsonl)")
+        x.add_argument("--bak", type=float, default=0.0, help="örneklerin bu kadarı aynı yerin iki fotoğrafı")
     a = p.parse_args(argv)
     os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
     if a.is_ == "ornek":
         rng, c = random.Random(0), Path(a.cikti)
         c.mkdir(parents=True, exist_ok=True)
         dokular, fotolar = resimler(a.doku), resimler(a.foto)
+        yerler = Yerler(a.yerler) if a.bak else None
         for i in range(12):
-            r = cift(rng, dokular, fotolar, a.boy)
+            r = yerler.cift(rng, a.boy) if yerler and rng.random() < a.bak else cift(rng, dokular, fotolar, a.boy)
             im = Image.new("RGB", (a.boy * 2 + 8, a.boy), "white")
             im.paste(r["once"], (0, 0))
             im.paste(r["sonra"], (a.boy + 8, 0))
             im.save(c / f"{i:02d}.jpg", quality=90)
             print(i, r["komut"])
     elif a.is_ == "egit":
-        egit(a)
+        try:
+            egit(a)
+        finally:
+            reap()
     else:
         z = Duzenleyici([x for x in a.temel.split("+") if x], a.edit, a.rank)
         isler = json.loads(Path(a.isler).read_text(encoding="utf-8")) if a.isler else [{"ad": Path(a.cikti).stem, "foto": a.foto, "komut": a.komut}]
