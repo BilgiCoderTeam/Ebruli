@@ -1,3 +1,4 @@
+# ruff: noqa
 import collections
 import json
 import shutil
