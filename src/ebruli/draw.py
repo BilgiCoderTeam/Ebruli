@@ -52,7 +52,8 @@ class Painter:
     def latents(self, prompt: str, seed: int, w: int = 1024, h: int = 1024, steps: int = 30, guidance: float = 4.0,
                 peek: Callable[[int, torch.Tensor, torch.Tensor], bool] | None = None, state: tuple[int, torch.Tensor] | None = None,
                 careful: bool = False, avoid: str | None = None) -> torch.Tensor | None:
-        """x₀ latenti. `peek(adım, x₀ tahmini, x)` True dönerse çizim yarıda bırakılır ve None döner. `state`: (adım, x), oradan sürer. `avoid`: bu çizimin olumsuz istemi; verilirse `careful` yerine geçer."""
+        """x₀ latenti. `peek(adım, x₀ tahmini, x)` True dönerse çizim yarıda bırakılır ve None döner. `state`: (adım, x), oradan sürer.
+        `avoid`: bu çizimin olumsuz istemi; verilirse `careful` yerine geçer."""
         with self.turn:
             text, bos = self.encode(prompt), self.avoid if careful else self.empty
             if avoid is not None:
