@@ -2,6 +2,14 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 30 Aralık 2026, 12:20 · 2.6.0 Atölye ve Mihenk'te
+
+- Halil'in kararıyla sınav beklenmeden yayına alındı. Canlıda iki çizimle bakıldı: yazısız istek 13,9 sn, yazılı istek 15,6 sn ve yazı doğru. 100 yazı ve 56 konu sınavı bu hâliyle **yapılmadı**.
+- Tek metin gövdesi iki dil parçası taşıyor (`urun` dalı, `govde.py`): kart belleği 39,4 GB yerine 32,4 GB.
+- Bilinen kusur sürüyor: yazı istenmese de arkadaki tabelalarda bozuk yazı çıkabiliyor.
+- Geçişte kod karta ulaşmadan eski sunucu kapatıldı, çizim yaklaşık 6 dakika kapalı kaldı. Bir daha önce yeni kod yerinde mi diye bakılacak.
+- Mihenk'e "ebruli" düğmesi geldi: herkese günde 5 çizim.
+
 ## 30 Aralık 2026, 05:15 · Üç dil dersi ve 2.6.0 adayı
 
 Gece üç ders eğitildi, hiçbiri tek başına 2.5.0'ın yerini almadı; `dil3`, `dil5` ve `dil7`nin karışımı aldı (aday, henüz sürüm değil). Kişi adları 30/60 → 52/60. Bildirilen simitçi arabası, serpme kahvaltı, kalemlik, mızıka, fındık, zurna ve oyuncu odası düzeldi. Tablo, görseller ve hâlâ yanlış olanlar: [docs/dil-dersi.md](docs/dil-dersi.md).
