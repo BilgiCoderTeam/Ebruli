@@ -54,3 +54,15 @@ Karışım bu sınava bakılarak seçildi, sayılar biraz iyimser olabilir. Söz
 *14'ü kullanıcı bildirimi, 16'sı Türk kültürü. 30 adım, tohum 42, seçme yok. Adayda ayrıca yazısız isteklere "text, letters…" olumsuz istemi eklendi; farkın bir kısmı ondan. Gerçek kişi ve telifli karakter isteyen bildirimler çizilmedi.*
 
 **Hâlâ yanlış:** yanlış yazılmış "Kapadoya", Galata Köprüsü (kuleyi çiziyor), dedeler, bayramda el öpme, gluteus maksimus, uzun kamu spotu. **Gerileyen:** Safranbolu evleri renksiz, anneanne resimden çıktı.
+
+## Harf sınavı: yazılı isteklerde eski parça kalmalı
+
+101 yazılı isteğin 73'ünde iki sürüm aynı tarifi veriyor, çizim de aynı. Tarifi değişen 27 yazı ikisiyle de çizildi (30 adım, tek çizim, yazı okuyan model saydı):
+
+| | Harfi harfine doğru |
+|---|---|
+| 2.5.0'ın parçası (`dil3`) | **23 / 27** |
+| Aday karışım | 16 / 27 |
+
+Sekiz yazı bozuldu, biri düzeldi. Tarifler çok benzer ("wooden board" yerine "wooden sign"), farkın bir kısmı şans olabilir; ama risk almaya değmez.
+**Karar önerisi:** tırnaklı yazı varsa `dil3`, yoksa karışım. Yazılı isteklerin çizimi 2.5.0 ile birebir aynı kalır, öteki kazançlar korunur.
