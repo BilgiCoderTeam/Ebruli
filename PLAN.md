@@ -95,19 +95,19 @@ Z-Image T4'te çalışmadığı için kart kapandıktan sonra ne eğitim ne de �
 | 31 Aralık - 1 Ocak | Halil'in onayıyla yayın |
 | Kart kapandıktan sonra | istem genişletici ve deneme sayfası; ikisi de L40S istemez (T4 ve Hugging Face ZeroGPU) |
 
-## Şimdi ve sırada (29 Aralık 2026, 22:35)
+## Şimdi ve sırada (30 Aralık 2026, 13:30)
 
-- [x] 2.5.0 Hugging Face'te erken erişim ([sayfa](https://huggingface.co/bilgicoderteam/Ebruli), dosyaları [`hf/`](hf/OKU.md))
-- [x] Atölye davetli kullanıma açık ([docs/atolye.md](docs/atolye.md))
-- [x] Dil dersleri 5-7 ve karışım: 2.6.0 adayı hazır ([docs/dil-dersi.md](docs/dil-dersi.md))
-- [ ] Karar: aday 2.6.0 olarak Atölye'ye ve Hugging Face'e alınsın mı? Harf sınavı yapıldı: yazılı isteklerde eski parça kalacak, yazısızda karışım
-- [ ] İstenmeyen yazıyı azaltan olumsuz istem ve ad tanıma Atölye'ye; siyasetçi ve ünlü süzgeci
-- [ ] Ebruli-Edit ilk deneme eğitimi, 8.000 adım, ~13 saat ([docs/ebruli-edit.md](docs/ebruli-edit.md))
-- [ ] Yazısız isteklerde 12 ve 20 adım karşılaştırması (bekleme kısalsın)
-- [ ] Z-Image ile kör test: genel kalitede fark var mı? Bugün bilinmiyor
-- [ ] Aynı 100 yazı FLUX ve Qwen-Image ile
-- [ ] Boş bilgisayarda sıfırdan kurulum denemesi
-- [ ] Kart kapandıktan sonra Atölye nerede çalışacak
+- [x] 2.6.0 Atölye'de ve Mihenk'te (Hugging Face'te 2.5.0; 2.6.0'ın 100 yazı ve 56 konu sınavı yapılmadı)
+- [x] Mihenk'te "ebruli" düğmesi: herkese günde 5 çizim
+- [x] Hugging Face'te tam model (`transformer/`, 6,15 milyar parametre): parametre filtresinde görünüyor
+- [x] Kart nöbetçisi: boşta eğitim, istekte çizim ([docs/nobetci.md](docs/nobetci.md))
+- [ ] Türkiye dersi (`turkiye-768`), kart boşalınca kendiliğinden başlar; ardından önce-sonra ve harf sınavı
+- [ ] Fotoğrafa bakarak çizme ([docs/fotografa-bakma.md](docs/fotografa-bakma.md)): sıra için karar bekliyor
+- [ ] Ebruli-Edit'e "dur, kaydet" özelliği: nöbetçiyle çalışması için şart (bugün 250 adımda bir kaydediyor)
+- [ ] Karar: 2.6.0 Hugging Face'e konsun mu
+- [ ] Kart kapanınca (en geç 2 Ocak) çizim nerede sürecek ([docs/kart-secenekleri.md](docs/kart-secenekleri.md))
+- [ ] Android APK ve mağaza uygulamasına düğme
+- [ ] Z-Image ile kör test; aynı 100 yazı FLUX ve Qwen-Image ile
 
 ## Aşamalar
 
