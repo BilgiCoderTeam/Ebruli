@@ -2,6 +2,11 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 30 Aralık 2026, 13:15 · Kart nöbetçisi ve Türkiye dersi
+
+- Kart artık kimse çizmiyorken eğitim koşuyor, istek gelince eğitim kaydedip çekiliyor ([docs/nobetci.md](docs/nobetci.md)). Canlı istekle iki döngü sınandı: ilk çizim 71 ve 75 sn, adım kaybı yok.
+- `genel-1024`'ün neden işe yaramadığına dair en güçlü açıklama: Türkiye fotoğrafları ortalama bir kezden az görülmüş, ~40 konunun fotoğrafı hiç toplanamamış. Yeni ders sırada: `turkiye-768`, 9.000 adım.
+
 ## 30 Aralık 2026, 12:20 · 2.6.0 Atölye ve Mihenk'te
 
 - Halil'in kararıyla sınav beklenmeden yayına alındı. Canlıda iki çizimle bakıldı: yazısız istek 13,9 sn, yazılı istek 15,6 sn ve yazı doğru. 100 yazı ve 56 konu sınavı bu hâliyle **yapılmadı**.
