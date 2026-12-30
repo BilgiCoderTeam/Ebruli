@@ -21,11 +21,12 @@ from .t4 import fuse
 
 
 class Painter:
-    def __init__(self, m: ModelCfg, loras: list[str], compiled: bool = True, prompts: list[str] | None = None, avoid: str = ""):
+    def __init__(self, m: ModelCfg, loras: list[str], compiled: bool = True, prompts: list[str] | None = None, avoid: str = "",
+                 text: tuple | None = None):
         """`prompts` verilirse hepsi baştan kodlanır ve kodlayıcı silinir: 24 GB'lık karta model ve okuyucular birlikte sığar.
-        `avoid`: uzak durulacak şeyler (olumsuz istem); insan geçen isteklerde kullanılır (kisi.py)."""
+        `avoid`: uzak durulacak şeyler (olumsuz istem); insan geçen isteklerde kullanılır (kisi.py). `text`: hazır (tok, enc); govde.py."""
         self.turn = nullcontext()  # birden çok çizim kartı adım adım paylaşacaksa ortak nöbet (sunucu.py)
-        self.tok, self.enc = load_text(m)
+        self.tok, self.enc = text or load_text(m)
         self.known = {p: [encode_text(self.tok, self.enc, [p], 512)[0].cpu()] for p in dict.fromkeys(["", avoid, *(prompts or [])])}
         self.fixed = prompts is not None
         if self.fixed:
@@ -50,10 +51,12 @@ class Painter:
     @torch.no_grad()
     def latents(self, prompt: str, seed: int, w: int = 1024, h: int = 1024, steps: int = 30, guidance: float = 4.0,
                 peek: Callable[[int, torch.Tensor, torch.Tensor], bool] | None = None, state: tuple[int, torch.Tensor] | None = None,
-                careful: bool = False) -> torch.Tensor | None:
-        """x₀ latenti. `peek(adım, x₀ tahmini, x)` True dönerse çizim yarıda bırakılır ve None döner. `state`: (adım, x), oradan sürer."""
+                careful: bool = False, avoid: str | None = None) -> torch.Tensor | None:
+        """x₀ latenti. `peek(adım, x₀ tahmini, x)` True dönerse çizim yarıda bırakılır ve None döner. `state`: (adım, x), oradan sürer. `avoid`: bu çizimin olumsuz istemi; verilirse `careful` yerine geçer."""
         with self.turn:
-            text = self.encode(prompt)
+            text, bos = self.encode(prompt), self.avoid if careful else self.empty
+            if avoid is not None:
+                bos = self.encode(avoid)
             x = torch.randn(1, 16, h // 8, w // 8, generator=torch.Generator("cuda").manual_seed(seed), device="cuda")
             s = torch.cat([shift_sigma(torch.linspace(1, 1 / steps, steps), self.shift), torch.zeros(1)]).to(x)
         first, x = state or (0, x)
@@ -61,7 +64,7 @@ class Painter:
             with self.turn:
                 a, b = s[i], s[i + 1]
                 v = predict(self.net, x, a[None], text, DTYPE)
-                v = v + guidance * (v - predict(self.net, x, a[None], self.avoid if careful else self.empty, DTYPE))
+                v = v + guidance * (v - predict(self.net, x, a[None], bos, DTYPE))
                 if peek and peek(i, x - a * v, x):
                     return None
                 x = x + (b - a) * v
