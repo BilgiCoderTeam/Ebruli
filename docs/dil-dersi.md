@@ -8,7 +8,10 @@ Dil parçası, Z-Image'ın kendi metin kodlayıcısına (Qwen3-4B) takılan LoRA
 | `dil2` | düzeltilmiş çeviriler | kültür bozuldu ("bayram" → Noel), alınmadı |
 | **`dil3`** | kültür payı %40, 1.500 adım | **2.5.0'daki parça** |
 | `dil4` | 2.578 bilinen kişinin adı ve işi, sıradan adlar | aşağıda, alınmadı |
-| `dil5` | sözcükler, yazım hatası, meslek uydurmayan adlar | 29 Aralık gecesi eğitiliyor |
+| `dil5` | sözcükler, yazım hatası, meslek uydurmayan adlar | tek başına alınmadı: "mahalle bakkalı"nı kişi adı sandı |
+| `dil6` | insan sözcükleri, daha çok kültür | geçersiz: sınav sözcükleri derse sızdı |
+| `dil7` | Türkiye'nin 1.164 yeri, yemeği, çalgısı, hayvan ırkı (Wikidata) | tek başına alınmadı |
+| **karışım** | %40 `dil3` + %30 `dil5` + %30 `dil7` | **2.6.0 adayı** |
 
 ## dil4: adı korudu, meslek uydurdu
 
@@ -31,3 +34,23 @@ Başlangıç `dil3`, 5.000 adım, öğrenme hızı 8e-5. Karışım: %15 ad, %30
 - **Yazım hatası:** bir sözcükte harf düşer, ikilenir ya da yer değiştirir. Tırnaklı yazıya dokunulmaz.
 
 **Sınav** (derse girmeyen): 80 ad, 150 sözcük, kullanıcı bildirimleri, 56 konu. Aynı istekler dersten önce ve sonra. Kültür konularında bozulma varsa alınmaz.
+
+## Sonuç: parçaları karıştırmak, tek başına dersten iyi
+
+Her ders bir şeyi öğretirken başka bir şeyi bozdu. Parçaların ağırlıkları paylarıyla toplanınca ([`dil_harman.py`](https://github.com/zynordev/Ebruli/blob/harf-ciftleri/scripts/dil_harman.py), eğitim gerekmez) kazançlar kaldı, bozulmaların çoğu gitti.
+
+| Derste geçmeyen | 2.5.0 | `dil5` + `dil3`, yarı yarıya | `dil7` + `dil3` (%60, %40) | **Üçlü karışım** |
+|---|---|---|---|---|
+| Bilinen kişinin adı doğru, 60 | 30 | 52 | 50 | **52** |
+| Sıradan ad soyad, 20 | 18 | 20 | 20 | **20** |
+| Sözcük, 150 | 87 | 89 | 86 | **92** |
+| Türkiye'den yer, yemek vb., 80 (yarısı yanlış yazılmış) | 17 | 12 | **22** | 18 |
+| Tırnaktaki yazı aynen kaldı, 101 | 101 | 101 | 101 | 101 |
+
+Karışım bu sınava bakılarak seçildi, sayılar biraz iyimser olabilir. Sözcük ve Türkiye farkı şans da olabilir.
+
+![2.5.0 ve 2.6.0 adayı, 30 istek](img/aday-2.6.0-30.webp)
+
+*14'ü kullanıcı bildirimi, 16'sı Türk kültürü. 30 adım, tohum 42, seçme yok. Adayda ayrıca yazısız isteklere "text, letters…" olumsuz istemi eklendi; farkın bir kısmı ondan. Gerçek kişi ve telifli karakter isteyen bildirimler çizilmedi.*
+
+**Hâlâ yanlış:** yanlış yazılmış "Kapadoya", Galata Köprüsü (kuleyi çiziyor), dedeler, bayramda el öpme, gluteus maksimus, uzun kamu spotu. **Gerileyen:** Safranbolu evleri renksiz, anneanne resimden çıktı.

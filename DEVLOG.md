@@ -2,6 +2,13 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 30 Aralık 2026, 05:15 · Üç dil dersi ve 2.6.0 adayı
+
+Gece üç ders eğitildi, hiçbiri tek başına 2.5.0'ın yerini almadı; `dil3`, `dil5` ve `dil7`nin karışımı aldı (aday, henüz sürüm değil). Kişi adları 30/60 → 52/60. Bildirilen simitçi arabası, serpme kahvaltı, kalemlik, mızıka, fındık, zurna ve oyuncu odası düzeldi. Tablo, görseller ve hâlâ yanlış olanlar: [docs/dil-dersi.md](docs/dil-dersi.md).
+
+- **Hata:** `dil6`da sözcük dosyası yeniden karılınca sınav sözcükleri derse girdi; 111/150 sonucu atıldı. Artık sınav dosyası dersten dışlanıyor.
+- Dersler Atölye açıkken yapıldı: metin parçaları sırayla karta alınınca Atölye 25 GB'a sığıyor, çizim 14 yerine ~30 sn.
+
 ## 29 Aralık 2026, 22:35 · Atölye'nin ilk günü, ad dersi ve gece dersi
 
 - **Atölye** davetli kullanıma açıldı; "Yanlış çıktı, bildir" düğmesiyle ilk gün 20 bildirim geldi. En sık sorun isteği yanlış anlamak, sonra görsele istenmeyen yazı. Düzen, hız ve bildirimler: [docs/atolye.md](docs/atolye.md).
