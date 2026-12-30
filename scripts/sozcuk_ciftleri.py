@@ -36,7 +36,8 @@ def tekli(g: str) -> str:
     return f"{'an' if g[0].lower() in 'aeiou' else 'a'} {g}"
 
 
-def main(sozluk: str, genis: str, sahne: str, cikti: str, sinav: str) -> None:
+def main(sozluk: str, genis: str, sahne: str, cikti: str, sinav: str, disla: str = "") -> None:
+    """`disla`: önceki sınav; oradaki sözcükler ve karşılıkları derse girmez (dil6'da küme yeniden karılınca sınav derse sızmıştı)."""
     rng = random.Random(11)
     n: Counter = Counter()
     for r in map(json.loads, open(genis, encoding="utf-8")):
@@ -52,6 +53,9 @@ def main(sozluk: str, genis: str, sahne: str, cikti: str, sinav: str) -> None:
         g = next((x for x in map(sade, s["g"]) if re.fullmatch(r"[a-z]+( [a-z]+){0,2}", x) and n[x] >= (3 if " " in x else 12)), None)
         if g and g == sade(s["g"][0]):  # yalnız ilk anlam: sık olan
             soz.append({"w": s["w"], "en": g, "a": s["a"], "n": n[g]})
+    if disla:
+        eski = {r["ad"] for r in json.load(open(disla, encoding="utf-8"))}
+        soz = [s for s in soz if s["en"] not in eski]
     rng.shuffle(soz)
     bildirilen = [s for s in soz if s["w"] in BILDIRILEN]  # kullanıcıların yanlış çıktığını bildirdikleri derse girer, sınava değil
     kalan = [s for s in soz if s["w"] not in BILDIRILEN]
