@@ -11,7 +11,7 @@ data:
   scores: data/puan.jsonl
   min_score: {commons: 4.6, commons_ara: 4.6}
   balance: [commons, commons_ara]
-  limits: {pd12m_tr: 4000, yazi_sahne: 2000, text_tr: 0}
+  limits: {pd12m_tr: 3500, yazi_sahne: 1500, text_tr: 0}
   weights: {commons: 0.27, commons_ara: 0.36, ebru: 0.03, pd12m_tr: 0.24, yazi_sahne: 0.10, text_tr: 0.0, itu_long: 0.0, itu_short: 0.0}
 lora:
   rank: 32
