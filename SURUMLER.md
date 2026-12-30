@@ -6,7 +6,7 @@
 - **ORTA:** aynı modelin üstüne yeni bir eğitim eklendi.
 - **KÜÇÜK:** eğitim yok, yalnız ayar değişti.
 
-Bir sürüm numarası bir daha başka ağırlığa verilmez. Yayınlanan sürüm ayrıca belirtilir; yayınlanan sürüm: **2.5.0**, erken erişim, 29 Aralık 2026 ([Hugging Face](https://huggingface.co/bilgicoderteam/Ebruli)).
+Bir sürüm numarası bir daha başka ağırlığa verilmez. Yayınlanan sürüm ayrıca belirtilir; yayınlanan sürüm: **2.6.0**, erken erişim, 30 Aralık 2026 ([Hugging Face](https://huggingface.co/bilgicoderteam/Ebruli)).
 
 | Sürüm | Tarih (TR) | Ne değişti | Görülmemiş 90 yazı¹ | Görülmemiş 45 yazı² |
 |---|---|---|---|---|
@@ -20,7 +20,7 @@ Bir sürüm numarası bir daha başka ağırlığa verilmez. Yayınlanan sürüm
 | **2.3.1** | 28 Aralık, 10:55 | görünüm gücü %100 → %35: manzara ve renkler canlandı | – | 28/45 (%62) |
 | **2.4.0** | 28 Aralık, 14:14 | tercih eğitimi: model kendi doğru ve yanlış yazılarından öğrendi | – | **34/45 (%76)** |
 | **2.5.0** | 29 Aralık, 11:35 | dil parçası: kısa Türkçe isteği modelin kendi metin kodlayıcısı İngilizceye döker. Çizen ağırlıklar 2.4.0 ile aynı | – | aynı |
-| **2.6.0** ← en yeni | 30 Aralık, 12:13 | dil parçası: üç yeni dersin karışımı istekleri daha iyi anlar (bilinen adlar 30/60 → 52/60). Tırnaklı yazı istenince 2.5.0'ın dil parçası çalışır; yazı istenmeyince görselde yazı olmaması istenir. Çizen ağırlıklar aynı. Atölye ve Mihenk'te; Hugging Face'te değil | – | canlı hâliyle ölçülmedi |
+| **2.6.0** ← en yeni | 30 Aralık, 12:13 | dil parçası: üç yeni dersin karışımı istekleri daha iyi anlar (bilinen adlar 30/60 → 52/60). Tırnaklı yazı istenince 2.5.0'ın dil parçası çalışır; yazı istenmeyince görselde yazı olmaması istenir. Çizen ağırlıklar aynı. Atölye, Mihenk ve Hugging Face'te | – | canlı hâliyle ölçülmedi |
 
 ¹ Türkçe istek, harf ipucu yok. ² İngilizce tarif ve harf ipucu, 1024 px, 30 adım, aynı kart ve tohum. İki sütun birbiriyle karşılaştırılamaz. 2.4.0 ikinci sütundaki yazılara bakılarak seçildi; 90 yazılık aynı sınavda 61 (%68), hiç kullanılmamış 100 yazıda 73. "–": ölçülmedi.
 

@@ -2,6 +2,11 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 30 Aralık 2026, 14:00 · 2.6.0 Hugging Face'te
+
+- Halil'in isteğiyle yayınlandı; adres ve beğeniler aynı, eski hâl `v2.5.0` etiketinde. Yeni dosya yalnız `ebruli-dil-2.6.0.safetensors`; çizen ağırlıklar değişmedi, tırnaklı isteklerde eski dil parçası çalışıyor.
+- Paketin isteği anlama kısmı işlemcide denendi, sınavdaki yanıtlarla uyuştu. Paketin tamamıyla çizim, kart dolu olduğu için denenmedi.
+
 ## 30 Aralık 2026, 13:15 · Kart nöbetçisi ve Türkiye dersi
 
 - Kart artık kimse çizmiyorken eğitim koşuyor, istek gelince eğitim kaydedip çekiliyor ([docs/nobetci.md](docs/nobetci.md)). Canlı istekle iki döngü sınandı: ilk çizim 71 ve 75 sn, adım kaybı yok.

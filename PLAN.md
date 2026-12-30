@@ -97,13 +97,12 @@ Z-Image T4'te çalışmadığı için kart kapandıktan sonra ne eğitim ne de �
 
 ## Şimdi ve sırada (30 Aralık 2026, 13:30)
 
-- [x] 2.6.0 Atölye'de ve Mihenk'te (Hugging Face'te 2.5.0; 2.6.0'ın 100 yazı ve 56 konu sınavı yapılmadı)
+- [x] 2.6.0 Atölye'de, Mihenk'te ve Hugging Face'te (2.6.0'ın 100 yazı ve 56 konu sınavı yapılmadı)
 - [x] Mihenk'te "ebruli" düğmesi: herkese günde 5 çizim
 - [x] Hugging Face'te tam model (`transformer/`, 6,15 milyar parametre): parametre filtresinde görünüyor
 - [x] Kart nöbetçisi: boşta eğitim, istekte çizim ([docs/nobetci.md](docs/nobetci.md))
 - [ ] Türkiye dersi (`turkiye-768`), kart boşalınca kendiliğinden başlar; ardından önce-sonra ve harf sınavı
 - [ ] Ebruli-Edit: yazı değiştirme + fotoğrafa bakarak çizme tek eğitimde, Türkiye dersinin arkasında sırada ([docs/fotografa-bakma.md](docs/fotografa-bakma.md))
-- [ ] Karar: 2.6.0 Hugging Face'e konsun mu
 - [ ] Kart kapanınca (en geç 2 Ocak) çizim nerede sürecek ([docs/kart-secenekleri.md](docs/kart-secenekleri.md))
 - [ ] Android APK ve mağaza uygulamasına düğme
 - [ ] Z-Image ile kör test; aynı 100 yazı FLUX ve Qwen-Image ile

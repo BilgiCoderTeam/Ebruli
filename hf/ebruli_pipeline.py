@@ -1,4 +1,4 @@
-"""Ebruli 2.5.0 (erken erişim): Türkçe yazıdan görsel. Tek dosya; diffusers ve transformers yeterli.
+"""Ebruli 2.6.0 (erken erişim): Türkçe yazıdan görsel. Tek dosya; diffusers ve transformers yeterli.
 
     from ebruli_pipeline import Ebruli
     ebruli = Ebruli.from_pretrained("bilgicoderteam/Ebruli")
@@ -21,9 +21,11 @@ from PIL import Image
 from PIL.PngImagePlugin import PngInfo
 from safetensors.torch import load_file
 
-SURUM = "2.5.0"
+SURUM = "2.6.0"
 TABAN, TABAN_SURUM = "Tongyi-MAI/Z-Image", "04cc4abb7c5069926f75c9bfde9ef43d49423021"
-GORSEL_LORA, DIL_LORA = f"ebruli-{SURUM}.safetensors", f"ebruli-dil-{SURUM}.safetensors"
+GORSEL_LORA = "ebruli-2.5.0.safetensors"  # çizen ağırlıklar 2.6.0'da değişmedi
+# İsteği anlayan iki parça: tırnaklı yazı istenince eskisi yazıyı daha iyi koruyor, ötekilerde yenisi daha iyi anlıyor
+DIL_LORA = {"genel": "ebruli-dil-2.6.0.safetensors", "yazi": "ebruli-dil-2.5.0.safetensors"}
 
 TIRNAK = re.compile(r'"([^"]+)"|“([^”]+)”')
 TURKCE = re.compile(r"[ğüşıöçİĞÜŞÖÇ]|(?i:\b(bir|ve|yazan|beyaz|siyah|tabela|duvar)\b)")
@@ -53,7 +55,7 @@ def harfler(istem: str) -> str:
 class Ebruli:
     def __init__(self, tok, kod, net, vae, kayma: float, cihaz: str, az_bellek: bool):
         self.tok, self.kod, self.net, self.vae, self.kayma, self.cihaz, self.az_bellek = tok, kod, net, vae, kayma, cihaz, az_bellek
-        self.dil_acik = False
+        self.dil_acik: str | None = None
 
     @classmethod
     def from_pretrained(cls, yer: str = "bilgicoderteam/Ebruli", cihaz: str = "cuda", az_bellek: bool | None = None, **hub) -> Ebruli:
@@ -81,7 +83,8 @@ class Ebruli:
         kayma = float(FlowMatchEulerDiscreteScheduler.load_config(TABAN, subfolder="scheduler", **o)["shift"])
         e = cls(tok, kod, net, vae, kayma, cihaz, az_bellek)
         e._gorsel_lora(load_file(dosya(GORSEL_LORA)))
-        e._dil_lora(load_file(dosya(DIL_LORA)))
+        for ad, yol in DIL_LORA.items():
+            e._dil_lora(ad, load_file(dosya(yol)))
         if not az_bellek:
             for m in (kod, net, vae):
                 m.to(cihaz)
@@ -95,13 +98,17 @@ class Ebruli:
             a, b = (sd[f"{k}.lora_{x}.weight"].to(self.cihaz).float() for x in "AB")
             w.copy_((w.to(self.cihaz).float() + b @ a).to(w))
 
-    def _dil_lora(self, sd: dict) -> None:
-        """Dil parçası yalnız isteği yorumlarken açılır; metni kodlarken Z-Image'ın kendi kodlayıcısı çalışır."""
+    def _dil_lora(self, ad: str, sd: dict) -> None:
+        """Dil parçaları yalnız isteği yorumlarken açılır; metni kodlarken Z-Image'ın kendi kodlayıcısı çalışır."""
         for k in [k.removesuffix(".lora_A.weight") for k in sd if k.endswith(".lora_A.weight")]:
             m = self.kod.get_submodule(k)
-            m.register_buffer("dil_a", sd[f"{k}.lora_A.weight"].to(torch.bfloat16), persistent=False)
-            m.register_buffer("dil_b", sd[f"{k}.lora_B.weight"].to(torch.bfloat16), persistent=False)
-            m.register_forward_hook(lambda m, x, y: y + (x[0] @ m.dil_a.T) @ m.dil_b.T if self.dil_acik else y)
+            for h in "AB":
+                m.register_buffer(f"dil_{ad}_{h}", sd[f"{k}.lora_{h}.weight"].to(torch.bfloat16), persistent=False)
+
+            def ekle(m, x, y, ad=ad):
+                return y + (x[0] @ getattr(m, f"dil_{ad}_A").T) @ getattr(m, f"dil_{ad}_B").T if self.dil_acik == ad else y
+
+            m.register_forward_hook(ekle)
 
     def _al(self, m):
         """Az bellekte: parçayı karta alır, ötekileri çıkarır."""
@@ -122,7 +129,7 @@ class Ebruli:
         s = self.tok.apply_chat_template([{"role": "user", "content": EMIR + istek}], tokenize=False, add_generation_prompt=True, enable_thinking=False)
         ids = self.tok(s, add_special_tokens=False, return_tensors="pt").input_ids.to(self.cihaz)
         son, gecmis, cikti = {self.tok.eos_token_id, self.tok.convert_tokens_to_ids("<|im_end|>")}, None, []
-        self.dil_acik = True
+        self.dil_acik = "yazi" if TIRNAK.search(istek) else "genel"
         try:
             for _ in range(en_cok):
                 r = kod(input_ids=ids, past_key_values=gecmis, use_cache=True)
@@ -132,7 +139,7 @@ class Ebruli:
                 cikti.append(t)
                 ids = torch.tensor([[t]], device=self.cihaz)
         finally:
-            self.dil_acik = False
+            self.dil_acik = None
         return self.tok.decode(cikti).strip()
 
     @torch.no_grad()

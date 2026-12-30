@@ -20,7 +20,7 @@ tags:
 
 ![Ebruli](https://huggingface.co/bilgicoderteam/Ebruli/resolve/main/gorsel/baslik.png)
 
-# Ebruli 2.5.0 · Erken erişim
+# Ebruli 2.6.0 · Erken erişim
 
 ## 🇹🇷 Türkiye'de ilk ve tek¹
 
@@ -41,7 +41,22 @@ tags:
 | ![](https://huggingface.co/bilgicoderteam/Ebruli/resolve/main/gorsel/iznik.jpg) | ![](https://huggingface.co/bilgicoderteam/Ebruli/resolve/main/gorsel/tekir.jpg) | ![](https://huggingface.co/bilgicoderteam/Ebruli/resolve/main/gorsel/tekneler.jpg) |
 | *İznik çinisi tabak* | *Koltukta uyuyan tekir kedi* | *Balıkçı tekneleri* |
 
-*Bu altı görsel iyi çıkanlardan seçildi. Seçilmemiş 156 çizim [aşağıda](#seçilmemiş-çizimler).*
+*Bu altı görsel 2.5.0 ile çizildi ve iyi çıkanlardan seçildi. Seçilmemiş 156 çizim [aşağıda](#seçilmemiş-çizimler).*
+
+## 2.6.0'da ne değişti?
+
+Kısa Türkçe istekleri daha iyi anlıyor. Çizen ağırlıklar 2.5.0 ile aynı, yenilenen yalnız **isteği anlayan parça**. Eğitimde görmediği örneklerle ölçtük:
+
+| Doğru anlama | 2.5.0 | 2.6.0 |
+|---|:-:|:-:|
+| Bilinen adlar | 30 / 60 | **52 / 60** |
+| Soyadlı kişi adları | 18 / 20 | **20 / 20** |
+| Türkçe sözcükler | 87 / 150 | **92 / 150** |
+| Türkiye'ye özgü şeyler | 17 / 80 | 18 / 80 |
+
+- **Yazı:** Tırnak içinde yazı istenince 2.5.0'ın dil parçası çalışır, çünkü yenisi yazıyı daha çok bozuyordu. Bu isteklerde sonuç 2.5.0 ile aynı kalır.
+- **Hâlâ zayıf:** Türkiye'ye özgü konularda neredeyse ilerleme yok. Sıradaki eğitim bunun için.
+- Bu tablo yalnız anlamayı ölçer. 2.6.0'ın çizimleriyle büyük bir sınav henüz yapmadık; aşağıdaki seçilmemiş 56 çizim 2.5.0'dan.
 
 ## Türkçe yazı ne kadar doğru?
 
@@ -52,9 +67,9 @@ Modelin hiç görmediği 100 Türkçe yazıyla sınadık. Bir harf bile yanlış
 | | Harfi harfine doğru |
 |---|:-:|
 | Z-Image, tek çizim | 23 / 100 |
-| **Ebruli 2.5.0, tek çizim** | **73 / 100** |
+| **Ebruli, tek çizim** | **73 / 100** |
 
-İki satırda da istekler aynı: İngilizce tarif, yazı Türkçe, harfler ayrıca sayılmış, 30 adım. Sonucu yazı okuyan bir model saydı; bu tür sayımlar birkaç puan iyimser olabilir.
+Sınav 2.5.0 ile yapıldı; 2.6.0 aynı çizen ağırlıkları kullanıyor. İki satırda da istekler aynı: İngilizce tarif, yazı Türkçe, harfler ayrıca sayılmış, 30 adım. Sonucu yazı okuyan bir model saydı; bu tür sayımlar birkaç puan iyimser olabilir.
 
 Grafikteki `ı` ve `ğ` oranları ayrı bir 90 isteklik sınavdan. O sınavın yarısına sürüm seçerken de bakmıştık, bu yüzden biraz iyimser olabilir.
 
@@ -70,7 +85,7 @@ Grafikteki `ı` ve `ğ` oranları ayrı bir 90 isteklik sınavdan. O sınavın y
 
 | Model | Serbest Türkçe istek | Türkçe yazı için eğitim | Boy | Boyut | Lisans |
 |---|:-:|:-:|:-:|---|---|
-| **Ebruli 2.5.0** (BilgiCoderTeam) | ✅ | ✅ **73 / 100** | 1024 px | 6 milyar | ticari olmayan kullanım |
+| **Ebruli** (BilgiCoderTeam) | ✅ | ✅ **73 / 100** | 1024 px | 6 milyar | ticari olmayan kullanım |
 | [BAAR5-IMG](https://huggingface.co/aixk/BAAR5-IMG-335M) | ✅ 20 dilden biri | sayfasında geçmiyor | 512 px | 335 milyon | ticari olmayan kullanım |
 | [AltDiffusion-m18](https://huggingface.co/BAAI/AltDiffusion-m18) | ✅ 18 dilden biri | sayfasında geçmiyor, **0 / 100** | 768 px | Stable Diffusion 2.1 tabanlı | etiketinde yazmıyor |
 | [Türkçe Mini Görsel Üretici](https://huggingface.co/zoaosoa/nekun) | ❌ belirli bir cümle kalıbı | ❌ basit sahne çizer | 128 px | ~3 milyon | CC BY-NC 4.0 |
@@ -142,17 +157,20 @@ gorsel = boru('A blue sign with the text "Işıklı Köşk". Letters of the text
 
 | Dosya | |
 |---|---|
-| `ebruli-2.5.0.safetensors` | görsel modelin LoRA'sı |
+| `ebruli-2.5.0.safetensors` | görsel modelin LoRA'sı (2.6.0'da da bu kullanılır) |
 | `transformer/` | aynı LoRA'nın Z-Image'a işlenmiş hâli: 6,15 milyar parametrelik tam görsel modeli (12,3 GB, bf16, diffusers düzeni). Dil parçasını içermez. `ebruli_pipeline.py` bunu indirmez |
-| `ebruli-dil-2.5.0.safetensors` | isteği anlayan parça |
-| `ebruli_pipeline.py` | ikisini birlikte çalıştıran kod |
+| `ebruli-dil-2.6.0.safetensors` | isteği anlayan parça |
+| `ebruli-dil-2.5.0.safetensors` | tırnak içinde yazı istenince çalışan parça |
+| `ebruli_pipeline.py` | hepsini birlikte çalıştıran kod |
+
+Önceki sürüm: `hf download bilgicoderteam/Ebruli --revision v2.5.0`
 
 **Eğitim verisi:** [PD12M](https://huggingface.co/datasets/Spawning/PD12M)'den kamu malı fotoğraflar, Wikimedia Commons'tan CC0, BY ve BY-SA lisanslı görseller ve Blender'da kendi ürettiğimiz Türkçe yazılı sahneler. Eğitimin bütün günlüğü, işe yaramayan denemeler dahil, [GitHub'da](https://github.com/zynordev/Ebruli/blob/main/DEVLOG.md).
 
 ## Bilinen eksikler
 
 - **İstenmeyen yazı:** İstekteki kelimeleri bazen görselin üstüne yazıyor. `yorumla=False` ile kendi tarifinizi yazmak azaltır.
-- **Adlar:** Kişi ve yer adlarını bazen çeviriyor ya da bozuyor. Küçük harfle "barış manço" yazınca güvercin çizdi. Baş harfleri büyük yazın, ne olduğunu ekleyin.
+- **Adlar:** Kişi ve yer adlarını bazen çeviriyor ya da bozuyor. 2.5.0, küçük harfle "barış manço" yazınca güvercin çizmişti. Baş harfleri büyük yazın, ne olduğunu ekleyin.
 - **Yazım hataları:** "Kapadoya" gibi yanlış yazılmış kelimeleri başka bir şey sanabiliyor.
 - **Türkiye'ye özgü bazı konular:** Serpme kahvaltı, simitçi arabası, Sivas kangalı ve zurna hâlâ zayıf.
 - **Uzun ve ayrıntılı istekler:** Hangi rengin hangi eşyaya ait olduğunu karıştırabiliyor.
@@ -172,7 +190,7 @@ gorsel = boru('A blue sign with the text "Işıklı Köşk". Letters of the text
 
 </details>
 
-<details><summary>56 kısa Türkçe istek, her birinden tek çizim</summary>
+<details><summary>56 kısa Türkçe istek, her birinden tek çizim (2.5.0)</summary>
 
 ![56 istek](https://huggingface.co/bilgicoderteam/Ebruli/resolve/main/gorsel/secmesiz-56.webp)
 
@@ -197,5 +215,6 @@ Z-Image ve Qwen3 kendi lisanslarıyla (Apache 2.0) gelir. Ebruli, Tongyi-MAI'nin
 - **Other Turkish models:** as far as we know, Ebruli is the first and only large, general-purpose, open image generation model developed in Türkiye for Turkish (searched 28-29 December 2026). We found no directly comparable open model, and we have not benchmarked commercial services.
 - **Hardware:** NVIDIA GPU with bf16. Measured peak 25 GB, or 13 GB with automatic offloading.
 - **Quick start:** see the code above. Put the text you want in the image inside quotation marks.
+- **New in 2.6.0:** better understanding of short Turkish prompts (known names 30/60 → 52/60). The drawing weights are unchanged; prompts with quoted text behave as in 2.5.0.
 - **Known issues:** unwanted text in images, mistranslated names, typos, some Türkiye-specific subjects, colour binding in long prompts. No content filter is included.
 - **License:** free for non-commercial use; generated images may be used commercially if disclosed as AI-generated; derivatives must be named `Ebruli-…`. See [LICENSE.md](LICENSE.md) (the Turkish text prevails).
