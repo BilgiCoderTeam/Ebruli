@@ -143,6 +143,7 @@ gorsel = boru('A blue sign with the text "Işıklı Köşk". Letters of the text
 | Dosya | |
 |---|---|
 | `ebruli-2.5.0.safetensors` | görsel modelin LoRA'sı |
+| `transformer/` | aynı LoRA'nın Z-Image'a işlenmiş hâli: 6,15 milyar parametrelik tam görsel modeli (12,3 GB, bf16, diffusers düzeni). Dil parçasını içermez. `ebruli_pipeline.py` bunu indirmez |
 | `ebruli-dil-2.5.0.safetensors` | isteği anlayan parça |
 | `ebruli_pipeline.py` | ikisini birlikte çalıştıran kod |
 

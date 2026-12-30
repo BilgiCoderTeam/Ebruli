@@ -4,7 +4,7 @@ Hak sahibi: BilgiCoderTeam · iletisim@bilgicoderteam.tr · 2026
 
 ## 1. Neyi kapsar?
 
-Bu lisans yalnız BilgiCoderTeam'in yayınladığı Ebruli ağırlıklarını (LoRA dosyaları) kapsar ("Model"). Üzerine takıldığı Z-Image ve Qwen3 kendi lisanslarına (Apache 2.0) bağlıdır; bu metin onların verdiği hakları daraltmaz.
+Bu lisans yalnız BilgiCoderTeam'in yayınladığı Ebruli ağırlıklarını (LoRA dosyaları ve `transformer/` klasöründeki, bu LoRA'nın Z-Image'a işlenmiş hâli) kapsar ("Model"). Üzerine takıldığı Z-Image ve Qwen3 kendi lisanslarına (Apache 2.0) bağlıdır; bu metin onların verdiği hakları daraltmaz.
 
 ## 2. Serbest olanlar
 
