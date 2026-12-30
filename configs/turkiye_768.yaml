@@ -1,0 +1,43 @@
+# Türkiye dersi (30 Aralık 2026): yerler, yemekler, çalgılar, gelenekler. genel_1024'te her Türkiye fotoğrafı ortalama bir kezden az görülmüştü;
+# burada ~6 kez. 768 px: ne çizileceği bu boyda öğrenilir, adım kısadır, nöbetçi "dur" deyince 5 saniyede kaydeder. Taban 2.6.0'ın çizen ağırlıkları.
+data:
+  resolution: 768
+  commercial_only: true
+  photos_only: true
+  english_prob: 0.6      # sunucu İngilizce tarifi öne koyar
+  spell: 0.8
+  tercih: 0.08           # harfler unutulmasın
+  tercih_dir: outputs/tercih-egitim2
+  scores: data/puan.jsonl
+  min_score: {commons: 4.6, commons_ara: 4.6}
+  balance: [commons, commons_ara]
+  limits: {pd12m_tr: 4000, yazi_sahne: 2000, text_tr: 0}
+  weights: {commons: 0.27, commons_ara: 0.36, ebru: 0.03, pd12m_tr: 0.24, yazi_sahne: 0.10, text_tr: 0.0, itu_long: 0.0, itu_short: 0.0}
+lora:
+  rank: 32
+  alpha: 32
+train:
+  output: outputs/turkiye-768
+  fuse: outputs/foto-768/g035+outputs/son-1024b/secilen+outputs/t200
+  distill: [pd12m_tr]    # genel konular ve görünüm taban modelde kalsın
+  distill_weight: 8
+  anchor: true
+  anchor_photo: 0.35     # köprünün biçimi orta gürültüde belli olur: o aralık da fotoğraftan öğrenilsin (genel_1024: 0,5)
+  rollout: 0.1
+  text_boost: 4
+  text_ring: 0.6
+  push: 1.0
+  prefer_tau: 0.002
+  detail: [yazi_sahne]
+  detail_share: 0.5
+  detail_shift: 10
+  steps: 9000
+  batch_size: 4
+  lr: 1.0e-4
+  warmup: 100
+  memory_budget: 0.4
+  val_samples: 80
+  val_every: 500
+  save_every: 500
+  keep_checkpoints: 1
+  patience: 1000
