@@ -14,7 +14,8 @@ from .data.manifest import read
 # Tek bir gerçek yapı ya da yer olan konular: "lahmacun" gibi her karesi başka şey olanlar girmez
 YERLER = """Galata Köprüsü|Boğaziçi Köprüsü|Anıtkabir|İshak Paşa Sarayı|Varda Köprüsü|Kaputaş Plajı|Ağrı Dağı|Bodrum Kalesi|Çanakkale Şehitler Abidesi|
 1915 Çanakkale Köprüsü|Yerebatan Sarnıcı|Ortaköy Camii|Pamukkale travertenleri|Efes'teki Celsus Kütüphanesi|Galata Kulesi|Ayasofya|Süleymaniye Camii|
-Sultanahmet Camii|Selimiye Camii|Dolmabahçe Sarayı|Rumeli Hisarı|Haydarpaşa Garı|Nemrut Dağı heykelleri|İstiklal Caddesi tramvayı""".replace("\n", "").split("|")
+Sultanahmet Camii|Selimiye Camii|Dolmabahçe Sarayı|Rumeli Hisarı|Haydarpaşa Garı|
+Nemrut Dağı heykelleri|İstiklal Caddesi tramvayı""".replace("\n", "").split("|")
 SINAV = ["Malabadi Köprüsü", "İzmir Saat Kulesi", "Kız Kulesi", "Sümela Manastırı"]  # eğitime girmez
 AYNI = 0.25  # çiftlerin bu kadarı tek fotoğrafın iki ayrı kırpımı: kolay basamak
 ONEK = ["Fotoğraftaki yere bakarak çiz: ", "Draw the place in the photo: "]
