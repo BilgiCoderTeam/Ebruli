@@ -1,0 +1,56 @@
+# Ebruli 3.0.0 — 1024px Yuksek Cozunurluk Son Cila (1.500 adim)
+data:
+  root: data
+  manifest: /opt/dlami/nvme/ebruli3/manifest_300.jsonl
+  captions: /opt/dlami/nvme/ebruli3/captions_300.jsonl
+  english: /opt/dlami/nvme/ebruli3/ingilizce_300.jsonl
+  scores: /opt/dlami/nvme/ebruli3/puan_300.jsonl
+  cache: /opt/dlami/nvme/ebruli3/latents
+  resolution: 1024
+  commercial_only: true
+  photos_only: true
+  english_prob: 0.5
+  spell: 0.8
+  tercih: 0.10
+  tercih_dir: outputs/tercih-egitim2
+  min_score: {commons: 4.8, commons_ara: 4.8, commons_81il: 4.8}
+  balance: [commons, commons_ara, commons_81il]
+  limits: {pd12m_tr: 2500, yazi_sahne: 1500, text_tr: 0}
+  weights:
+    commons_81il: 0.34
+    commons_ara: 0.20
+    commons: 0.13
+    ebru: 0.03
+    pd12m_tr: 0.20
+    yazi_sahne: 0.10
+    text_tr: 0.0
+    itu_long: 0.0
+    itu_short: 0.0
+lora:
+  rank: 32
+  alpha: 32
+train:
+  output: /opt/dlami/nvme/ebruli3/ebruli-300-1024
+  fuse: outputs/foto-768/g035+outputs/son-1024b/secilen+outputs/t200+/opt/dlami/nvme/ebruli3/ebruli-300-768/last
+  distill: [pd12m_tr]
+  distill_weight: 8
+  anchor: true
+  anchor_photo: 0.45
+  rollout: 0.1
+  text_boost: 4
+  text_ring: 0.6
+  push: 1.0
+  prefer_tau: 0.002
+  detail: [yazi_sahne]
+  detail_share: 0.5
+  detail_shift: 10
+  steps: 1500
+  batch_size: 2
+  lr: 5.0e-5
+  warmup: 50
+  memory_budget: 0.4
+  val_samples: 80
+  val_every: 500
+  save_every: 500
+  keep_checkpoints: 2
+  patience: 1000
