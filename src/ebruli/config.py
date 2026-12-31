@@ -29,6 +29,7 @@ class DataCfg:
     weights: dict[str, float] = field(default_factory=dict)  # kaynak → örnekleme ağırlığı
     commercial_only: bool = False
     num_workers: int = 3
+    prefetch_factor: int = 2  # worker başına ön yüklenen yığın sayısı
 
 
 @dataclass
@@ -49,15 +50,20 @@ class TrainCfg:
     batch_size: int = 8  # adım başına görsel; GPU'dan tek tek geçer (train.py), belleği artırmaz
     init_from: str = ""  # önceki aşamanın LoRA klasörü (ör. 768 px'ten 1024 px'e geçiş)
     lr: float = 1e-4
+    min_lr_ratio: float = 0.05  # cosine düşüşün taban oranı
     warmup: int = 500
     weight_decay: float = 0.01
     max_grad_norm: float = 1.0
+    max_consecutive_nonfinite: int = 10  # üst üste NaN/Inf gradyan sınırı
     timestep_sampling: str = "uniform"  # uniform | logit_normal
     shift: float | None = None  # None: modelin scheduler ayarı (Z-Image: 6.0)
     compile: bool = True  # False: derlemeden, tam gradient checkpointing ile (yavaş, az bellek)
     memory_budget: float = 0.4  # derleyicinin saklayacağı ara sonuç payı; 1 = en hızlı, en çok bellek
+    cudnn_benchmark: bool = True  # sabit/kova boyutlarında cuDNN hızlandırması
+    text_cache_size: int = 256  # sık tekrar eden istemler için LRU metin gömme önbelleği (0: kapalı)
     optimizer: str = "adamw8bit"  # adamw8bit | adamw
     ema_decay: float = 0.999
+    ema_loss_decay: float = 0.95  # loglanan kayıp için hareketli ortalama katsayısı
     log_every: int = 20
     val_every: int = 500
     val_samples: int = 256
@@ -87,6 +93,20 @@ class Config:
             raise ValueError("memory_budget 0-1 arasında olmalı")
         if min(t.batch_size, t.steps, self.lora.rank) < 1:
             raise ValueError("batch_size, steps ve rank en az 1 olmalı")
+        if d.prefetch_factor < 1:
+            raise ValueError("data.prefetch_factor en az 1 olmalı")
+        if not 0 <= t.min_lr_ratio <= 1:
+            raise ValueError("min_lr_ratio 0-1 arasında olmalı")
+        if t.warmup < 0:
+            raise ValueError("warmup negatif olamaz")
+        if t.max_consecutive_nonfinite < 1:
+            raise ValueError("max_consecutive_nonfinite en az 1 olmalı")
+        if t.text_cache_size < 0:
+            raise ValueError("text_cache_size negatif olamaz")
+        if not 0 <= t.ema_loss_decay < 1:
+            raise ValueError("ema_loss_decay 0-1 arasında olmalı")
+        if t.keep_checkpoints < 0:
+            raise ValueError("keep_checkpoints negatif olamaz")
         return self
 
 

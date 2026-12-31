@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections import OrderedDict
+
 import torch
 
 from .config import ModelCfg
@@ -40,17 +42,71 @@ def scheduler_shift(m: ModelCfg) -> float:
     return float(FlowMatchEulerDiscreteScheduler.load_config(m.id, revision=m.revision, subfolder="scheduler")["shift"])
 
 
+class TextEmbedCache:
+    """Sık tekrar eden metinler (özellikle boş istem "") için boyut-sınırlı LRU önbellek."""
+
+    def __init__(self, max_size: int = 256):
+        self.max_size = max(0, max_size)
+        self._data: OrderedDict[tuple[str, int], torch.Tensor] = OrderedDict()
+        self.hits = 0
+        self.misses = 0
+
+    def get(self, key: tuple[str, int]) -> torch.Tensor | None:
+        if self.max_size <= 0 or key not in self._data:
+            self.misses += 1
+            return None
+        self._data.move_to_end(key)
+        self.hits += 1
+        return self._data[key]
+
+    def put(self, key: tuple[str, int], value: torch.Tensor) -> None:
+        if self.max_size <= 0:
+            return
+        self._data[key] = value.detach()
+        self._data.move_to_end(key)
+        while len(self._data) > self.max_size:
+            self._data.popitem(last=False)
+
+    def __len__(self) -> int:
+        return len(self._data)
+
+
 @torch.no_grad()
-def encode_text(tok, enc, prompts: list[str], max_tokens: int) -> list[torch.Tensor]:
-    chats = [tok.apply_chat_template([{"role": "user", "content": p}], tokenize=False, add_generation_prompt=True,
-                                     enable_thinking=True) for p in prompts]
-    b = tok(chats, padding=True, truncation=True, max_length=max_tokens, padding_side="right", return_tensors="pt").to(enc.device)
-    mask = b.attention_mask.bool()
-    h = enc(input_ids=b.input_ids, attention_mask=mask, use_cache=False).last_hidden_state
-    return [h[i][mask[i]] for i in range(len(prompts))]
+def encode_text(tok, enc, prompts: list[str], max_tokens: int, cache: TextEmbedCache | None = None) -> list[torch.Tensor]:
+    if not prompts:
+        return []
+    out: list[torch.Tensor | None] = [None] * len(prompts)
+    todo_idx: list[int] = []
+    todo_prompts: list[str] = []
+    seen_pos: dict[tuple[str, int], list[int]] = {}
+    for i, p in enumerate(prompts):
+        key = (p, max_tokens)
+        cached = cache.get(key) if cache is not None else None
+        if cached is not None:
+            out[i] = cached
+        elif key in seen_pos:
+            seen_pos[key].append(i)
+        else:
+            seen_pos[key] = [i]
+            todo_idx.append(i)
+            todo_prompts.append(p)
+    if todo_prompts:
+        chats = [tok.apply_chat_template([{"role": "user", "content": p}], tokenize=False, add_generation_prompt=True,
+                                         enable_thinking=True) for p in todo_prompts]
+        b = tok(chats, padding=True, truncation=True, max_length=max_tokens, padding_side="right", return_tensors="pt").to(enc.device)
+        mask = b.attention_mask.bool()
+        h = enc(input_ids=b.input_ids, attention_mask=mask, use_cache=False).last_hidden_state
+        for j, p in enumerate(todo_prompts):
+            emb = h[j][mask[j]]
+            key = (p, max_tokens)
+            if cache is not None:
+                cache.put(key, emb)
+            for pos in seen_pos[key]:
+                out[pos] = emb
+    return [x for x in out if x is not None]
 
 
 @torch.no_grad()
 def encode_image(vae, pixels: torch.Tensor) -> torch.Tensor:
-    z = vae.encode(pixels.to(vae.device, vae.dtype)).latent_dist.mode()
+    z = vae.encode(pixels.to(vae.device, vae.dtype, non_blocking=True)).latent_dist.mode()
     return (z - vae.config.shift_factor) * vae.config.scaling_factor

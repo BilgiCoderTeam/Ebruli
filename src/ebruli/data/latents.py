@@ -43,14 +43,18 @@ def build(cfg: Config, batch: int = 4, min_free_gb: float = 5) -> int:
     total = sum(map(len, todo.values()))
     if not total:
         return 0
+    cache_dir = Path(cfg.data.cache)
+    cache_dir.mkdir(parents=True, exist_ok=True)
     vae, done = load_vae(cfg.model), 0
     with ThreadPoolExecutor(4) as pool, tqdm(total=total, desc="latent") as bar:
         for size, rs in todo.items():
             for i in range(0, len(rs), batch):
-                if i % 200 == 0 and shutil.disk_usage(cfg.data.root).free < min_free_gb * 1e9:
+                if i % 200 == 0 and shutil.disk_usage(cache_dir).free < min_free_gb * 1e9:
                     raise RuntimeError("disk dolmak üzere; hedefi küçültün ya da çözünürlüğü düşürün")
                 part = rs[i : i + batch]
                 px = torch.stack(list(pool.map(lambda r, s=size: load_pixels(Path(cfg.data.root) / r.image, s), part)))
+                if torch.cuda.is_available():
+                    px = px.pin_memory()
                 for r, z in zip(part, encode_image(vae, px).half().cpu(), strict=True):
                     p = latent_path(cfg, r.id)
                     p.parent.mkdir(parents=True, exist_ok=True)

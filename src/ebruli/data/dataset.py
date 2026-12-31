@@ -51,7 +51,8 @@ class LatentDataset(Dataset):
     def __getitem__(self, key: tuple[int, int]) -> dict:
         i, seed = key
         r, d = self.rows[i], self.cfg.data
-        z = load_file(latent_path(self.cfg, r.id))["z"].float()
+        # Diskteki dtype korunur (genelde fp16): CPU->GPU veri trafiği yarıya iner, float cast GPU'da yapılır.
+        z = load_file(latent_path(self.cfg, r.id))["z"]
         cap = r.tr[0] if self.split == "val" else pick_caption(r, random.Random(seed), d.caption_dropout, d.english_prob)
         return {"z": z, "caption": cap, "source": r.source}
 
@@ -63,7 +64,9 @@ class BucketSampler(Sampler):
     """
 
     def __init__(self, ds: LatentDataset, batch: int, batches: int, seed: int, start: int = 0):
-        self.ds, self.batch, self.batches, self.seed, self.start = ds, batch, batches, seed, start
+        if batch < 1:
+            raise ValueError("batch en az 1 olmalı")
+        self.ds, self.batch, self.batches, self.seed, self.start = ds, batch, batches, seed, max(0, start)
         count: dict[str, int] = defaultdict(int)
         for r in ds.rows:
             count[r.source] += 1
@@ -79,7 +82,7 @@ class BucketSampler(Sampler):
         self.key_w = [self.cum[k][-1] for k in self.keys]
 
     def __len__(self) -> int:
-        return self.batches - self.start
+        return max(0, self.batches - self.start)
 
     def __iter__(self) -> Iterator[list[tuple[int, int]]]:
         for step in range(self.start, self.batches):
