@@ -2,6 +2,59 @@
 
 En yeni kayıt en üstte. Ölçülmeyen şey yazılmaz.
 
+## 1 Ocak 2027 · Ebruli 3.0 ve Ebruli Edit 2.0 durum raporu
+
+**Karar** — Canlıda 2.6.0 korunuyor. 3.0 RC3 deneysel aday olarak kaldı. Edit 2.0 ilk 500 adımı tamamladı ve kaynak görüntüyü koruyamadığı için uzun eğitime geçilmedi. 19.20 UTC kontrolünde L40S üzerinde çizim servisi açıktı, eğitim kuyruğu boştu ve Vast.ai üzerinde aktif kiralama yoktu.
+
+Bu kayıt deney ortamındaki çalışmaları özetliyor. Aday kodu, veriler, ağırlıklar ve üretilen görseller bu değişikliğe dahil edilmedi.
+
+### Ebruli 3.0 karşılaştırması
+
+A100 üzerinde 1024 × 1024 çözünürlükte 20 adımla 63 görsel üretildi. Ana testte 10 istem için ikişer tohum kullanıldı. Her çiftte başlangıç gürültüsü aynıydı. Tek değerlendirici, rastgele sıralanmış küçük önizlemelerde sürüm etiketlerini açmadan önce tercihini kaydetti.
+
+| Deneme | Sonuç |
+|---|---|
+| 2.6 ile RC2, 20 çift | 2.6 için 11 tercih, RC2 için 7 tercih ve 2 beraberlik |
+| RC1 kontrolü | Önceki adaydan 5 ek çıktı incelendi. Ana puana katılmadı. |
+| 6 yeni mekân istemi, her biri 3 seçenek | RC2 beş kez, yeni açıklamayı kullanan 2.6 bir kez birinci oldu. Eski açıklamalı 2.6 altı kez sonuncu kaldı. |
+
+Ana testte hem açıklama hem ağırlıklar değişti. Ek test bunları ayırdı. Konular ilk sonuçlara göre seçildiğinden bu küçük testten genel başarı oranı çıkarılamaz. Kız Kulesi için iki tohumda da 2.6 tercih edildi. Yağmur ifadesi zayıf kaldı.
+
+RC3, tanınan ve stilize edilmemiş Efes Antik Tiyatrosu, Aspendos Antik Tiyatrosu, Taksim Meydanı ve Bursa Ulu Cami istemlerinde yeni açıklamayı ve 3.0 ağırlıklarını kullanıyor. Diğer istekler 2.6 yolunda kalıyor. RC3 için bağımsız genel kalite testi yapılmadı.
+
+- A100 üzerinde iki geri dönüşte de 238 ağırlık tensörünün tamamı ilk değerleriyle eşleşti. Ek CPU bellek ihtiyacı 11,21 GiB.
+- L40S üzerinde ayrı HTTP servisinde 3.0 geçişi ve istemci bağlantısının kesilmesi sonrasında kontrol görseli aynı tohumla piksel düzeyinde tekrar üretildi. Tek “Açık” tabela örneği OCR kontrolünü geçti. Yeni filigranla tam servis testi tekrarlanmadı.
+
+### Eğitim verisi ve Kız Kulesi
+
+62.563 satırlık manifest, kayıtlı ayarlar ve örnekleyici CPU üzerinde incelendi. Havuz büyüklükleri eğitim günlükleriyle uyuştu. Çekilişler mevcut kodla yeniden hesaplandı. Geçmişte işlenen örneklerin tek tek kaydı yok. 768 sütunu yalnız L40S yerel sırasını kapsıyor.
+
+| Ölçüm | 768 px | 1024 px |
+|---|---:|---:|
+| Eğitim havuzu | 16.729 | 13.597 |
+| Yeniden oynatılan yerel adım | 6.267 | 1.500 |
+| Görsel dalında seçilen farklı kayıt | 11.735 | 2.087 |
+| Türkçe açıklamasında Kız Kulesi geçen kayıt | 142 | 107 |
+| Bu kayıtlardan seçilen farklı görsel | 101 | 8 |
+| Türkçe adı içeren görselli çekiliş, tekrarlar dahil | 68 | 2 |
+
+1024 aşamasındaki 3.000 seçimden 2.280'i görsel, 505'i kısa metin ve 215'i tercih dalına gitti. Kız Kulesi ile eşleşen 107 kaydın 65'inde aynı genel İngilizce açıklama vardı. Açıklamalarda “yağmur” veya “rain” bulunmadı. Fotoğrafların hava koşulları ayrıca doğrulanmalı. Kısa metin dalında 10 Kız Kulesi çekilişi vardı. “Kız Kulesi, yağmurlu bir gece” tam ifadesi havuzda olmasına rağmen seçilmedi. Bu dal görsel hedef kullanmıyor.
+
+768 aşamasında A100 tarafında çok yüksek kırpma öncesi gradyanlar kaydedildi. Son ağırlıklara etkisi ölçülmedi. Asenkron LoRA paylaşımında A ve B faktörlerini ayrı ortalamak, gerçek ağırlık değişimlerini ortalamakla genel olarak eşdeğer değil. Sonraki pilotta bu iki belirsizliği dışarıda tutmak için tek GPU öneriliyor.
+
+### Ebruli Edit 2.0
+
+Taban, 2.6 zincirine 3.0'ın 768/best ve 1024/best ağırlıkları eklenerek oluşturuldu. 500. adımın ağırlıkları ve optimizer kaydı yedeklendi. Yüklemede 478 tensör birebir eşleşti.
+
+Dört düzenleme ve bir değişiklik yapmama kontrolünün tümünde kaynak sahne bozuldu. Örneğin uçak otomobile dönüştü ve değişiklik istenmeyen oda yeniden çizildi. Uçak örneğinin hedef görüntüsü de komutla tam uyumlu değildi. Bu sonuçlarla başarısızlığı tek başına 3.0 tabanına bağlayamıyoruz.
+
+### Sonraki çalışma sırası
+
+1. Kız Kulesi ve diğer mekânlarda görünürlük, çekim açısı, saat, hava ve etiket doğruluğunu denetle. Yakın çekim gruplarını eğitim ve doğrulama arasında ayır.
+2. Gerçekten eksik koşulları lisansı doğrulanmış görsellerle tamamla. Eğitimden önce Türkçe adın ve istenen koşulun aynı görselle kaç kez seçildiğini ölç.
+3. Küçük bir tek GPU pilotunu 2.6 ve mevcut 3.0 ile aynı tohumlarda karşılaştır. Yeni istemleri ve bağımsız değerlendiricileri kullan. Genel üstünlük görülmeden canlı sürümü değiştirme.
+4. Edit için önce VAE gidiş dönüşünü, referans kanalını ve yüksek gürültüde koşullandırmayı kontrol et. Aynı girdilerle taban ve yönlendirme etkilerini ayrı ölç. Kaynak koruma ve düzenleme birlikte doğrulanmadan uzun koşuyu başlatma.
+
 ## 30 Aralık 2026, 14:00 · 2.6.0 Hugging Face'te
 
 - Halil'in isteğiyle yayınlandı; adres ve beğeniler aynı, eski hâl `v2.5.0` etiketinde. Yeni dosya yalnız `ebruli-dil-2.6.0.safetensors`; çizen ağırlıklar değişmedi, tırnaklı isteklerde eski dil parçası çalışıyor.
