@@ -1,0 +1,58 @@
+# Ebruli 3.0.0 — Sweden A100 SXM4 40GB (ortak.Hub ile L40S'ye paralel)
+data:
+  root: data
+  manifest: /workspace/ebruli3/manifest_300.jsonl
+  captions: /workspace/ebruli3/captions_300.jsonl
+  english: /workspace/ebruli3/ingilizce_300.jsonl
+  scores: /workspace/ebruli3/puan_300.jsonl
+  cache: /workspace/ebruli3/latents
+  resolution: 768
+  commercial_only: true
+  photos_only: true
+  english_prob: 0.5
+  spell: 0.8
+  tercih: 0.08
+  tercih_dir: outputs/tercih-egitim2
+  min_score: {commons: 4.6, commons_ara: 4.6, commons_81il: 4.6}
+  balance: [commons, commons_ara, commons_81il]
+  limits: {pd12m_tr: 3500, yazi_sahne: 1500, text_tr: 0}
+  weights:
+    commons_81il: 0.36
+    commons_ara: 0.22
+    commons: 0.14
+    ebru: 0.03
+    pd12m_tr: 0.17
+    yazi_sahne: 0.08
+    text_tr: 0.0
+    itu_long: 0.0
+    itu_short: 0.0
+lora:
+  rank: 64
+  alpha: 64
+train:
+  output: /workspace/ebruli3/ebruli-300-768
+  fuse: outputs/foto-768/g035+outputs/son-1024b/secilen+outputs/t200
+  distill: [pd12m_tr]
+  distill_weight: 8
+  anchor: true
+  anchor_photo: 0.35
+  rollout: 0.1
+  text_boost: 4
+  text_ring: 0.6
+  push: 1.0
+  prefer_tau: 0.002
+  detail: [yazi_sahne]
+  detail_share: 0.5
+  detail_shift: 10
+  steps: 9000
+  batch_size: 4
+  lr: 1.0e-4
+  warmup: 100
+  memory_budget: 0.55
+  share: a100
+  share_every: 50
+  val_samples: 80
+  val_every: 500
+  save_every: 500
+  keep_checkpoints: 2
+  patience: 1000

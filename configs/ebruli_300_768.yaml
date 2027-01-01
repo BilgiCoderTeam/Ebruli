@@ -50,7 +50,9 @@ train:
   batch_size: 4
   lr: 1.0e-4
   warmup: 100
-  memory_budget: 0.4
+  memory_budget: 0.80
+  share: l40s
+  share_every: 50
   val_samples: 80
   val_every: 500
   save_every: 500
